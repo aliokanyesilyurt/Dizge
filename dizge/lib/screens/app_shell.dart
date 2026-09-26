@@ -904,7 +904,7 @@ class _GroupRibbon extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.xs),
       child: Center(
         child: Text(
-          'Şu an ' + active.name + ' grubundasın',
+          'Şu an ${active.name} grubundasın',
           style: TextStyle(
             color: inkOn(color),
             fontSize: T.micro,

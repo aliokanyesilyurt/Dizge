@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../widgets/undo_toast.dart';
 import '../core/due_labels.dart';
 import '../core/time_grid.dart';
 import '../data/app_store.dart';
@@ -12,6 +11,7 @@ import '../widgets/drawing_canvas.dart';
 import '../widgets/due_badge.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
+import '../widgets/undo_toast.dart';
 import 'task_list_scaffold.dart' show EmptyState;
 
 class DayViewScreen extends ConsumerStatefulWidget {
