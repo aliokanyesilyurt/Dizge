@@ -262,6 +262,16 @@ class Task implements Node {
   /// bütün işlerini "esnek" diye işaretlemez.
   bool isFixed;
 
+  /// "En geç şu gün" (son-gün planı S3). Gün hassasiyetinde, saat yok.
+  ///
+  /// Yalnız tek günlük işte anlamlı: "her salı tekrar eden işin son günü"
+  /// tanımsız. Rutinde alan korunur ama [dueState] onu yok sayar.
+  ///
+  /// [date]'ten ayrı çünkü ikisi farklı sorular: [date] "ne zaman yapacağım",
+  /// bu "ne zamana kadar yapmalıyım". Havuzdaki işin günü yok ama son günü
+  /// olabilir — takvimde görünmesinin tek yolu da bu.
+  DateTime? dueDate;
+
   /// Rutinlerde hangi günlerde tamamlandığı; tek günlük işte 0 veya 1 eleman.
   final Set<DateTime> completedOn;
 
@@ -302,6 +312,7 @@ class Task implements Node {
     required DateTime date,
     this.inPool = false,
     this.isFixed = false,
+    DateTime? dueDate,
     Set<DateTime>? completedOn,
     Set<DateTime>? skippedOn,
     Set<String>? tags,
@@ -315,6 +326,7 @@ class Task implements Node {
     this.ownerId,
   }) : id = id ?? newNodeId(),
        date = dayKey(date),
+       dueDate = dueDate == null ? null : dayKey(dueDate),
        timesOfDay = _normalizeTimes(timesOfDay),
        completedSlots = completedSlots ?? <String>{},
        completedOn = completedOn ?? <DateTime>{},
@@ -390,6 +402,20 @@ class Task implements Node {
   }
 
   bool isDoneOn(DateTime day) => completedOn.contains(dayKey(day));
+
+  /// Son günün [today]'e göre durumu (S3). Ekranların renk kararı buradan.
+  ///
+  /// Biten iş için son gün artık bir uyarı değil: [DueState.none]. Havuzdaki
+  /// iş "bitmiş" olamıyor (S2 onu takvime indiriyor), yani havuzda son gün
+  /// hep canlı.
+  DueState dueState(DateTime today) {
+    final due = dueDate;
+    if (due == null || isRoutine || isDoneOn(date)) return DueState.none;
+    final days = due.difference(dayKey(today)).inDays;
+    if (days < 0) return DueState.overdue;
+    if (days <= 1) return DueState.soon;
+    return DueState.later;
+  }
 
   /// Bu iş, elde [limit] kadar enerji varken fazla mı geliyor?
   ///
@@ -504,6 +530,7 @@ class Task implements Node {
     date: date,
     inPool: inPool,
     isFixed: isFixed,
+    dueDate: dueDate,
     completedOn: {...completedOn},
     skippedOn: {...skippedOn},
     tags: {...tags},
@@ -582,6 +609,8 @@ class Task implements Node {
     'date': dateToKey(date),
     'inPool': inPool,
     'isFixed': isFixed,
+    // Yoksa null; eski kayıtlarda anahtar hiç yok, ikisi aynı kapıya çıkıyor.
+    'dueDate': dueDate == null ? null : dateToKey(dueDate!),
     'completedOn': completedOn.map(dateToKey).toList(),
     'skippedOn': skippedOn.map(dateToKey).toList(),
     'tags': tags.toList(),
@@ -630,6 +659,7 @@ class Task implements Node {
     // güvenli görünürdü ama düğmeyi ilk kullanışta hiçbir şey yapmayan bir
     // şeye çevirirdi — özellik ölü doğardı (bkz. K3).
     isFixed: (j['isFixed'] as bool?) ?? false,
+    dueDate: dateFromKeyOrNull(j['dueDate'] as String?),
     completedOn: _readDays(j['completedOn']),
     skippedOn: _readDays(j['skippedOn']),
     tags: readTags(j['tags']),
@@ -645,6 +675,21 @@ class Task implements Node {
     groupId: j['groupId'] as String?,
     ownerId: j['ownerId'] as String?,
   );
+}
+
+/// Son günün bugüne göre durumu ([Task.dueState]).
+enum DueState {
+  /// Son gün yok, iş rutin ya da bitti — işaret çizilmez.
+  none,
+
+  /// Son gün var, ama daha var.
+  later,
+
+  /// Bugün ya da yarın.
+  soon,
+
+  /// Geçti ve iş hâlâ açık.
+  overdue,
 }
 
 /// `completedOn` / `skippedOn` gibi gün kümelerini kayıttan okur.
@@ -720,21 +765,17 @@ class TaskCategory {
   /// **Depolanan** ad. Kaydın kimliği; değişmez (bkz. [categoryLabel]).
   final String name;
   final Color color;
-  
+
   /// Kullanıcının bu kategori için belirlediği özel ad (varsa).
   final String? customLabel;
-  
+
   const TaskCategory(this.name, this.color, {this.customLabel});
 
   /// Ekranda görünecek hâli. Kullanıcı özel bir ad verdiyse o görünür, yoksa
   /// varsayılan ad gösterilir.
   String get label => customLabel ?? categoryLabel(name);
-  
-  TaskCategory copyWith({
-    String? name,
-    Color? color,
-    String? customLabel,
-  }) {
+
+  TaskCategory copyWith({String? name, Color? color, String? customLabel}) {
     return TaskCategory(
       name ?? this.name,
       color ?? this.color,
