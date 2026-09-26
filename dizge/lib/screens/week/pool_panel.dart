@@ -25,6 +25,7 @@ class PoolPanel extends StatelessWidget {
     required this.onCollapse,
     required this.onOpenTask,
     required this.onRestore,
+    this.onComplete,
     this.onAdd,
     this.hover,
   });
@@ -35,6 +36,9 @@ class PoolPanel extends StatelessWidget {
 
   /// İşi takvime geri koyar (eski gününe).
   final ValueChanged<Task> onRestore;
+
+  /// İşi takvime koymadan "yaptım" diye kapatır (son-gün planı S2).
+  final ValueChanged<Task>? onComplete;
 
   /// Havuza doğrudan yeni iş yazar (plan H4). null ise giriş satırı çizilmez.
   final ValueChanged<String>? onAdd;
@@ -79,6 +83,9 @@ class PoolPanel extends StatelessWidget {
                           task: tasks[i],
                           onTap: () => onOpenTask(tasks[i]),
                           onRestore: () => onRestore(tasks[i]),
+                          onComplete: onComplete == null
+                              ? null
+                              : () => onComplete!(tasks[i]),
                         ),
                       ),
               ),
@@ -339,11 +346,13 @@ class _PoolCard extends StatelessWidget {
     required this.task,
     required this.onTap,
     required this.onRestore,
+    this.onComplete,
   });
 
   final Task task;
   final VoidCallback onTap;
   final VoidCallback onRestore;
+  final VoidCallback? onComplete;
 
   /// Bu kadar gündür bekleyen iş soluklaşır. Havuzun asıl riski çöp kutusuna
   /// dönmesi; solan kart "bunu ya yap ya sil" diyen sessiz bir uyarı.
@@ -375,6 +384,24 @@ class _PoolCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(width: 3, child: ColoredBox(color: style.stripe)),
+                if (onComplete != null)
+                  // Kartın solunda boş daire: listelerdeki onay kutusuyla aynı
+                  // yer. Dokunmak işi bugüne tamamlanmış olarak indirir.
+                  Tooltip(
+                    message: 'Yaptım',
+                    child: InkWell(
+                      onTap: onComplete,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: S.sm, top: S.sm),
+                        child: Icon(
+                          Icons.radio_button_unchecked_rounded,
+                          size: I.sm,
+                          color: style.ink.withValues(alpha: 0.75),
+                          semanticLabel: 'Yaptım',
+                        ),
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(S.sm, S.sm, S.sm, S.sm),
@@ -418,6 +445,12 @@ class _PoolCard extends StatelessWidget {
       excludeSemantics: true,
       child: ShadContextMenuRegion(
         items: [
+          if (onComplete != null)
+            ShadContextMenuItem(
+              leading: const Icon(Icons.check_rounded, size: I.sm),
+              onPressed: onComplete,
+              child: const Text('Yaptım'),
+            ),
           ShadContextMenuItem(
             leading: const Icon(Icons.event_available_outlined, size: I.sm),
             onPressed: onRestore,

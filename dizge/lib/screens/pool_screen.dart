@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/pool_labels.dart';
 import '../data/app_store.dart';
+import '../widgets/cancel_action.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
@@ -56,9 +57,11 @@ class PoolScreen extends ConsumerWidget {
       // Havuzdaki iş hangi günden çekildiyse o gün yazıyor: geri koyarken
       // "ne zamandı bu" sorusunun cevabı satırda dursun.
       trailingTextFor: (t) => '${t.date.day} ${_months[t.date.month - 1]}',
-      // Onay kutusu yok: kenara alınmış bir işi "yaptım" diye işaretlemek,
-      // önce takvime dönmesi gereken bir işi atlamak olurdu. Havuzun tek
-      // eylemi geri koymak.
+      // Onay kutusu (S2): havuzdaki iş takvime konmadan da yapılabiliyor.
+      // İşaretlemek onu bugüne tamamlanmış olarak indirir, yani satır
+      // listeden düşer — havuzda bitmiş iş hiç durmaz, kutu hep boş görünür.
+      isDone: (_) => false,
+      onToggleDone: (t) => completeFromPool(context, store, t),
       actionFor: (t) => TaskRowAction(
         icon: Icons.event_available_rounded,
         label: 'Takvime geri koy',

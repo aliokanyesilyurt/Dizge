@@ -425,6 +425,27 @@ class AppStore extends ChangeNotifier {
     _touched();
   }
 
+  /// Havuzdaki işi takvime koymadan "yaptım" diye kapatır (son-gün planı S2).
+  ///
+  /// İş havuzdan çıkar, **bugüne saatsiz** iner ve bugün için tamamlanmış
+  /// sayılır. Havuzda bitmiş iş birikmiyor; "ne zaman yaptım" bilgisi de
+  /// doğru güne düşüyor, raporlar sayıyor. Geri almak için [undoCompleteFromPool].
+  void completeFromPool(Task task) {
+    if (!task.inPool) return;
+    final today = Task.dayKey(DateTime.now());
+    pullFromPool(task, toDay: today, untimed: true);
+    setTaskDone(task, today, true);
+  }
+
+  /// [completeFromPool]'u geri alır: tamamlanma kalkar, iş eski günü ve
+  /// saatiyle havuza döner.
+  void undoCompleteFromPool(Task task, {DateTime? date, double? startHour}) {
+    setTaskDone(task, task.date, false);
+    task.date = date ?? task.date;
+    task.startHour = startHour;
+    moveToPool(task);
+  }
+
   // --- "Günü kurtar" (Kaos düğmesi) -----------------------------------------
 
   /// Rutinin tek bir gününü atlar / atlamayı geri alır.

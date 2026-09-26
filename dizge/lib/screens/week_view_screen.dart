@@ -665,6 +665,8 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                   ref.read(poolPanelOpenProvider.notifier).set(false),
               onOpenTask: (task) => _openEditor(task.date, existing: task),
               onRestore: _restoreFromPool,
+              onComplete: (task) =>
+                  completeFromPool(context, ref.read(appStoreProvider), task),
               onAdd: (title) => ref.read(appStoreProvider).addToPool(title),
             )
           : PoolRail(

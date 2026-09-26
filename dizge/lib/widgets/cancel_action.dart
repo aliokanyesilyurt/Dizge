@@ -48,3 +48,16 @@ void toggleCancelOn(
     () => store.undoCancelOn(task, day, source: source),
   );
 }
+
+/// Havuzdaki işi "yaptım" diye kapatır ve geri alma kapısı açar (son-gün
+/// planı S2). Panel kartı da havuz ekranının satırı da buradan geçiyor.
+void completeFromPool(BuildContext context, AppStore store, Task task) {
+  final date = task.date;
+  final startHour = task.startHour;
+  store.completeFromPool(task);
+  offerUndo(
+    context,
+    'Yapıldı',
+    () => store.undoCompleteFromPool(task, date: date, startHour: startHour),
+  );
+}

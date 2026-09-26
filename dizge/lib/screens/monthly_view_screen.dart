@@ -195,6 +195,7 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
         store.pullFromPool(task);
         offerUndo(context, 'Takvime kondu', () => store.moveToPool(task));
       },
+      onComplete: (task) => completeFromPool(context, store, task),
       onAdd: store.addToPool,
     );
   }
