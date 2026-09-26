@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/due_labels.dart';
 import '../core/telemetry.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
 import '../theme.dart';
 import 'drawing_canvas.dart';
+import 'due_badge.dart';
 import 'editor/editor_controls.dart';
 import 'editor/place_field.dart';
 import 'editor/property_row.dart';
@@ -75,6 +77,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late String _categoryName;
   late Energy? _energy;
   late bool _isFixed;
+  late DateTime? _due;
   late bool _drawMode;
 
   /// Aynı anda tek bir özellik satırı açık kalır (sade tutmak için).
@@ -113,6 +116,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     // Varsayılanı esnek: kullanıcı hiçbir şey işaretlemezse "Günü kurtar"
     // çalışsın (bkz. plan K3).
     _isFixed = e?.isFixed ?? false;
+    _due = e?.dueDate;
     _drawMode = e?.sketch != null && !e!.sketch!.isEmpty;
 
     ref
@@ -176,6 +180,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ..categoryName = _categoryName
       ..energy = _energy
       ..isFixed = _isFixed
+      // Rutinde son gün yok (S3): tür değiştirilince eskisi arkada kalmasın.
+      ..dueDate = _isRoutine ? null : _due
       ..repeat = repeat
       ..date = _date;
 
@@ -272,6 +278,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                       }),
                     ),
                   _dateRow(),
+                  if (!_isRoutine) _dueRow(),
                   TimeRow(
                     start: _start,
                     open: _open == 'time',
@@ -500,6 +507,22 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  /// "En geç şu gün" (S3). Yalnız tek günlük işte — rutinde satır yok.
+  Widget _dueRow() {
+    final due = _due;
+    return PropertyRow(
+      icon: Icons.flag_rounded,
+      label: kDueName,
+      value: due == null ? 'Yok' : fmtDate(due),
+      open: _open == 'due',
+      onTap: () => _toggle('due'),
+      child: DueChoices(
+        value: due,
+        onChanged: (next) => setState(() => _due = next),
       ),
     );
   }

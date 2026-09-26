@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/due_labels.dart';
 import '../core/navigation_controller.dart';
 import '../core/telemetry.dart';
 import '../core/time_grid.dart';
@@ -9,6 +10,7 @@ import '../core/usage_mode_controller.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
 import '../theme.dart';
+import 'due_badge.dart';
 import 'task_editor_sheet.dart';
 
 /// Hızlı ekleme sayfasını açar. İş eklendiyse `true` döner.
@@ -78,6 +80,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   /// hapları kalkar: havuzdaki işin günü yok, sonra sürüklenerek alacak.
   late bool _toPool = widget.toPool;
 
+  /// "En geç şu gün" (S3). Havuzdaki işte de anlamlı — orada tek takvim izi.
+  DateTime? _due;
+
   bool _saving = false;
 
   @override
@@ -112,7 +117,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
 
     final store = ref.read(appStoreProvider);
     if (_toPool) {
-      store.addToPool(title, category: _category);
+      store.addToPool(title, category: _category).dueDate = _due;
     } else {
       store.addTask(
         Task(
@@ -122,6 +127,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
           date: _date,
           startHour: _start,
           durationHours: _duration,
+          dueDate: _due,
         ),
       );
     }
@@ -240,6 +246,15 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   const SizedBox(width: S.sm),
                 ],
                 _Pill(
+                  icon: Icons.flag_rounded,
+                  label: _due == null
+                      ? kDueName
+                      : dueShortLabel(_due!, DateTime.now()),
+                  highlighted: _due != null,
+                  onTap: _pickDue,
+                ),
+                const SizedBox(width: S.sm),
+                _Pill(
                   icon: Icons.sell_rounded,
                   label: _category.name,
                   color: _category.color,
@@ -280,6 +295,22 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   }
 
   // --- Özellik seçiciler -----------------------------------------------------
+
+  Future<void> _pickDue() => showModalBottomSheet<void>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(S.lg),
+        child: DueChoices(
+          value: _due,
+          onChanged: (next) {
+            setState(() => _due = next);
+            Navigator.pop(ctx);
+          },
+        ),
+      ),
+    ),
+  );
 
   static const _months = [
     'Oca',
