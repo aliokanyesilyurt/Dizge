@@ -69,12 +69,12 @@ void main() {
         },
       );
 
-      expect(find.text('1 açık · 1 toplam'), findsOneWidget);
+      expect(find.text('1 açık'), findsOneWidget);
 
       await tester.tap(find.byType(TaskCheck));
       await tester.pumpAndSettle();
 
-      expect(find.text('0 açık · 1 toplam'), findsOneWidget);
+      expect(find.text('0 açık · 1 bitti'), findsOneWidget);
     });
   });
 

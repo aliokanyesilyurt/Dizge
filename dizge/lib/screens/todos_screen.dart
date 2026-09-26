@@ -34,11 +34,14 @@ class TodosScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final todos = ref.watch(todosProvider);
     final open = todos.where((t) => !t.isDoneOn(t.date)).length;
+    // Geçmiş haftaların bitenleri listede yok (S1); "toplam" yazsaydı
+    // gizlenenleri saymadığı için yalan söylerdi.
+    final done = todos.length - open;
     final store = ref.read(appStoreProvider);
 
     return TaskListScaffold(
       title: 'Yapılacaklar',
-      subtitle: '$open açık · ${todos.length} toplam',
+      subtitle: done == 0 ? '$open açık' : '$open açık · $done bitti',
       emptyIcon: Icons.checklist_rounded,
       emptyText:
           'Yapılacak iş yok.\nTek günlük bir iş ekleyince burada görünür.',

@@ -1035,14 +1035,23 @@ final poolProvider = Provider<List<Task>>((ref) {
 /// değil; Yapılacaklar bir takvim görünümü değil, işlerin düz listesi. Havuza
 /// atılan bir iş buradan da düşseydi, paneli açmayan biri onu hiçbir yerde
 /// bulamazdı — kaybolan iş, kaybolan güven demek.
+///
+/// **Geçmiş haftalarda bitenler gizlenir** (son-gün planı S1): liste bu
+/// haftanın işine baksın. Silinmiyorlar — takvimde, yıllık görünümde ve
+/// raporlarda yerindeler. Bitmemiş eski iş ise görünmeye devam ediyor: o
+/// gecikmiş bir iş, saklanırsa unutulur.
 final todosProvider = Provider<List<Task>>((ref) {
   final active = ref.watch(activeGroupIdProvider);
+  final weekStart = mondayOf(DateTime.now());
   final list =
       ref
           .watch(appStoreProvider)
           .tasks
           .where(
-            (t) => !t.isRoutine && (active == '*all*' || t.groupId == active),
+            (t) =>
+                !t.isRoutine &&
+                (active == '*all*' || t.groupId == active) &&
+                !isFinishedBefore(t, weekStart),
           )
           .toList()
         ..sort((a, b) {
@@ -1051,6 +1060,13 @@ final todosProvider = Provider<List<Task>>((ref) {
         });
   return list;
 });
+
+/// Tek günlük iş [weekStart]'tan önceki bir günde mi bitti? Yapılacaklar
+/// listesinden düşecek işlerin tanımı — ayrı durmasının sebebi test edilmesi.
+bool isFinishedBefore(Task task, DateTime weekStart) =>
+    !task.inPool &&
+    task.isDoneOn(task.date) &&
+    Task.dayKey(task.date).isBefore(Task.dayKey(weekStart));
 
 /// Tekrar eden işler (Rutinler ekranı).
 final routinesProvider = Provider<List<Task>>((ref) {
