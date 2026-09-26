@@ -47,7 +47,7 @@ class DueBadge extends StatelessWidget {
     };
     final label = dueBadgeLabel(task, now);
 
-    final icon = Icon(Icons.flag_rounded, size: 11, color: tint);
+    final icon = Icon(Icons.flag_rounded, size: I.xs, color: tint);
     return Tooltip(
       message: '$kDueName: $label',
       child: Semantics(
@@ -58,7 +58,7 @@ class DueBadge extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   icon,
-                  const SizedBox(width: 2),
+                  const SizedBox(width: S.hair),
                   Text(
                     label,
                     maxLines: 1,

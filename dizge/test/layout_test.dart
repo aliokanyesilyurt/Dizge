@@ -122,6 +122,8 @@ void main() {
         // Aynı hafta yüzeyi; M4'te dosyalara bölündü.
         'lib/screens/week/day_headers.dart',
         'lib/screens/week/untimed_row.dart',
+        // Son gün rozeti: ızgara bloklarının ve aylık hücrelerin içine giriyor.
+        'lib/widgets/due_badge.dart',
         // Kademenin tanımlandığı yer.
         'lib/theme.dart',
       };
