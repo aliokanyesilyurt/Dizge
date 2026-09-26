@@ -171,6 +171,26 @@ class AppStore extends ChangeNotifier {
 
   List<Task> tasksForDate(DateTime day) => TaskRepository.forDate(day);
 
+  /// Son günü [day] olan açık işler (son-gün planı S4), etkin grupta.
+  ///
+  /// İşin kendi günü sorulmuyor: havuzdaki iş de, başka güne konmuş iş de
+  /// burada. Takvim o günde "şunun son günü" diyebilsin diye — havuzdaki
+  /// işin takvimde görünmesinin tek yolu bu. Biten iş ve rutin düşer
+  /// ([Task.dueState]).
+  List<Task> tasksDueOn(DateTime day) {
+    final key = Task.dayKey(day);
+    final now = DateTime.now();
+    final active = activeGroupId;
+    return tasks
+        .where(
+          (t) =>
+              t.dueDate == key &&
+              t.dueState(now) != DueState.none &&
+              (active == '*all*' || t.groupId == active),
+        )
+        .toList();
+  }
+
   /// Bir haftanın 7 gününün görevleri (pazartesiden itibaren). Haftalık ızgara
   /// tek geçişte tüm haftayı ister; gün gün `forDate` çağırmak listeyi 7 kez
   /// taramak olurdu.

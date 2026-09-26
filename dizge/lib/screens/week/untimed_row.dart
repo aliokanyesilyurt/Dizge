@@ -3,8 +3,10 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../core/due_labels.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
+import '../../widgets/due_badge.dart';
 import 'day_drop_target.dart';
 
 /// Google Takvim'deki "tüm gün" şeridinin karşılığı. Saati olmayan işler
@@ -234,6 +236,10 @@ class _UntimedChip extends StatelessWidget {
                 ),
               ),
             ),
+            if (showsDue(task)) ...[
+              const SizedBox(width: S.xs),
+              DueBadge(task: task, compact: true, color: style.text),
+            ],
           ],
         ),
       ),

@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../core/due_labels.dart';
 import '../../core/pool_labels.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
+import '../../widgets/due_badge.dart';
 
 /// "Kenarda Bekleyenler" — havuz paneli.
 ///
@@ -420,13 +422,27 @@ class _PoolCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: S.xs),
-                        Text(
-                          _waitLabel(waited),
-                          style: TextStyle(
-                            color: style.ink.withValues(alpha: 0.75),
-                            fontSize: T.dense,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                _waitLabel(waited),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: style.ink.withValues(alpha: 0.75),
+                                  fontSize: T.dense,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            // Havuzda son gün en değerli bilgi: iş hiçbir
+                            // günde değil, "ne zamana kadar" tek pusula.
+                            if (showsDue(task)) ...[
+                              const SizedBox(width: S.sm),
+                              DueBadge(task: task, color: style.ink),
+                            ],
+                          ],
                         ),
                       ],
                     ),
@@ -639,16 +655,24 @@ class _DrawerChip extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: S.sm),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    task.title.isEmpty ? 'Başlıksız' : task.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: style.ink,
-                      fontSize: T.micro,
-                      height: 1.25,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          task.title.isEmpty ? 'Başlıksız' : task.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: style.ink,
+                            fontSize: T.micro,
+                            height: 1.25,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (showsDue(task))
+                        DueBadge(task: task, compact: true, color: style.ink),
+                    ],
                   ),
                 ),
               ),

@@ -574,6 +574,10 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                           tasksByDay: tasksByDay,
                           onTapDay: (day) => _quickAdd(day, null),
                           onDropTask: _dropOnDay,
+                          dueByDay: [
+                            for (var i = 0; i < visibleDays; i++)
+                              store.tasksDueOn(startDay.add(Duration(days: i))),
+                          ],
                         ),
                         UntimedRow(
                           monday: startDay,

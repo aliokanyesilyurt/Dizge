@@ -2,12 +2,14 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/due_labels.dart';
 import '../core/navigation_controller.dart';
 import '../core/pool_panel_controller.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
 import '../theme.dart';
 import '../widgets/cancel_action.dart';
+import '../widgets/due_badge.dart';
 import '../widgets/owner_avatar.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
@@ -577,7 +579,13 @@ class _Cell extends StatelessWidget {
                 child: ListView(
                   padding: EdgeInsets.zero,
                   physics: const NeverScrollableScrollPhysics(),
-                  children: tasks.map((t) => _entry(c, t, date!)).toList(),
+                  children: [
+                    // Son günler önce: iş o günde durmasa da (havuzda ya da
+                    // başka günde) "bugün şunun son günü" en üstte okunsun.
+                    for (final t in store.tasksDueOn(date!))
+                      if (!t.occursOn(date!)) _DueLine(task: t),
+                    ...tasks.map((t) => _entry(c, t, date!)),
+                  ],
                 ),
               ),
             ],
@@ -804,6 +812,11 @@ class _TaskBoxState extends State<_TaskBox> {
                 // **sonunda**: başa koymak, zaten tek satıra sığmayan
                 // başlıktan bir parça daha alırdı. Kişisel bağlamda kendini
                 // gizler.
+                // Son gün (S4): hücre dar, yalnız ⚑ — metin ipucunda.
+                if (showsDue(widget.task)) ...[
+                  const SizedBox(width: S.xs),
+                  DueBadge(task: widget.task, compact: true, color: tag.text),
+                ],
                 if (widget.task.ownerId != null) ...[
                   const SizedBox(width: S.xs),
                   OwnerAvatar(ownerId: widget.task.ownerId, size: I.xs),
@@ -834,6 +847,59 @@ class _TaskBoxState extends State<_TaskBox> {
       feedback: feedback,
       childWhenDragging: ghost,
       child: row,
+    );
+  }
+}
+
+/// Aylık hücrede "bu gün şunun son günü" satırı (S4).
+///
+/// İşin kendisi değil, işaretidir: iş havuzda ya da başka bir günde olabilir.
+/// Dokunmak düzenleyiciyi açar — oradan güne konur ya da son gün değişir.
+class _DueLine extends StatelessWidget {
+  const _DueLine({required this.task});
+
+  final Task task;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final overdue = task.dueState(DateTime.now()) == DueState.overdue;
+    final tint = overdue ? c.danger : c.accent;
+
+    return Semantics(
+      button: true,
+      label: '${task.title}, $kDueName',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => showTaskEditor(context, date: task.date, existing: task),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: S.xs,
+              vertical: S.hair,
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.flag_rounded, size: I.xs, color: tint),
+                const SizedBox(width: S.xs),
+                Expanded(
+                  child: Text(
+                    task.title.isEmpty ? 'Başlıksız' : task.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: tint,
+                      fontSize: T.dense,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -17,6 +17,7 @@ class DayHeaderRow extends StatelessWidget {
     required this.tasksByDay,
     required this.onTapDay,
     this.onDropTask,
+    this.dueByDay,
   });
 
   final DateTime monday;
@@ -32,6 +33,10 @@ class DayHeaderRow extends StatelessWidget {
   /// Başlığa bir iş bırakıldı: iş o güne **saatsiz** iner (plan H5).
   /// null ise başlık bırakma hedefi değil.
   final void Function(Task task, DateTime day)? onDropTask;
+
+  /// Gün başına son günü o gün olan açık işler (S4). İşin kendisi başka
+  /// günde ya da havuzda olabilir — başlık "bugün şunun son günü" diyor.
+  final List<List<Task>>? dueByDay;
 
   /// Bu genişliğin altında sayaç rozeti düşer. 390px'te bir gün sütunu ~47px;
   /// rozet oraya sığmıyor ve sığdırmaya çalışmak gün sayısını kırpardı.
@@ -79,6 +84,7 @@ class DayHeaderRow extends StatelessWidget {
       isToday: day == today,
       isWeekend: day.weekday >= 6,
       taskCount: showBadges ? tasksByDay[i].length : 0,
+      due: dueByDay?[i] ?? const [],
       onTap: () => onTapDay(day),
     );
     final drop = onDropTask;
@@ -105,6 +111,7 @@ class _DayHeaderCell extends StatelessWidget {
     required this.isToday,
     required this.isWeekend,
     required this.taskCount,
+    this.due = const [],
     required this.onTap,
   });
 
@@ -116,6 +123,9 @@ class _DayHeaderCell extends StatelessWidget {
   /// 0 ise rozet çizilmez — hem boş gün sessiz kalır hem dar ekranda
   /// [DayHeaderRow] sayacı bu değeri sıfırlayarak rozeti düşürür.
   final int taskCount;
+
+  /// Son günü bu gün olan açık işler — ⚑ işareti, adlar ipucunda.
+  final List<Task> due;
 
   final VoidCallback onTap;
 
@@ -207,6 +217,10 @@ class _DayHeaderCell extends StatelessWidget {
                         ),
                       ),
                     ],
+                    if (due.isNotEmpty) ...[
+                      const SizedBox(width: S.xs),
+                      _DueFlag(due: due, day: day),
+                    ],
                   ],
                 ),
               ],
@@ -221,6 +235,44 @@ class _DayHeaderCell extends StatelessWidget {
     final buffer = StringBuffer('$label ${day.day}');
     if (isToday) buffer.write(', bugün');
     if (taskCount > 0) buffer.write(', $taskCount iş');
+    if (due.isNotEmpty) buffer.write(', ${due.length} işin son günü');
     return buffer.toString();
+  }
+}
+
+/// Başlıktaki ⚑: kaç işin son günü olduğu, adları ipucunda. Geçmiş bir
+/// günde kalan açık iş tehlike renginde — son günü geçti demek.
+class _DueFlag extends StatelessWidget {
+  const _DueFlag({required this.due, required this.day});
+
+  final List<Task> due;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final overdue = Task.dayKey(day).isBefore(Task.dayKey(DateTime.now()));
+    final tint = overdue ? c.danger : c.accent;
+
+    return Tooltip(
+      message: [
+        for (final t in due) '⚑ ${t.title.isEmpty ? 'Başlıksız' : t.title}',
+      ].join('\n'),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.flag_rounded, size: I.xs, color: tint),
+          if (due.length > 1)
+            Text(
+              '${due.length}',
+              style: TextStyle(
+                color: tint,
+                fontSize: T.dense,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

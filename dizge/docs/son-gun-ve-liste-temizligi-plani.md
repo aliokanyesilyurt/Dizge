@@ -1,6 +1,6 @@
 # Son Gün ve Liste Temizliği Planı
 
-**Durum:** onaylandı (27 Eylül)
+**Durum:** **tamamlandı** — T1–T5 indi (27 Eylül 2026)
 **Tarih:** 27 Eylül 2026
 **Önceki:** `havuz-ve-surukleme-plani.md` (tamamlandı)
 

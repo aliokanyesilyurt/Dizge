@@ -7,9 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../core/due_labels.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import '../cancel_action.dart';
+import '../due_badge.dart';
 import '../owner_avatar.dart';
 import 'block_preview.dart';
 
@@ -148,6 +150,8 @@ class _EventBlockState extends State<EventBlock> {
       // görünüyorsa kulağa ayrı gelmeli.
       if (widget.skipped) 'bugünlük atlandı',
       if (widget.dimmed) 'bugünkü enerjinin üstünde',
+      if (showsDue(task))
+        '${kDueName.toLowerCase()} ${dueBadgeLabel(task, DateTime.now())}',
     ];
     return parts.join(', ');
   }
@@ -211,6 +215,9 @@ class _EventBlockState extends State<EventBlock> {
           size: compact ? 10 : 11,
           color: style.ink.withValues(alpha: 0.85),
         ),
+      // Son gün (S4): blokta yalnız ⚑, metni ipucunda. Blok zaten dar ve
+      // tarih yazısı başlığı yerdi; renk (yakın/geçti) ve ipucu yetiyor.
+      if (showsDue(task)) DueBadge(task: task, compact: true, color: style.ink),
     ];
 
     // Sahiplik rozeti sağ üstte (Y4.4d). Kişisel bağlamda [OwnerAvatar]

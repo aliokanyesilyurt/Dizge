@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
+import '../core/due_labels.dart';
 import '../models/task.dart';
 import '../theme.dart';
 import '../widgets/content_column.dart';
+import '../widgets/due_badge.dart';
 import '../widgets/owner_avatar.dart';
 import '../widgets/task_check.dart';
 import 'section_header.dart';
@@ -318,19 +321,10 @@ class _RowState extends State<_Row> {
                         decorationColor: c.inkFaint,
                       ),
                     ),
-                    if (meta.isNotEmpty)
+                    if (meta.isNotEmpty || showsDue(t))
                       Padding(
                         padding: const EdgeInsets.only(top: S.xs),
-                        child: Text(
-                          meta.join('  ·  '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: c.inkFaint,
-                            fontSize: T.caption,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                        child: _meta(c, meta, t),
                       ),
                   ],
                 ),
@@ -366,4 +360,25 @@ class _RowState extends State<_Row> {
       ),
     );
   }
+
+  /// Başlığın altındaki satır: saat · kategori, sağında son gün rozeti (S4).
+  Widget _meta(AppPalette c, List<String> meta, Task t) => Row(
+    children: [
+      if (meta.isNotEmpty)
+        Flexible(
+          child: Text(
+            meta.join('  ·  '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: c.inkFaint,
+              fontSize: T.caption,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      if (meta.isNotEmpty && showsDue(t)) const SizedBox(width: S.sm),
+      if (showsDue(t)) DueBadge(task: t),
+    ],
+  );
 }

@@ -42,3 +42,7 @@ String dueBadgeLabel(Task task, DateTime today) {
   if (late > 0) return '$late gün geçti';
   return dueShortLabel(due, today);
 }
+
+/// Rozet çizilecek mi? Çağrı yerleri boş rozetin etrafına ara verici koymasın.
+bool showsDue(Task task, [DateTime? today]) =>
+    task.dueState(today ?? DateTime.now()) != DueState.none;
