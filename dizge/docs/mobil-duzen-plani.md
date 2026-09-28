@@ -1,6 +1,6 @@
 # Mobil Düzen Planı
 
-**Durum:** **uygulanıyor**. K5 için A seçildi (28 Eylül). M1–M2 indi.
+**Durum:** **tamamlandı**. K5 için A seçildi; M1–M5 indi (28 Eylül 2026)
 **Tarih:** 28 Eylül 2026
 **Önceki:** `son-gun-ve-liste-temizligi-plani.md` (tamamlandı)
 
@@ -60,7 +60,9 @@ daha" gibi bir işaret yok (`:578`). Kesik yarım satır da bundan.
 
 ### K1: "Alçak ekran" diye ikinci bir koşul
 
-Yükseklik **< 500 dp** ve genişlik < 900 olan ekrana **alçak** denir. Bu,
+Yükseklik **< 500 dp** olan ekrana **alçak** denir. (Uygularken genişlik
+koşulu düştü: yatay telefon 900 dp'yi aşarsa yan menüye düşüyordu, oysa
+dikey yer orada da yok.) Bu,
 pratikte yatay tutulan telefon demek. Tek bir yardımcı fonksiyonda tanımlanır
 (`core/` altında; bugün her ekran kendi eşiğini yazıyor) ve üç ekran da onu
 kullanır.
@@ -131,7 +133,7 @@ bozulmadan geçmeli.
 | M2 | Haftalık alçak düzen (K3) | `week_header_bar.dart`, `day_headers.dart`, `week_view_screen.dart` | 850×390'da taşma yok, havuz `PoolRail`, ızgara ≥ 200 dp |
 | M3 | Ay başlığı tek satır (K4) | `monthly_view_screen.dart` | 390 px'te ipucu yok, başlık tek satır |
 | M4 | "+N" taşma işareti (A ve B ortak) | `monthly_view_screen.dart` | 5 işli günde kesik satır yok, "+N" var |
-| M5 | K5'te seçilen yol (A: alt liste / B: sıkı hücre) | `monthly_view_screen.dart` (+ A'da yeni `month_day_list.dart`) | A: gün seçilince liste doluyor, satırdan tamamlanıyor; B: 390 px'te ad görünüyor |
+| M5 | K5'te seçilen yol (A: alt liste / B: sıkı hücre) | `monthly_view_screen.dart` (liste ayrı dosya değil: hücredeki özel `_TaskBox`'ı kullanıyor) | A: gün seçilince liste doluyor, satırdan tamamlanıyor; B: 390 px'te ad görünüyor |
 
 Masaüstü ve geniş ekran (≥ 900) hiç değişmez.
 
@@ -139,6 +141,6 @@ Masaüstü ve geniş ekran (≥ 900) hiç değişmez.
 
 ## 5. Açık sorular
 
-1. **K5: A mı, B mi?** Önerim A.
+1. ~~K5: A mı, B mi?~~ **A** (28 Eylül).
 2. Yatay telefonda aylık görünüm: M1'le ray gelince aylık da ~136 dp kazanır.
    Ayrıca bir şey yapmayı düşünmüyorum. Görüp karar verelim.

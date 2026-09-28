@@ -86,6 +86,37 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
   /// İlk dokunuşta seçilen gün; ikinci dokunuş o günü açar.
   DateTime? _selectedDay;
 
+  /// Bu genişliğin altında ay ikiye bölünür: üstte sıkı ızgara, altta seçili
+  /// günün listesi (mobil düzen planı K5-A). ~50 dp'lik hücreye işin adı
+  /// sığmıyordu; ad artık alttaki listede tam yazılıyor.
+  static const double _splitMaxWidth = 600;
+
+  /// Bölünmüş düzende bir hafta satırının yüksekliği. Izgara her ay altı
+  /// satırlık yer ayırır ki ay değişirken alttaki liste zıplamasın.
+  static const double _splitRowHeight = 56;
+
+  bool get _split => MediaQuery.sizeOf(context).width < _splitMaxWidth;
+
+  /// Vurgulanan gün. Bölünmüş düzende hep bir gün seçili: alttaki liste boş
+  /// bir "gün seçin" yazısıyla açılmasın, bugünle açılsın.
+  DateTime? get _shownSelection =>
+      _selectedDay ?? (_split ? Task.dayKey(DateTime.now()) : null);
+
+  /// Ay değişti. Bölünmüş düzende seçim yeni aya taşınır — alttaki liste
+  /// başka bir ayın gününü gösterip ızgarayla çelişmesin.
+  void _onPageChanged(int page) {
+    setState(() {
+      _page = page;
+      final sel = _shownSelection;
+      final shown = monthOfIndex(page);
+      if (_split &&
+          (sel == null || sel.year != shown.year || sel.month != shown.month)) {
+        final today = DateTime.now();
+        _selectedDay = monthIndexOf(today) == page ? Task.dayKey(today) : shown;
+      }
+    });
+  }
+
   /// Ay değiştirir. Ölçüt denetleyicinin kendi sayfası: kaydırmanın ortasında
   /// oka basılırsa hedef, başlığın gösterdiği aydan değil gerçekten
   /// bulunulan yerden hesaplanmalı.
@@ -100,7 +131,8 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
 
   /// İki aşamalı seçim: önce gün vurgulanır, sonra açılır.
   void _tapDay(DateTime date) {
-    if (_selectedDay != null && DateUtils.isSameDay(_selectedDay!, date)) {
+    final sel = _shownSelection;
+    if (sel != null && DateUtils.isSameDay(sel, date)) {
       _openDay(date);
     } else {
       setState(() => _selectedDay = date);
@@ -203,6 +235,41 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
   }
 
   Widget _monthColumn(AppPalette c, DateTime today, AppStore store) {
+    final split = _split;
+    // Sayfa sayısı yok: takvimin ne sonu var ne başı. Sayfalar tembel
+    // kurulduğu için sınırsızlığın bedeli de sıfır.
+    final pages = PageView.builder(
+      controller: _pageController,
+      onPageChanged: _onPageChanged,
+      itemBuilder: (context, index) {
+        final shown = monthOfIndex(index);
+        final daysInMonth = DateUtils.getDaysInMonth(shown.year, shown.month);
+        final leading = DateTime(shown.year, shown.month, 1).weekday - 1;
+        final weeks = ((leading + daysInMonth) / 7).ceil();
+
+        return Padding(
+          padding: split
+              ? const EdgeInsets.symmetric(horizontal: S.sm)
+              : const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
+          child: _Grid(
+            weeks: weeks,
+            leading: leading,
+            daysInMonth: daysInMonth,
+            year: shown.year,
+            month: shown.month,
+            today: today,
+            selectedDay: _shownSelection,
+            store: store,
+            compact: split,
+            onTapDay: _tapDay,
+            onToggleTask: _toggleTask,
+            onCancelTask: _cancelTask,
+            onDropTask: _dropOnDay,
+          ),
+        );
+      },
+    );
+
     return Column(
       children: [
         // Başlık ve hafta satırı `PageView`'in **dışında**: içerideyken
@@ -210,50 +277,33 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
         // yatayda sürükleniyordu.
         _header(c, monthOfIndex(_page), today),
         _weekHeader(c),
-        Expanded(
-          // Sayfa sayısı yok: takvimin ne sonu var ne başı. Sayfalar
-          // tembel kurulduğu için sınırsızlığın bedeli de sıfır.
-          child: PageView.builder(
-            controller: _pageController,
-            onPageChanged: (page) => setState(() => _page = page),
-            itemBuilder: (context, index) {
-              final shown = monthOfIndex(index);
-              final daysInMonth = DateUtils.getDaysInMonth(
-                shown.year,
-                shown.month,
-              );
-              final leading = DateTime(shown.year, shown.month, 1).weekday - 1;
-              final weeks = ((leading + daysInMonth) / 7).ceil();
-
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.lg),
-                child: _Grid(
-                  weeks: weeks,
-                  leading: leading,
-                  daysInMonth: daysInMonth,
-                  year: shown.year,
-                  month: shown.month,
-                  today: today,
-                  selectedDay: _selectedDay,
-                  store: store,
-                  onTapDay: _tapDay,
-                  onToggleTask: _toggleTask,
-                  onCancelTask: _cancelTask,
-                  onDropTask: _dropOnDay,
-                ),
-              );
-            },
+        if (!split)
+          Expanded(child: pages)
+        else ...[
+          SizedBox(height: _splitRowHeight * 6, child: pages),
+          Divider(height: S.lg, color: c.lineSoft),
+          Expanded(
+            child: _DayList(
+              day: _shownSelection!,
+              store: store,
+              onToggleTask: _toggleTask,
+              onCancelTask: _cancelTask,
+              onOpenDay: _openDay,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
 
   Widget _header(AppPalette c, DateTime shown, DateTime today) {
     final onThisMonth = shown.year == today.year && shown.month == today.month;
+    // Telefonda başlık tek satır (plan K4): üstte zaten uygulama çubuğu var,
+    // iki büyük başlık üst üste ızgaradan yer çalıyordu.
+    final split = _split;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(S.sm, S.md, S.sm, S.xs),
+      padding: EdgeInsets.fromLTRB(S.sm, split ? S.xs : S.md, S.sm, S.xs),
       child: Row(
         children: [
           IconButton(
@@ -274,13 +324,17 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
               children: [
                 Text(
                   '${_months[shown.month - 1]} ${shown.year}',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: split
+                      ? Theme.of(context).textTheme.titleLarge
+                      : Theme.of(context).textTheme.headlineSmall,
                 ),
-                const SizedBox(height: S.hair),
+                if (!(split && onThisMonth)) const SizedBox(height: S.hair),
                 // Bu satır iki iş yapıyor ama asla ikisini birden: bulunulan
                 // aydayken kaydırmayı öğretiyor, uzaktayken geri dönüş kapısı
                 // oluyor. Ayrı bir düğme sırası başlığı iki kat yükseltirdi.
-                if (onThisMonth)
+                if (onThisMonth && split)
+                  const SizedBox.shrink()
+                else if (onThisMonth)
                   Text(
                     'kaydırarak ayları gez',
                     style: TextStyle(color: c.inkFaint, fontSize: T.micro),
@@ -310,8 +364,11 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
   }
 
   Widget _weekHeader(AppPalette c) {
+    final split = _split;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, S.sm),
+      padding: split
+          ? const EdgeInsets.fromLTRB(S.sm, S.xs, S.sm, S.xs)
+          : const EdgeInsets.fromLTRB(S.lg, S.sm, S.lg, S.sm),
       child: Row(
         children: _weekDays
             .map(
@@ -386,6 +443,9 @@ class _Grid extends StatelessWidget {
   final DateTime today;
   final DateTime? selectedDay;
   final AppStore store;
+
+  /// Bölünmüş (telefon) düzen: hücrede ad yok, yalnız renk çizgileri.
+  final bool compact;
   final void Function(DateTime date) onTapDay;
 
   /// Hucredeki bir is satirina dokunuldu: o gunu tamamla / geri al.
@@ -406,6 +466,7 @@ class _Grid extends StatelessWidget {
     required this.today,
     required this.selectedDay,
     required this.store,
+    this.compact = false,
     required this.onTapDay,
     required this.onToggleTask,
     required this.onCancelTask,
@@ -427,6 +488,7 @@ class _Grid extends StatelessWidget {
                   dayNum: inMonth ? dayNum : null,
                   date: date,
                   store: store,
+                  compact: compact,
                   isWeekend: dow >= 5,
                   isToday: date != null && DateUtils.isSameDay(date, today),
                   isSelected:
@@ -451,6 +513,7 @@ class _Cell extends StatelessWidget {
   final int? dayNum;
   final DateTime? date;
   final AppStore store;
+  final bool compact;
   final bool isWeekend;
   final bool isToday;
 
@@ -470,6 +533,7 @@ class _Cell extends StatelessWidget {
     required this.dayNum,
     required this.date,
     required this.store,
+    this.compact = false,
     required this.isWeekend,
     required this.isToday,
     required this.isSelected,
@@ -498,10 +562,7 @@ class _Cell extends StatelessWidget {
     if (dayNum == null) return const SizedBox.shrink();
 
     final c = context.colors;
-    var tasks = store.tasksForDate(date!);
-    if (store.activeGroupId != '*all*') {
-      tasks = tasks.where((t) => t.groupId == store.activeGroupId).toList();
-    }
+    final tasks = _tasksOn(store, date!);
 
     // Seçili gün en baskın; sonra bugün; sonra hafta içi/sonu tonu.
     final Color fill = isSelected
@@ -538,7 +599,7 @@ class _Cell extends StatelessWidget {
         child: AnimatedContainer(
           duration: Motion.base,
           curve: Motion.curve,
-          margin: const EdgeInsets.all(S.xs),
+          margin: EdgeInsets.all(compact ? S.hair : S.xs),
           decoration: BoxDecoration(
             // Bırakma hedefi haftalık ızgaradakiyle aynı tonda: kullanıcı
             // "buraya düşecek" rengini bir kez öğreniyor.
@@ -550,48 +611,113 @@ class _Cell extends StatelessWidget {
             ),
             boxShadow: isSelected || isToday ? c.shadowSm : null,
           ),
-          padding: const EdgeInsets.fromLTRB(S.xs, S.xs, S.xs, S.xs),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AnimatedContainer(
-                duration: Motion.fast,
-                width: 20,
-                height: 20,
-                alignment: Alignment.center,
-                decoration: isToday
-                    ? BoxDecoration(color: c.accent, shape: BoxShape.circle)
-                    : null,
-                child: Text(
-                  '$dayNum',
-                  style: TextStyle(
-                    color: isToday
-                        ? c.onAccent
-                        : (isWeekend ? c.inkFaint : c.ink),
-                    fontSize: T.micro,
-                    fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(height: S.xs),
-              // Hücreye sığmayan işler kırpılır (gün görünümünde tamamı var).
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  physics: const NeverScrollableScrollPhysics(),
+          // Telefonda yatay iç boşluk incecik: hücre ~50 dp, numara ile "+N"
+          // yan yana ancak böyle sığıyor.
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: S.hair, vertical: S.xs)
+              : const EdgeInsets.all(S.xs),
+          child: compact
+              ? _compactContent(c, tasks)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Son günler önce: iş o günde durmasa da (havuzda ya da
-                    // başka günde) "bugün şunun son günü" en üstte okunsun.
-                    for (final t in store.tasksDueOn(date!))
-                      if (!t.occursOn(date!)) _DueLine(task: t),
-                    ...tasks.map((t) => _entry(c, t, date!)),
+                    _dayNumber(c),
+                    const SizedBox(height: S.xs),
+                    // Sığmayan işler kesik yarım satır olarak değil "+N"
+                    // olarak görünür (plan M4); tamamı gün görünümünde.
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, box) => _rows(c, tasks, box),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
         ),
       ),
+    );
+  }
+
+  /// Bir iş satırının (ve son gün satırının) aşağı yukarı yüksekliği. "+N"
+  /// kararı buna göre veriliyor; tahmin kaçarsa en kötü son satır kırpılır.
+  static const double _rowExtent = 22;
+
+  /// Bölünmüş düzende en fazla bu kadar çizgi; fazlası "+N".
+  static const int _compactMaxBars = 3;
+
+  Widget _dayNumber(AppPalette c) => AnimatedContainer(
+    duration: Motion.fast,
+    width: 20,
+    height: 20,
+    alignment: Alignment.center,
+    decoration: isToday
+        ? BoxDecoration(color: c.accent, shape: BoxShape.circle)
+        : null,
+    child: Text(
+      '$dayNum',
+      style: TextStyle(
+        color: isToday ? c.onAccent : (isWeekend ? c.inkFaint : c.ink),
+        fontSize: T.micro,
+        fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
+      ),
+    ),
+  );
+
+  /// Geniş hücrenin satırları; sığmayanlar tek bir "+N" satırına iner.
+  Widget _rows(AppPalette c, List<Task> tasks, BoxConstraints box) {
+    // Son günler önce: iş o günde durmasa da (havuzda ya da başka günde)
+    // "bugün şunun son günü" en üstte okunsun.
+    final rows = <Widget>[
+      for (final t in store.tasksDueOn(date!))
+        if (!t.occursOn(date!)) _DueLine(task: t),
+      ...tasks.map((t) => _entry(c, t, date!)),
+    ];
+    final fit = (box.maxHeight / _rowExtent).floor();
+    final overflow = rows.length > fit;
+    final kept = overflow ? rows.take(fit > 1 ? fit - 1 : 0).toList() : rows;
+    return ListView(
+      padding: EdgeInsets.zero,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        ...kept,
+        if (overflow) _MoreLabel(count: rows.length - kept.length),
+      ],
+    );
+  }
+
+  /// Telefondaki hücre: gün numarası ve iş başına bir renk çizgisi.
+  ///
+  /// Ad yok, çünkü ~50 dp'ye sığmıyordu; ad alttaki listede. Fazlası ve son
+  /// gün işareti numaranın yanında, çizgilerin altında değil — altta
+  /// olsalardı 56 dp'lik satıra sığmazlardı.
+  Widget _compactContent(AppPalette c, List<Task> tasks) {
+    final hasDue = store.tasksDueOn(date!).any((t) => !t.occursOn(date!));
+    final extra = tasks.length - _compactMaxBars;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _dayNumber(c),
+            const Spacer(),
+            if (extra > 0)
+              Flexible(child: _MoreLabel(count: extra, bare: true)),
+            if (hasDue)
+              Icon(Icons.flag_rounded, size: T.dense, color: c.accent),
+          ],
+        ),
+        const SizedBox(height: S.hair),
+        for (final t in tasks.take(_compactMaxBars))
+          Container(
+            height: S.xs,
+            margin: const EdgeInsets.only(bottom: S.hair),
+            decoration: BoxDecoration(
+              color: (t.isDoneOn(date!) || t.isSkippedOn(date!))
+                  ? c.lineSoft
+                  : t.color,
+              borderRadius: BorderRadius.circular(S.hair),
+            ),
+          ),
+      ],
     );
   }
 
@@ -619,11 +745,17 @@ class _TaskBox extends StatefulWidget {
   final void Function(Task task, DateTime day) onToggleTask;
   final void Function(Task task, DateTime day) onCancelTask;
 
+  /// Alttaki gün listesinin satırı: büyük dokunma hedefi, okunur yazı, saat.
+  /// Hücredeki satırla aynı davranış (dokun = tamamla, uzun bas = menü ya da
+  /// sürükle) ki telefon ile masaüstü ayrı kurallar öğretmesin.
+  final bool roomy;
+
   const _TaskBox({
     required this.task,
     required this.day,
     required this.onToggleTask,
     required this.onCancelTask,
+    this.roomy = false,
   });
 
   @override
@@ -632,6 +764,8 @@ class _TaskBox extends StatefulWidget {
 
 class _TaskBoxState extends State<_TaskBox> {
   bool _hovered = false;
+
+  bool get roomy => widget.roomy;
 
   /// Sürüklemenin başladığı andaki küresel köşe. Dokunmatikte "uzun bas,
   /// kıpırdamadan bırak" hızlı menüyü açıyor (plan H3); bırakılan yerin buna
@@ -745,11 +879,14 @@ class _TaskBoxState extends State<_TaskBox> {
               : () => _showQuickActions(context),
           onSecondaryTap: () => _showQuickActions(context),
           child: Container(
-            margin: const EdgeInsets.only(bottom: S.hair),
-            padding: const EdgeInsets.symmetric(
-              horizontal: S.xs,
-              vertical: S.hair,
-            ),
+            margin: EdgeInsets.only(bottom: roomy ? S.xs : S.hair),
+            constraints: BoxConstraints(minHeight: roomy ? 44 : 0),
+            padding: roomy
+                ? const EdgeInsets.symmetric(horizontal: S.sm)
+                : const EdgeInsets.symmetric(
+                    horizontal: S.xs,
+                    vertical: S.hair,
+                  ),
             decoration: BoxDecoration(
               color: (done || cancelled) ? Colors.transparent : tag.fill,
               borderRadius: R.radiusXs,
@@ -762,7 +899,7 @@ class _TaskBoxState extends State<_TaskBox> {
                 if (!done && !cancelled && !_hovered)
                   Container(
                     width: 3,
-                    height: 12,
+                    height: roomy ? 18 : 12,
                     margin: const EdgeInsets.only(right: S.xs),
                     decoration: BoxDecoration(
                       color: widget.task.color,
@@ -773,7 +910,9 @@ class _TaskBoxState extends State<_TaskBox> {
                 // üstü çizili yazıya bağlı kalmasın (WCAG 1.4.1). Açık işte
                 // yalnız fare üstündeyken — satırın bir onay kutusu olduğunu
                 // söylüyor.
-                if (_hovered || done || cancelled)
+                // Listede işaret hep görünür: parmakta "üstüne gelme" yok ve
+                // satırın bir onay kutusu olduğunu başka hiçbir şey söylemiyor.
+                if (_hovered || done || cancelled || roomy)
                   Padding(
                     padding: const EdgeInsets.only(right: S.xs),
                     child: Icon(
@@ -784,7 +923,7 @@ class _TaskBoxState extends State<_TaskBox> {
                           : (cancelled
                                 ? cancelIcon(false)
                                 : Icons.radio_button_unchecked_rounded),
-                      size: I.xs,
+                      size: roomy ? I.sm : I.xs,
                       color: done
                           ? c.inkFaint
                           : (cancelled ? c.danger : tag.text),
@@ -799,7 +938,7 @@ class _TaskBoxState extends State<_TaskBox> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: (done || cancelled) ? c.inkFaint : tag.text,
-                      fontSize: T.dense,
+                      fontSize: roomy ? T.body : T.dense,
                       fontWeight: FontWeight.w600,
                       decoration: (done || cancelled)
                           ? TextDecoration.lineThrough
@@ -812,6 +951,13 @@ class _TaskBoxState extends State<_TaskBox> {
                 // **sonunda**: başa koymak, zaten tek satıra sığmayan
                 // başlıktan bir parça daha alırdı. Kişisel bağlamda kendini
                 // gizler.
+                if (roomy && widget.task.startHour != null) ...[
+                  const SizedBox(width: S.sm),
+                  Text(
+                    Task.formatTime(widget.task.startHour!),
+                    style: TextStyle(color: c.inkDim, fontSize: T.caption),
+                  ),
+                ],
                 // Son gün (S4): hücre dar, yalnız ⚑ — metin ipucunda.
                 if (showsDue(widget.task)) ...[
                   const SizedBox(width: S.xs),
@@ -847,6 +993,147 @@ class _TaskBoxState extends State<_TaskBox> {
       feedback: feedback,
       childWhenDragging: ghost,
       child: row,
+    );
+  }
+}
+
+/// Bir günün işleri, grup süzgecinden geçmiş. Hücre de alttaki liste de
+/// aynı listeyi göstersin diye tek yerde.
+List<Task> _tasksOn(AppStore store, DateTime day) {
+  final tasks = store.tasksForDate(day);
+  if (store.activeGroupId == '*all*') return tasks;
+  return tasks.where((t) => t.groupId == store.activeGroupId).toList();
+}
+
+/// Sığmayan işlerin sayısı: "+3".
+class _MoreLabel extends StatelessWidget {
+  const _MoreLabel({required this.count, this.bare = false});
+
+  final int count;
+
+  /// Telefon hücresinde numaranın yanında, boşluksuz.
+  final bool bare;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      label: '$count iş daha',
+      excludeSemantics: true,
+      child: Padding(
+        padding: bare
+            ? const EdgeInsets.only(right: S.hair)
+            : const EdgeInsets.symmetric(horizontal: S.xs),
+        child: Text(
+          '+$count',
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+          style: TextStyle(
+            color: c.inkDim,
+            fontSize: T.dense,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Telefonda ayın altındaki seçili günün listesi (plan K5-A).
+///
+/// Hücrede adı sığmayan işler burada tam adlarıyla. Satırlar hücredekiyle
+/// aynı `_TaskBox`: dokun = tamamla, uzun bas = menü; uzun basıp sürüklemek
+/// işi üstteki ızgarada başka bir güne taşır.
+class _DayList extends StatelessWidget {
+  const _DayList({
+    required this.day,
+    required this.store,
+    required this.onToggleTask,
+    required this.onCancelTask,
+    required this.onOpenDay,
+  });
+
+  final DateTime day;
+  final AppStore store;
+  final void Function(Task task, DateTime day) onToggleTask;
+  final void Function(Task task, DateTime day) onCancelTask;
+  final void Function(DateTime day) onOpenDay;
+
+  static const _weekdays = [
+    'Pazartesi',
+    'Salı',
+    'Çarşamba',
+    'Perşembe',
+    'Cuma',
+    'Cumartesi',
+    'Pazar',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final tasks = _tasksOn(store, day);
+    final due = [
+      for (final t in store.tasksDueOn(day))
+        if (!t.occursOn(day)) t,
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(S.lg, 0, S.sm, S.xs),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${day.day} '
+                  '${_MonthlyViewScreenState._months[day.month - 1]}, '
+                  '${_weekdays[day.weekday - 1]}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: c.ink,
+                    fontSize: T.strong,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => onOpenDay(day),
+                child: const Text('Günü aç'),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: (tasks.isEmpty && due.isEmpty)
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: S.lg),
+                  child: Text(
+                    'Bu gün boş. Eklemek için +',
+                    style: TextStyle(color: c.inkFaint, fontSize: T.body),
+                  ),
+                )
+              : ListView(
+                  // Alt boşluk kayan "+" düğmesi için: son satır onun altında
+                  // kalmasın.
+                  padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.fabGap),
+                  children: [
+                    for (final t in due) _DueLine(task: t),
+                    for (final t in tasks)
+                      _TaskBox(
+                        task: t,
+                        day: day,
+                        roomy: true,
+                        onToggleTask: onToggleTask,
+                        onCancelTask: onCancelTask,
+                      ),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 }
