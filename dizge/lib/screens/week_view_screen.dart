@@ -7,6 +7,7 @@ import '../core/energy_filter_controller.dart';
 import '../core/grid_density_controller.dart';
 import '../core/pool_labels.dart';
 import '../core/pool_panel_controller.dart';
+import '../core/screen_shape.dart';
 import '../core/telemetry.dart';
 import '../core/time_grid.dart';
 import '../data/app_store.dart';
@@ -121,6 +122,16 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
 
   String _rangeLabel(DateTime start, int vDays) {
     final end = start.add(Duration(days: vDays - 1));
+    // Alçak ekranda kısa biçim, "5–11 Eki": uzun biçim yazısı düşmüş
+    // düğmelerle bile "5 – 11 Ekim 2…" diye kesiliyordu (plan K3). Yıl
+    // düşüyor; ızgaranın hangi yıl olduğu kimse için soru değil.
+    if (isShortScreen(context)) {
+      String m(DateTime d) => _months[d.month - 1].substring(0, 3);
+      if (start.day == end.day) return '${start.day} ${m(start)}';
+      return start.month == end.month
+          ? '${start.day}–${end.day} ${m(end)}'
+          : '${start.day} ${m(start)}–${end.day} ${m(end)}';
+    }
     final a = '${start.day} ${_months[start.month - 1]}';
     if (start.month == end.month && start.day != end.day) {
       return '${start.day} – ${end.day} ${_months[end.month - 1]} ${end.year}';
@@ -525,13 +536,15 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                     .isEmpty,
         ),
         // Şerit `PageView`'in dışında: hafta sayfaları kaysa da tik
-        // her zaman bugüne yazılır (bkz. [DailyHabitStrip]).
-        DailyHabitStrip(
-          habits: ref.watch(habitsProvider),
-          day: today,
-          onToggle: (habit) =>
-              store.toggleHabit(habit, today, source: 'week_strip'),
-        ),
+        // her zaman bugüne yazılır (bkz. [DailyHabitStrip]). Alçak ekranda
+        // yok: aynı tikler Ajanda'da ve Alışkanlıklar'da (plan K3).
+        if (!isShortScreen(context))
+          DailyHabitStrip(
+            habits: ref.watch(habitsProvider),
+            day: today,
+            onToggle: (habit) =>
+                store.toggleHabit(habit, today, source: 'week_strip'),
+          ),
         Expanded(
           child: PageView.builder(
             controller: _pages,
@@ -648,12 +661,20 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     // ızgaranın en kalabalık saatlerinin üstüne oturuyordu.
   }
 
+  /// Havuz haftanın yanında mı (panel/ray), altında mı (şerit)?
+  ///
+  /// Alçak ekranda da yanında: yatay telefonda eksik olan yükseklik, genişlik
+  /// ise fazla. Alttaki şerit orada ızgaradan 50 dp çalıyordu (plan K3).
+  bool get _poolBeside =>
+      isShortScreen(context) ||
+      MediaQuery.sizeOf(context).width >= _poolColumnMinWidth;
+
   /// Ekranın sağ kenarı: geniş ekranda panel ya da şerit. Dar ekranda hiçbiri
   /// — orada kabuğun alt menüsünde Havuz sekmesi var (eşikler aynı: 900).
   Widget _poolSide() {
     final pooled = ref.watch(poolProvider);
     final open = ref.watch(poolPanelOpenProvider);
-    final wide = MediaQuery.sizeOf(context).width >= _poolColumnMinWidth;
+    final wide = _poolBeside;
 
     // Boş havuz da şeridini koruyor (plan H4): havuz artık işin doğduğu
     // yer, görünmezse ona yazmanın yolu da görünmez.
@@ -684,8 +705,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
   /// Dar ekranın havuzu (plan H6): yan panelin sığmadığı yerde haftanın
   /// altında bir şerit. Geniş ekranda hiçbir şey — orada yan panel var.
   Widget _poolDrawer() {
-    final wide = MediaQuery.sizeOf(context).width >= _poolColumnMinWidth;
-    if (wide) return const SizedBox.shrink();
+    if (_poolBeside) return const SizedBox.shrink();
     final open = ref.watch(poolPanelOpenProvider);
 
     return PoolDrawer(

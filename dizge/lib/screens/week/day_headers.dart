@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../core/screen_shape.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import 'day_drop_target.dart';
@@ -46,6 +47,7 @@ class DayHeaderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final showBadges = MediaQuery.sizeOf(context).width >= _badgeMinWidth;
+    final compact = isShortScreen(context);
 
     return Padding(
       padding: const EdgeInsets.only(top: S.xs, bottom: S.xs),
@@ -70,13 +72,13 @@ class DayHeaderRow extends StatelessWidget {
             ),
           ),
           for (var i = 0; i < tasksByDay.length; i++)
-            Expanded(child: _cell(i, showBadges)),
+            Expanded(child: _cell(i, showBadges, compact)),
         ],
       ),
     );
   }
 
-  Widget _cell(int i, bool showBadges) {
+  Widget _cell(int i, bool showBadges, bool compact) {
     final day = monday.add(Duration(days: i));
     final cell = _DayHeaderCell(
       day: day,
@@ -85,6 +87,7 @@ class DayHeaderRow extends StatelessWidget {
       isWeekend: day.weekday >= 6,
       taskCount: showBadges ? tasksByDay[i].length : 0,
       due: dueByDay?[i] ?? const [],
+      compact: compact,
       onTap: () => onTapDay(day),
     );
     final drop = onDropTask;
@@ -112,6 +115,7 @@ class _DayHeaderCell extends StatelessWidget {
     required this.isWeekend,
     required this.taskCount,
     this.due = const [],
+    this.compact = false,
     required this.onTap,
   });
 
@@ -127,10 +131,17 @@ class _DayHeaderCell extends StatelessWidget {
   /// Son günü bu gün olan açık işler — ⚑ işareti, adlar ipucunda.
   final List<Task> due;
 
+  /// Alçak ekran: gün adı sayının üstünde değil yanında, sayı küçük. Başlık
+  /// ~75 dp'den ~36 dp'ye iniyor (mobil düzen planı K3).
+  final bool compact;
+
   final VoidCallback onTap;
 
   /// Bugünün sayı dairesi. 34px, 20px yazıyı 1.3 ölçeğe kadar taşır.
   static const double _circle = 34;
+
+  /// Alçak ekranın dairesi: 16px yazı için.
+  static const double _circleCompact = 26;
 
   @override
   Widget build(BuildContext context) {
@@ -153,9 +164,11 @@ class _DayHeaderCell extends StatelessWidget {
             borderRadius: R.radiusSm,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: S.xs),
-            child: Column(
+            padding: EdgeInsets.symmetric(vertical: compact ? S.hair : S.xs),
+            child: Flex(
+              direction: compact ? Axis.horizontal : Axis.vertical,
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   label,
@@ -171,7 +184,9 @@ class _DayHeaderCell extends StatelessWidget {
                     letterSpacing: 0.5,
                   ),
                 ),
-                const SizedBox(height: S.xs),
+                compact
+                    ? const SizedBox(width: S.xs)
+                    : const SizedBox(height: S.xs),
                 // Rozet sayının *yanında* duruyor, üstünde değil: üstte olsaydı
                 // ya satır yüksekliğini büyütürdü ya gün adını iterdi.
                 Row(
@@ -181,8 +196,8 @@ class _DayHeaderCell extends StatelessWidget {
                     AnimatedContainer(
                       duration: Motion.fast,
                       curve: Motion.curve,
-                      width: _circle,
-                      height: _circle,
+                      width: compact ? _circleCompact : _circle,
+                      height: compact ? _circleCompact : _circle,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: isToday ? c.accent : Colors.transparent,
@@ -193,7 +208,7 @@ class _DayHeaderCell extends StatelessWidget {
                         maxLines: 1,
                         style: TextStyle(
                           color: isToday ? c.onAccent : c.ink,
-                          fontSize: T.headline,
+                          fontSize: compact ? T.title : T.headline,
                           fontWeight: isToday
                               ? FontWeight.w600
                               : FontWeight.w500,

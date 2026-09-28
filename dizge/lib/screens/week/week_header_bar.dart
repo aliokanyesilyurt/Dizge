@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../core/screen_shape.dart';
 import '../../models/task.dart' show Energy;
 import '../../theme.dart';
 
@@ -92,10 +93,15 @@ class WeekHeaderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final tight = MediaQuery.sizeOf(context).width < _compactWidth;
+    // Alçak ekranda (yatay telefon) genişlik yetse de yazılar düşüyor: üst
+    // çubuk orada ızgaradan yer çalan bir şerit, düğme yazısı değil ızgara
+    // öncelikli (mobil düzen planı K3).
+    final short = isShortScreen(context);
+    final tight = short || MediaQuery.sizeOf(context).width < _compactWidth;
+    final vertical = short ? S.xs : S.md;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.md, S.md),
+      padding: EdgeInsets.fromLTRB(S.lg, vertical, S.md, vertical),
       child: Row(
         children: [
           // Gezinme solda ve bitişik: ileri/geri tek bir hareket ekseni.

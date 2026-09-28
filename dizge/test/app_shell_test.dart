@@ -69,4 +69,40 @@ void main() {
     expect(find.text('09:00'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  group('alçak ekran (M1)', () {
+    testWidgets('yatay telefonda üst çubuk ve alt menü yerine ray var', (
+      tester,
+    ) async {
+      useScreenSize(tester, const Size(850, 390));
+      await pumpApp(tester, const AppShell());
+
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(AppBar), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('raydan sekme değişir, "Menü" çekmeceyi açar', (tester) async {
+      useScreenSize(tester, const Size(850, 390));
+      await pumpApp(tester, const AppShell());
+
+      await tester.tap(find.byTooltip('İşler'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Yapılacak iş yok.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Menü'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+    });
+
+    testWidgets('dikey telefonda alt menü eskisi gibi', (tester) async {
+      useScreenSize(tester, const Size(390, 850));
+      await pumpApp(tester, const AppShell());
+
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
+    });
+  });
 }

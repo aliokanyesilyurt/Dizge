@@ -9,6 +9,7 @@ import '../core/group_context.dart';
 import '../core/navigation_controller.dart';
 import '../core/pool_labels.dart';
 import '../core/profile_directory.dart';
+import '../core/screen_shape.dart';
 import '../core/telemetry.dart';
 import '../core/theme_mode_controller.dart';
 import '../core/usage_mode_controller.dart';
@@ -137,6 +138,23 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
+  /// Alt menünün ve alçak ekran rayının ortak sekmeleri.
+  static const _tabs = [
+    (icon: Icons.view_week_rounded, label: 'Takvim'),
+    (icon: Icons.draw_rounded, label: 'Ajanda'),
+    (icon: Icons.checklist_rounded, label: 'İşler'),
+    (icon: Icons.inbox_rounded, label: 'Havuz'),
+    (icon: Icons.menu_rounded, label: 'Menü'),
+  ];
+
+  void _selectTab(int index) {
+    if (index == 0) _select(AppSection.month);
+    if (index == 1) _select(AppSection.agenda);
+    if (index == 2) _select(AppSection.todos);
+    if (index == 3) _select(AppSection.pool);
+    if (index == 4) _scaffoldKey.currentState?.openDrawer();
+  }
+
   int _bottomNavIndex(AppSection s) {
     if (s == AppSection.week ||
         s == AppSection.month ||
@@ -153,7 +171,11 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final wide = MediaQuery.sizeOf(context).width >= _breakpoint;
+    // Alçak ekran (yatay telefon) önce: orada yan menü de alt menü de dikey
+    // yer yer ya da genişlik israf eder; ince ray ikisinin de yerini alıyor
+    // (mobil düzen planı K2).
+    final short = isShortScreen(context);
+    final wide = !short && MediaQuery.sizeOf(context).width >= _breakpoint;
     final nav = ref.watch(navigationProvider);
 
     final content = AnimatedSwitcher(
@@ -193,7 +215,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
               child: _Sidebar(selected: nav.section, onSelect: _select),
             ),
-      appBar: wide
+      appBar: (wide || short)
           ? null
           : AppBar(
               backgroundColor: c.bg,
@@ -203,59 +225,83 @@ class _AppShellState extends ConsumerState<AppShell> {
                 SizedBox(width: S.xs),
               ],
             ),
-      body: Column(children: [const _GroupRibbon(), Expanded(child: Row(
+      body: Column(
         children: [
-          if (wide)
-            _Sidebar(
-              selected: nav.section,
-              onSelect: _select,
-              collapsed: _collapsed,
-              onToggleCollapse: () => setState(() => _collapsed = !_collapsed),
-            ),
+          const _GroupRibbon(),
           Expanded(
-            child: Column(
+            child: Row(
               children: [
-                const _OfflineBanner(),
-                Expanded(child: content),
+                if (short)
+                  _Rail(
+                    selectedIndex: _bottomNavIndex(nav.section),
+                    onSelect: _selectTab,
+                  ),
+                if (wide)
+                  _Sidebar(
+                    selected: nav.section,
+                    onSelect: _select,
+                    collapsed: _collapsed,
+                    onToggleCollapse: () =>
+                        setState(() => _collapsed = !_collapsed),
+                  ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      const _OfflineBanner(),
+                      Expanded(child: content),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
         ],
-      ))]),
-      bottomNavigationBar: wide
+      ),
+      bottomNavigationBar: (wide || short)
           ? null
           : NavigationBar(
               selectedIndex: _bottomNavIndex(nav.section),
-              onDestinationSelected: (index) {
-                if (index == 0) _select(AppSection.month);
-                if (index == 1) _select(AppSection.agenda);
-                if (index == 2) _select(AppSection.todos);
-                if (index == 3) _select(AppSection.pool);
-                if (index == 4) _scaffoldKey.currentState?.openDrawer();
-              },
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.view_week_rounded),
-                  label: 'Takvim',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.draw_rounded),
-                  label: 'Ajanda',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.checklist_rounded),
-                  label: 'İşler',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.inbox_rounded),
-                  label: 'Havuz',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.menu_rounded),
-                  label: 'Menü',
-                ),
+              onDestinationSelected: _selectTab,
+              destinations: [
+                for (final t in _tabs)
+                  NavigationDestination(icon: Icon(t.icon), label: t.label),
               ],
             ),
+    );
+  }
+}
+
+/// Alçak ekranın (yatay telefon) sol kenar menüsü.
+///
+/// Alt menünün aynı beş sekmesi, yalnız ikon. Tema düğmesi burada yok: rayı
+/// ~360 dp'lik yüksekliğe sığdırmak için tek sütun beş ikonla sınırlı, tema
+/// "Menü"nün açtığı çekmecede zaten duruyor.
+class _Rail extends StatelessWidget {
+  const _Rail({required this.selectedIndex, required this.onSelect});
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SafeArea(
+      right: false,
+      child: NavigationRail(
+        backgroundColor: c.sidebar,
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onSelect,
+        labelType: NavigationRailLabelType.none,
+        groupAlignment: 0,
+        minWidth: 64,
+        destinations: [
+          for (final t in _AppShellState._tabs)
+            NavigationRailDestination(
+              icon: Tooltip(message: t.label, child: Icon(t.icon)),
+              label: Text(t.label),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -886,7 +932,6 @@ class _ProfileTile extends ConsumerWidget {
     return collapsed ? Tooltip(message: 'Hesap ayarları', child: tile) : tile;
   }
 }
-
 
 class _GroupRibbon extends ConsumerWidget {
   const _GroupRibbon();
