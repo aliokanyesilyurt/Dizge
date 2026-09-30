@@ -152,6 +152,13 @@ bayrakla yapılır ki testte denenebilsin).
   çalışır, `build\web` klasörü `Dizge-<sürüm>-web.zip` olarak paketlenir.
 - `env.json` unutulursa betik bugünkü gibi durur.
 
+**İlerleme (30 Eylül):** ✅ tamamlandı. Hedefler: `windows`, `android`,
+`both` (varsayılan, eskisi gibi), `web`, `all`. Web çıktısı
+`build\surum\Dizge-<sürüm>-web` + `.zip` (≈15 MB). `-Yayinla` (ve
+`-Proje`, varsayılan `dizge`) web çıktısını `wrangler pages deploy` ile
+yükler, yalnız `web`/`all` ile kabul edilir. `-Target web -SkipTests` ile
+denendi.
+
 ### W5: Yayın
 
 - **Cloudflare Pages**, doğrudan yükleme (`wrangler pages deploy build\web`).

@@ -1,6 +1,7 @@
 ﻿<#
 .SYNOPSIS
-    Dağıtılabilir sürüm üretir: Windows klasörü (+ zip) ve/veya Android APK.
+    Dağıtılabilir sürüm üretir: Windows klasörü (+ zip), Android APK ve/veya
+    web klasörü (+ zip). Web isteğe bağlı olarak Cloudflare Pages'e yüklenir.
 
 .DESCRIPTION
     Elle `flutter build` çalıştırmakla arasındaki fark tek bir şey değil:
@@ -16,13 +17,23 @@
         sorusu bir daha sorulmuyor.
 
 .PARAMETER Target
-    `windows`, `android` ya da `both` (varsayılan).
+    `windows`, `android`, `both` (varsayılan: Windows + Android), `web` ya da
+    `all` (üçü birden).
 
 .PARAMETER Abi
     APK'ya hangi işlemci mimarilerinin gireceği: `arm64` (varsayılan),
     `arm64+arm` ya da `hepsi`. Varsayılan 2015 sonrası her telefonu kapsar
     ve APK'yı 80,6 MiB'dan 31,1 MiB'a indirir; gerekçe aşağıda, APK'yı
     derleyen bölümün başındaki notta.
+
+.PARAMETER Yayinla
+    Web çıktısını Cloudflare Pages'e yükler (`wrangler pages deploy`).
+    Yalnız `web` ve `all` hedefleriyle anlamlı. İlk seferde bir kez
+    `npx wrangler login` gerekir.
+
+.PARAMETER Proje
+    Cloudflare Pages proje adı; adres `https://<Proje>.pages.dev` olur.
+    Varsayılan `dizge`.
 
 .PARAMETER SkipTests
     Testleri atlar. Varsayılan olarak koşuyorlar: dağıtılan bir sürüm,
@@ -33,17 +44,27 @@
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\surum_cikar.ps1 -Target android
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File tools\surum_cikar.ps1 -Target web -Yayinla
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('windows', 'android', 'both')]
+    [ValidateSet('windows', 'android', 'both', 'web', 'all')]
     [string] $Target = 'both',
     [ValidateSet('arm64', 'arm64+arm', 'hepsi')]
     [string] $Abi = 'arm64',
+    [switch] $Yayinla,
+    [string] $Proje = 'dizge',
     [switch] $SkipTests
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ($Yayinla -and $Target -notin @('web', 'all')) {
+    Write-Error '-Yayinla yalnız -Target web ya da -Target all ile kullanılır.'
+    exit 1
+}
 
 $project = Split-Path -Parent $PSScriptRoot
 $env_file = Join-Path $project 'env.json'
@@ -72,7 +93,7 @@ $build = $Matches[2]
 
 Write-Host ""
 $head = "Dizge $version+$build  ·  hedef: $Target"
-if ($Target -in @('android', 'both')) { $head += "  ·  abi: $Abi" }
+if ($Target -in @('android', 'both', 'all')) { $head += "  ·  abi: $Abi" }
 Write-Host $head -ForegroundColor Cyan
 Write-Host ""
 
@@ -89,7 +110,7 @@ try {
 
     New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-    if ($Target -in @('windows', 'both')) {
+    if ($Target -in @('windows', 'both', 'all')) {
         Write-Host "› Windows derleniyor…" -ForegroundColor DarkGray
         flutter build windows --release "--dart-define-from-file=$env_file"
         if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -131,7 +152,7 @@ gösterebilir. "Daha fazla bilgi" › "Yine de çalıştır" ile geçilir.
         Write-Host "  ✓ $zip" -ForegroundColor Green
     }
 
-    if ($Target -in @('android', 'both')) {
+    if ($Target -in @('android', 'both', 'all')) {
         Write-Host "› Android APK derleniyor…" -ForegroundColor DarkGray
 
         if (-not (Test-Path (Join-Path $project 'android\key.properties'))) {
@@ -178,6 +199,44 @@ gösterebilir. "Daha fazla bilgi" › "Yine de çalıştır" ile geçilir.
 
         $mb = [math]::Round((Get-Item $dest).Length / 1MB, 1)
         Write-Host "  ✓ $dest  ·  $mb MiB" -ForegroundColor Green
+    }
+
+    if ($Target -in @('web', 'all')) {
+        Write-Host "› Web derleniyor…" -ForegroundColor DarkGray
+        flutter build web --release "--dart-define-from-file=$env_file"
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+
+        $web = Join-Path $project 'build\web'
+        $stage = Join-Path $out "Dizge-$version-web"
+        if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+        Copy-Item $web $stage -Recurse
+
+        # Zip, yayındaki sürümün yedeği: bir yükleme bozulursa aynı klasör
+        # elle yeniden yüklenebilsin.
+        $zip = Join-Path $out "Dizge-$version-web.zip"
+        if (Test-Path $zip) { Remove-Item $zip -Force }
+        Compress-Archive -Path "$stage\*" -DestinationPath $zip
+        Write-Host "  ✓ $zip" -ForegroundColor Green
+
+        if ($Yayinla) {
+            Write-Host "› Cloudflare Pages'e yükleniyor ($Proje)…" -ForegroundColor DarkGray
+            # `main` dalı üretim: adres doğrudan https://$Proje.pages.dev.
+            # Başka dal adı verilseydi önizleme adresine giderdi.
+            npx --yes wrangler pages deploy $stage --project-name $Proje --branch main --commit-dirty=true
+            if ($LASTEXITCODE -ne 0) {
+                Write-Error @'
+Yükleme başarısız. İlk seferse önce giriş yap:
+
+    npx wrangler login
+
+Proje henüz yoksa bir kez oluştur:
+
+    npx wrangler pages project create dizge --production-branch main
+'@
+                exit 1
+            }
+            Write-Host "  ✓ https://$Proje.pages.dev" -ForegroundColor Green
+        }
     }
 }
 finally {
