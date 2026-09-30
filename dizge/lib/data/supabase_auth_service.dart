@@ -137,10 +137,10 @@ class SupabaseAuthService implements AuthService {
 
   /// Dönüş adresi: masaüstünde yerel dinleyici, açılamazsa özel şema.
   ///
-  /// Web'de dönüş sayfanın kendi adresi (`null`); özel şema orada anlamsız
-  /// ve verilirse tarayıcı çalıştıramayacağı bir adrese yönlenir.
+  /// Web'de dönüş sayfanın kendi adresi. Açıkça verilmeli: `null` giderse
+  /// Supabase paneldeki "Site URL"e yönlendiriyor (bkz. [webOAuthRedirectOf]).
   Future<String?> _redirectUrl() async {
-    if (kIsWeb) return null;
+    if (kIsWeb) return webOAuthRedirectOf(Uri.base);
     final loopback = _loopback;
     if (loopback != null && await loopback.start(onCallback: _completeReturn)) {
       return loopback.redirectUrl;
@@ -383,3 +383,9 @@ class SupabaseAuthService implements AuthService {
     return AuthFailure(e.message);
   }
 }
+
+/// Webde Google dönüşünün gideceği adres: sayfanın kendisi, önceki bir
+/// dönüşten kalan `?code=` ve `#...` atılarak. Yol korunur ki alt klasörde
+/// yayınlanan bir kopya da kendine dönsün. Bu adres Supabase'de izinli
+/// yönlendirme listesinde olmalı.
+String webOAuthRedirectOf(Uri base) => '${base.origin}${base.path}';
