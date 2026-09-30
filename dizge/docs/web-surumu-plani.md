@@ -1,6 +1,6 @@
 # Web Sürümü Planı
 
-**Durum:** **onaylandı** (30 Eylül). K1–K4 karara bağlandı, W1'den başlanıyor
+**Durum:** W2–W4 tamamlandı. W1'in elle denenecek kısmı ve W5 yayını kullanıcıyı bekliyor (30 Eylül)
 **Tarih:** 30 Eylül 2026
 **Önceki:** `mobil-duzen-plani.md` (tamamlandı)
 
@@ -170,6 +170,18 @@ denendi.
   kendi adresine yapıyor, Supabase de oradan uygulamaya yönlendiriyor.
 - Canlı adreste W1 kontrol listesi bir kez daha yapılır.
 - README'ye "Web sürümü nasıl yayınlanır" bölümü eklenir.
+
+**İlerleme (30 Eylül):** ⏳ hazırlık bitti, yayın kullanıcıyı bekliyor.
+
+- ✅ `web/_headers`: çerçeveye gömme kapalı (`X-Frame-Options`,
+  `frame-ancestors`), `nosniff`, `Referrer-Policy: no-referrer` (dönüşteki
+  `?code=` sızmasın). Tam CSP bilerek yok (CanvasKit gstatic'ten geliyor).
+- ✅ README: "Web sürümü" bölümü (ilk kurulum ve yerel deneme).
+- Flutter varsayılan olarak `#` adresleri kullanıyor, yani Pages'te
+  yönlendirme kuralı (`_redirects`) gerekmiyor.
+- ⏳ **Kullanıcıda:** Cloudflare hesabı + `npx wrangler login`, Supabase
+  yönlendirme listesine `https://dizge.pages.dev/**`. Sonra
+  `surum_cikar.ps1 -Target web -Yayinla` ve canlı adreste W1 listesi.
 
 ---
 

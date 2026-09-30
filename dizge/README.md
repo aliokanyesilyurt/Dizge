@@ -175,8 +175,39 @@ Testleri koşar, iki hedefi de derler ve `build/surum/` altına koyar:
 |---|---|
 | `Dizge-<sürüm>-windows.zip` | Uygulama klasörü + `dizge_scheme.ps1` + `OKU-BENI.txt` |
 | `Dizge-<sürüm>-<yapı>-<abi>.apk` | Yandan yüklenebilir tek APK (ABI'ye bölünmemiş) |
+| `Dizge-<sürüm>-web.zip` | Web sürümü (`-Target web` ya da `all`) |
 
-`-Target windows` / `-Target android` ile tek hedef, `-SkipTests` ile testsiz.
+`-Target windows` / `-Target android` / `-Target web` ile tek hedef, `-Target
+all` ile üçü, `-SkipTests` ile testsiz.
+
+### Web sürümü
+
+Web sürümü tarayıcıya **hiçbir şey yazmaz** ve hesap ister (misafir yok).
+Veri her açılışta sunucudan gelir, oturum da yalnız sekmenin belleğinde
+durur: sayfa yenilenince yeniden giriş gerekir. Hatırlatma ve el yazısı
+webde yok. Ayrıntı: `docs/web-surumu-plani.md`.
+
+Yayın Cloudflare Pages'te, ücretsiz `https://dizge.pages.dev` adresinde:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\surum_cikar.ps1 -Target web -Yayinla
+```
+
+İlk seferde bir kez:
+
+1. Ücretsiz Cloudflare hesabı aç, sonra `npx wrangler login`.
+2. `npx wrangler pages project create dizge --production-branch main`
+   (ad alınmışsa başka bir ad seç ve betiğe `-Proje <ad>` ver).
+3. Supabase paneli › Authentication › URL Configuration › **Redirect URLs**:
+   `https://dizge.pages.dev/**` ekle. Yoksa Google girişi dönüşte
+   reddedilir. Yerelde denemek için `http://127.0.0.1:8080/**` da eklenebilir.
+
+Yerelde denemek için:
+
+```powershell
+flutter build web --release --dart-define-from-file=env.json
+python -m http.server 8080 --bind 127.0.0.1 --directory build\web
+```
 
 ### APK hangi mimarileri taşıyor
 

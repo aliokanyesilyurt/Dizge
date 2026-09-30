@@ -1,0 +1,16 @@
+# Cloudflare Pages yanıt başlıkları (W5). `flutter build web` bu dosyayı
+# olduğu gibi build/web'e kopyalar, Pages de oradan okur.
+#
+# Tam bir Content-Security-Policy bilerek yok: Flutter CanvasKit'i başka bir
+# adresten (gstatic) yüklüyor ve WebAssembly derliyor; dar bir politika
+# uygulamayı sessizce açılmaz hâle getirir. Yalnız çerçeveleme kapalı.
+#
+# Referrer-Policy no-referrer: Google dönüşünde adres çubuğunda tek
+# kullanımlık ?code= duruyor; başka bir adrese giden istekte yönlendiren
+# adres olarak sızmasın.
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

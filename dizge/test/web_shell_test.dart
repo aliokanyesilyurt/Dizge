@@ -39,6 +39,20 @@ void main() {
     });
   });
 
+  group('_headers (Cloudflare Pages)', () {
+    final file = File('web/_headers');
+
+    test('giriş sayfası başka sitenin çerçevesine gömülemez', () {
+      // Tıklama kaçırma: sayfa görünmez bir çerçevede açılıp kullanıcıya
+      // başka bir şey sanılarak tıklatılamasın.
+      final headers = file.readAsStringSync();
+      expect(headers, contains('X-Frame-Options: DENY'));
+      expect(headers, contains("frame-ancestors 'none'"));
+      expect(headers, contains('X-Content-Type-Options: nosniff'));
+      expect(headers, contains('Referrer-Policy:'));
+    });
+  });
+
   group('manifest.json', () {
     final manifest =
         jsonDecode(File('web/manifest.json').readAsStringSync())
