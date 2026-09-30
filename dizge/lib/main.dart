@@ -69,7 +69,7 @@ class DizgeApp extends ConsumerWidget {
 
   Widget _materialApp(ThemeMode mode) {
     return MaterialApp(
-      title: 'Program & Takvim',
+      title: 'Dizge',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(brightness: Brightness.light),
       darkTheme: buildAppTheme(brightness: Brightness.dark),

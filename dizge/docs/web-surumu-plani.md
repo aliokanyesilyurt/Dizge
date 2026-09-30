@@ -78,6 +78,15 @@ ve ortak bilgisayar güvenliği**.
 - `manifest.json`: renkler ve simgeler Dizge'nin kimliğine uyar. Böylece
   tarayıcıdan "Uygulama olarak yükle" (PWA) denince düzgün görünür.
 
+**İlerleme (30 Eylül):** ✅ tamamlandı. Sekme başlığı "Dizge"
+(`MaterialApp.title`), `lang="tr"`, Türkçe açıklama, `theme-color`, açılış
+göstergesi (`#yukleniyor`, `flutter-first-frame` ile kalkıyor, tarayıcıda
+doğrulandı). Manifest koyu zemin renginde, yön `any` (önceden
+`portrait-primary` idi, masaüstünde yanlış). Simgeler zaten Dizge'ninkiydi.
+"Yeni sürüm var" iletisi eklenmedi: Flutter 3.41 hizmet çalışanı
+kullanmıyor, önbellek sorunu yayında görülürse W5'te ele alınır.
+Test: `test/web_shell_test.dart`.
+
 ### W3: Webde yerel veri yok, hesap zorunlu (K2)
 
 Web tarayıcıya **hiçbir şey yazmaz**. Her açılışta veri sunucudan gelir.
