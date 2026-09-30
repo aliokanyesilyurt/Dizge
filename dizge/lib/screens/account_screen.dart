@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/app_config.dart';
 import '../core/connectivity.dart';
+import '../core/web_mode.dart';
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
 import '../data/sync/sync_engine.dart';
@@ -26,6 +27,7 @@ class AccountScreen extends ConsumerWidget {
     final c = context.colors;
     final store = ref.watch(localStoreProvider);
     final encrypted = store is HiveLocalStore;
+    final web = ref.watch(webModeProvider);
     final outbox = ref.watch(outboxProvider);
     final syncState =
         ref.watch(syncStateProvider).valueOrNull ?? SyncState.idle;
@@ -56,38 +58,55 @@ class AccountScreen extends ConsumerWidget {
                 const SizedBox(height: S.xl),
 
                 // --- Bildirimler ---
-                const GroupLabel('Bildirimler'),
-                const NotificationsCard(),
-                const SizedBox(height: S.xl),
+                // Webde hatırlatma kurulamıyor (plan §1); işe yaramayan ayar
+                // gösterilmez.
+                if (!web) ...[
+                  const GroupLabel('Bildirimler'),
+                  const NotificationsCard(),
+                  const SizedBox(height: S.xl),
+                ],
 
                 // --- Veri ve gizlilik (çalışıyor) ---
                 const GroupLabel('Veri ve gizlilik'),
-                StatusTile(
-                  icon: encrypted
-                      ? Icons.lock_rounded
-                      : Icons.lock_open_rounded,
-                  iconColor: encrypted ? c.accent : c.warning,
-                  title: encrypted
-                      ? 'Veriler şifreli'
-                      : 'Şifreleme kullanılamıyor',
-                  subtitle: encrypted
-                      ? 'Planların AES-256 ile bu cihazda saklanıyor. '
-                            'Anahtar cihazın güvenli kasasında; sunucuya gitmiyor.'
-                      : 'Cihazın güvenli anahtar deposuna erişilemedi. '
-                            'Veriler yalnızca uygulama açıkken bellekte tutuluyor.',
-                ),
+                if (web)
+                  // Webde bellek deposu bir arıza değil, seçim (W3).
+                  StatusTile(
+                    icon: Icons.lock_rounded,
+                    iconColor: c.accent,
+                    title: 'Bu tarayıcıda iz kalmaz',
+                    subtitle:
+                        'Planların yalnız hesabında duruyor. Bu sekme '
+                        'kapanınca buradan da silinir.',
+                  )
+                else
+                  StatusTile(
+                    icon: encrypted
+                        ? Icons.lock_rounded
+                        : Icons.lock_open_rounded,
+                    iconColor: encrypted ? c.accent : c.warning,
+                    title: encrypted
+                        ? 'Veriler şifreli'
+                        : 'Şifreleme kullanılamıyor',
+                    subtitle: encrypted
+                        ? 'Planların AES-256 ile bu cihazda saklanıyor. '
+                              'Anahtar cihazın güvenli kasasında; sunucuya gitmiyor.'
+                        : 'Cihazın güvenli anahtar deposuna erişilemedi. '
+                              'Veriler yalnızca uygulama açıkken bellekte tutuluyor.',
+                  ),
                 StatusTile(
                   icon: online == NetworkStatus.offline
                       ? Icons.cloud_off_rounded
                       : Icons.cloud_done_rounded,
                   title: _syncTitle(syncState, outbox.length),
-                  subtitle:
-                      'Uygulama önce cihaza yazar, sonra eşitler. '
-                      'İnternet olmadan da tam çalışır.',
+                  subtitle: web
+                      ? 'Değişiklikler hemen hesabına gönderilir.'
+                      : 'Uygulama önce cihaza yazar, sonra eşitler. '
+                            'İnternet olmadan da tam çalışır.',
                 ),
                 const TelemetryTile(),
                 const SizedBox(height: S.sm),
-                const DangerZone(),
+                // Webde silinecek yerel veri yok (W3).
+                if (!web) const DangerZone(),
 
                 const SizedBox(height: S.xl),
 

@@ -124,6 +124,27 @@ Web tarayıcıya **hiçbir şey yazmaz**. Her açılışta veri sunucudan gelir.
 düğmesinin gizli olması (depo seçimi `kIsWeb` yerine enjekte edilebilir bir
 bayrakla yapılır ki testte denenebilsin).
 
+**İlerleme (30 Eylül):** ✅ tamamlandı.
+
+- `webModeProvider` (`core/web_mode.dart`): testler web davranışını bununla
+  deniyor.
+- Depo: `openStore(web:)` webde `InMemoryStore` döndürüyor.
+- Oturum: `webAuthOptions()` → `persistSession: false` ve
+  `TabPkceStorage` (`data/tab_storage.dart`, `sessionStorage`).
+- Tarayıcıya dokunan kısım `core/browser.dart` (koşullu dışa aktarım:
+  `browser_web.dart` / `browser_stub.dart`). Yeni bağımlılık: `web`.
+- Misafir: `GuestModeNotifier(allowed: false)` webde. Hem düğme hem kapı.
+- Karşılama: webde "bu tarayıcıda iz kalmaz" ve "sayfa yenilenince yeniden
+  giriş" metinleri, "çevrimdışı da açılır" yok.
+- Hesap ekranı: webde "Bu tarayıcıda iz kalmaz" satırı ("Şifreleme
+  kullanılamıyor" uyarısı yerine). "Cihazdaki verileri sil" ve Bildirimler
+  gizli.
+- `installLeaveGuard` (`core/leave_guard.dart`): kuyruk boş değilse
+  `beforeunload` uyarısı.
+- Tarayıcıda doğrulandı: açılıştan sonra IndexedDB, localStorage ve
+  sessionStorage **boş**.
+- Test: `test/web_mode_test.dart` (8 test).
+
 ### W4: Sürüm betiği
 
 - `tools/surum_cikar.ps1` için yeni hedef: `-Target web` (`both` de istenirse

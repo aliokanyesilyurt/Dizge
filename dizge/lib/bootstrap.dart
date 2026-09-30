@@ -12,6 +12,7 @@ import 'core/app_config.dart';
 import 'core/auth_service.dart';
 import 'core/connectivity.dart';
 import 'core/handwriting_recognizer.dart';
+import 'core/leave_guard.dart';
 import 'core/mlkit_recognizer.dart';
 import 'core/reminders.dart';
 import 'core/secure_key_store.dart';
@@ -27,6 +28,7 @@ import 'data/sync/remote_gateway.dart';
 import 'data/sync/supabase_api.dart';
 import 'data/sync/supabase_gateway.dart';
 import 'data/sync/sync_engine.dart';
+import 'data/tab_storage.dart';
 
 /// Uygulamanın çalışmaya hazır hâle geldiği tek nokta.
 ///
@@ -51,14 +53,15 @@ Future<ProviderContainer> bootstrap({
 
   // Depo telemetriden **önce** açılıyor (T4): rıza tercihi orada saklanıyor ve
   // geçit doğru başlangıç değeriyle kurulmalı. Hata yakalayıcıların bir adım
-  // gecikmesi bilinçli bir bedel — `_openStore` kendi hatalarını zaten yakalayıp
+  // gecikmesi bilinçli bir bedel — `openStore` kendi hatalarını zaten yakalayıp
   // bellek deposuna düşüyor, yani bu pencerede sessizce kaybolan bir çökme yok.
-  final (store, storageDegraded) = await _openStore();
+  final (store, storageDegraded) = await openStore();
 
   final telemetry = await _initTelemetry(store);
   _installErrorHandlers(telemetry);
 
   final outbox = Outbox(store);
+  if (kIsWeb) installLeaveGuard(outbox);
   final (remote, authService) = await _initBackend(gateway, auth);
 
   // Motorun varlığı **sunucunun yapılandırılmış olmasına** bağlı, oturumun
@@ -133,7 +136,11 @@ Future<ProviderContainer> bootstrap({
   telemetry.capture(
     Ev.appOpened,
     props: {
-      'storage': storageDegraded ? 'memory_fallback' : 'encrypted',
+      'storage': kIsWeb
+          ? 'memory_web'
+          : storageDegraded
+          ? 'memory_fallback'
+          : 'encrypted',
       'pending_sync': outbox.length,
     },
   );
@@ -194,8 +201,10 @@ Future<(RemoteGateway, AuthService)> _initBackend(
       url: AppConfig.supabaseUrl,
       publishableKey: AppConfig.supabaseKey,
       // Oturum jetonunu saklamak, yenilemek ve uygulama yeniden açıldığında
-      // geri yüklemek paketin işi.
-      authOptions: const sb.FlutterAuthClientOptions(autoRefreshToken: true),
+      // geri yüklemek paketin işi. Webde saklanmıyor (K4).
+      authOptions: kIsWeb
+          ? webAuthOptions()
+          : const sb.FlutterAuthClientOptions(autoRefreshToken: true),
     );
   } catch (e, s) {
     // Sunucu kurulamadıysa uygulama **yine de açılmalı**. Planlar cihazda ve
@@ -210,6 +219,18 @@ Future<(RemoteGateway, AuthService)> _initBackend(
     SupabaseAuthService(client.auth, onBrowserReturn: _bringToFront),
   );
 }
+
+/// Webde oturum yalnız bu sekmenin belleğinde (K4): sayfa yenilenince ya da
+/// sekme kapanınca yeniden giriş gerekir, başkasının bilgisayarında "Çıkış"
+/// unutulsa da hesap açık kalmaz. Google dönüşünün PKCE doğrulayıcısı ise
+/// sayfadan çıkıp gelmeye dayanmak zorunda, o yüzden [TabPkceStorage]'da.
+@visibleForTesting
+sb.FlutterAuthClientOptions webAuthOptions() =>
+    const sb.FlutterAuthClientOptions(
+      autoRefreshToken: true,
+      persistSession: false,
+      pkceAsyncStorage: TabPkceStorage(),
+    );
 
 /// Google girişinden dönülünce pencereyi öne getirir (G1). Kullanıcı az
 /// önce tarayıcıdaydı; takvim arkada kalırsa "giriş oldu mu" diye aramak
@@ -262,7 +283,17 @@ Future<Telemetry> _initTelemetry(LocalStore store) async {
 
 /// Şifreli depoyu açar. Başarısızsa bellek deposuna düşer ve `true` (bozulmuş)
 /// bayrağı döner.
-Future<(LocalStore, bool)> _openStore() async {
+///
+/// Webde hiç denenmiyor (W3): tarayıcıya ne kutu ne anahtar yazılır, veri
+/// her açılışta sunucudan gelir. Bu bir arıza değil, bayrak `false`.
+@visibleForTesting
+Future<(LocalStore, bool)> openStore({bool web = kIsWeb}) async {
+  if (web) {
+    final memory = InMemoryStore();
+    await memory.init();
+    return (memory, false);
+  }
+
   final encrypted = HiveLocalStore();
   try {
     await encrypted.init();

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/auth_service.dart';
 import '../core/connectivity.dart';
 import '../core/telemetry.dart';
+import '../core/web_mode.dart';
 import '../data/persistence_providers.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
@@ -365,6 +366,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   String get _subtitle {
     final email = _email.text.trim();
     return switch (_mode) {
+      // Webde tarayıcıya hiçbir şey yazılmıyor (W3).
+      _Mode.signIn || _Mode.signUp when ref.read(webModeProvider) =>
+        'Planların hesabında saklanır; bu tarayıcıda iz kalmaz.',
       _Mode.signIn || _Mode.signUp =>
         'Planların bu cihazda şifreli durur; hesabın onları cihazların '
             'arasında taşır ve yedekler.',
@@ -675,14 +679,20 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: S.sm),
-                      OutlinedButton(
-                        onPressed: _locked ? null : _continueAsGuest,
-                        child: const IconLabel(
-                          icon: Icon(Icons.person_outline_rounded, size: I.sm),
-                          text: 'Misafir olarak devam et',
+                      // Webde hesap zorunlu (W3).
+                      if (!ref.watch(webModeProvider)) ...[
+                        const SizedBox(height: S.sm),
+                        OutlinedButton(
+                          onPressed: _locked ? null : _continueAsGuest,
+                          child: const IconLabel(
+                            icon: Icon(
+                              Icons.person_outline_rounded,
+                              size: I.sm,
+                            ),
+                            text: 'Misafir olarak devam et',
+                          ),
                         ),
-                      ),
+                      ],
                     ],
 
                     const SizedBox(height: S.xs),
@@ -726,8 +736,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     // Kapının tek gerçek maliyeti (G1). Kullanıcı bunu hata
                     // ekranında değil, burada öğrenmeli.
                     Text(
-                      'İlk girişte internet gerekir. Sonrasında uygulama '
-                      'çevrimdışı da açılır.',
+                      ref.watch(webModeProvider)
+                          ? 'Web sürümü internet ister. Sayfa yenilenince '
+                                'yeniden giriş yaparsın.'
+                          : 'İlk girişte internet gerekir. Sonrasında uygulama '
+                                'çevrimdışı da açılır.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: c.inkFaint,

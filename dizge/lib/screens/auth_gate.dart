@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/auth_service.dart';
+import '../core/web_mode.dart';
 import '../data/app_store.dart';
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
@@ -254,18 +255,25 @@ const String kGuestColorKey = 'guest_color';
 /// açılışta aynı kararı yeniden vermeye zorlanmamalı. Kalıcı olduğu için de
 /// kapının onu **oturumun altında** okuması gerekiyor (Karar A) — yoksa bayrak
 /// bir kere yazıldıktan sonra girişi sonsuza dek yutar.
+///
+/// Webde misafir yok (W3): hesap zorunlu, bayrak ne derse desin `false`.
 final guestModeProvider = StateNotifierProvider<GuestModeNotifier, bool>((ref) {
-  return GuestModeNotifier(ref.watch(localStoreProvider));
+  return GuestModeNotifier(
+    ref.watch(localStoreProvider),
+    allowed: !ref.watch(webModeProvider),
+  );
 });
 
 /// Misafirin kim olduğu ayrı bir soru ve cevabı `guestProfileProvider`'da.
 class GuestModeNotifier extends StateNotifier<bool> {
-  GuestModeNotifier(this._store)
-    : super(_store.readString(kGuestModeKey) == 'yes');
+  GuestModeNotifier(this._store, {this.allowed = true})
+    : super(allowed && _store.readString(kGuestModeKey) == 'yes');
 
   final LocalStore _store;
+  final bool allowed;
 
   Future<void> enterGuestMode() async {
+    if (!allowed) return;
     state = true;
     await _store.writeString(kGuestModeKey, 'yes');
   }

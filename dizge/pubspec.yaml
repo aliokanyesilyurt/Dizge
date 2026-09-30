@@ -81,6 +81,10 @@ dependencies:
   flutter_svg: 2.3.0
   url_launcher: ^6.3.2
 
+  # Web sürümü (W3): sekmeye ait `sessionStorage` ve `beforeunload`. Yalnız
+  # `core/browser_web.dart` tanıyor; başka platformlarda derlenmiyor.
+  web: ^1.1.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
