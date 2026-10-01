@@ -1,6 +1,6 @@
 # Beni Hatırla Planı
 
-**Durum:** Onaylandı (1 Ekim), uygulanıyor
+**Durum:** Tamamlandı, dizge.vercel.app'te yayında (1 Ekim)
 **Tarih:** 1 Ekim 2026
 **Önceki:** `web-surumu-plani.md` (K4'ü değiştiriyor)
 

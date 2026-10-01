@@ -216,7 +216,7 @@ ve canlı adreste W1 listesi.
 | K1 | Nerede barınsın? | — | ✅ **Vercel** (1 Ekim). İlk seçim Cloudflare Pages'ti; `pages.dev` Türkiye'de erişime kapatıldı |
 | K2 | Webde yerel veri | — | ✅ **Hiç yok, hesapla giriş zorunlu, misafir yok** (30 Eylül) |
 | K3 | Adres | — | ✅ **Ücretsiz `<ad>.vercel.app`**. Alan adı satın alınmıyor (1 Ekim) |
-| K4 | Webde oturum da bellekte mi? | — | ✅ **A: evet, yenileyince yeniden giriş** (30 Eylül) |
+| K4 | Webde oturum da bellekte mi? | — | ~~A: evet, yenileyince yeniden giriş~~ (30 Eylül) → ✅ **B: tarayıcıda süreli**, "Beni hatırla" ile 72, onsuz 12 saat (1 Ekim, `beni-hatirla-plani.md`) |
 
 ---
 
