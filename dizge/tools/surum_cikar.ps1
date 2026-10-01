@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Dağıtılabilir sürüm üretir: Windows klasörü (+ zip), Android APK ve/veya
-    web klasörü (+ zip). Web isteğe bağlı olarak Cloudflare Pages'e yüklenir.
+    web klasörü (+ zip). Web isteğe bağlı olarak Vercel'e yüklenir.
 
 .DESCRIPTION
     Elle `flutter build` çalıştırmakla arasındaki fark tek bir şey değil:
@@ -27,13 +27,14 @@
     derleyen bölümün başındaki notta.
 
 .PARAMETER Yayinla
-    Web çıktısını Cloudflare Pages'e yükler (`wrangler pages deploy`).
-    Yalnız `web` ve `all` hedefleriyle anlamlı. İlk seferde bir kez
-    `npx wrangler login` gerekir.
+    Web çıktısını Vercel'e yükler (`vercel deploy --prod`). Yalnız `web` ve
+    `all` hedefleriyle anlamlı. İlk seferde bir kez `npx vercel login`
+    gerekir.
 
 .PARAMETER Proje
-    Cloudflare Pages proje adı; adres `https://<Proje>.pages.dev` olur.
-    Varsayılan `dizge`.
+    Vercel proje adı; adres `https://<Proje>.vercel.app` olur (ad
+    alınmışsa Vercel sonuna ek koyar, yükleme çıktısı gerçek adresi
+    söyler). Varsayılan `dizge`.
 
 .PARAMETER SkipTests
     Testleri atlar. Varsayılan olarak koşuyorlar: dağıtılan bir sürüm,
@@ -219,23 +220,32 @@ gösterebilir. "Daha fazla bilgi" › "Yine de çalıştır" ile geçilir.
         Write-Host "  ✓ $zip" -ForegroundColor Green
 
         if ($Yayinla) {
-            Write-Host "› Cloudflare Pages'e yükleniyor ($Proje)…" -ForegroundColor DarkGray
-            # `main` dalı üretim: adres doğrudan https://$Proje.pages.dev.
-            # Başka dal adı verilseydi önizleme adresine giderdi.
-            npx --yes wrangler pages deploy $stage --project-name $Proje --branch main --commit-dirty=true
+            Write-Host "› Vercel'e yükleniyor ($Proje)…" -ForegroundColor DarkGray
+            # Yükleme her seferinde aynı klasörden: Vercel projeyi klasörün
+            # içindeki `.vercel` bağıyla tanıyor, ilk yüklemede de projeye
+            # klasörün adını veriyor. Sürüm adlı klasörden yüklense her
+            # sürüm yeni bir proje (ve yeni bir adres) açardı.
+            $publish = Join-Path $project "build\yayin\$Proje"
+            if (Test-Path $publish) {
+                Get-ChildItem $publish -Force |
+                    Where-Object Name -ne '.vercel' |
+                    Remove-Item -Recurse -Force
+            }
+            else {
+                New-Item -ItemType Directory -Force -Path $publish | Out-Null
+            }
+            Copy-Item "$stage\*" $publish -Recurse
+
+            npx --yes vercel deploy $publish --prod --yes
             if ($LASTEXITCODE -ne 0) {
                 Write-Error @'
 Yükleme başarısız. İlk seferse önce giriş yap:
 
-    npx wrangler login
-
-Proje henüz yoksa bir kez oluştur:
-
-    npx wrangler pages project create dizge --production-branch main
+    npx vercel login
 '@
                 exit 1
             }
-            Write-Host "  ✓ https://$Proje.pages.dev" -ForegroundColor Green
+            Write-Host "  ✓ Yayında. Adres yukarıdaki çıktıda (Aliased/Production)." -ForegroundColor Green
         }
     }
 }

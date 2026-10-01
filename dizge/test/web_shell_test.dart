@@ -39,17 +39,36 @@ void main() {
     });
   });
 
-  group('_headers (Cloudflare Pages)', () {
-    final file = File('web/_headers');
+  group('vercel.json (yanıt başlıkları)', () {
+    // `flutter build web` web/ altındakini olduğu gibi build/web'e kopyalar;
+    // Vercel de yüklenen klasörün kökündeki vercel.json'u okur.
+    //
+    // Tam bir Content-Security-Policy bilerek yok: Flutter CanvasKit'i başka
+    // bir adresten (gstatic) yüklüyor ve WebAssembly derliyor; dar bir
+    // politika uygulamayı sessizce açılmaz hâle getirir.
+    final config =
+        jsonDecode(File('web/vercel.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final rule = (config['headers'] as List).single as Map<String, dynamic>;
+    final headers = {
+      for (final h in rule['headers'] as List)
+        (h as Map)['key'] as String: h['value'] as String,
+    };
+
+    test('her adrese uygulanıyor', () {
+      expect(rule['source'], '/(.*)');
+    });
 
     test('giriş sayfası başka sitenin çerçevesine gömülemez', () {
       // Tıklama kaçırma: sayfa görünmez bir çerçevede açılıp kullanıcıya
       // başka bir şey sanılarak tıklatılamasın.
-      final headers = file.readAsStringSync();
-      expect(headers, contains('X-Frame-Options: DENY'));
-      expect(headers, contains("frame-ancestors 'none'"));
-      expect(headers, contains('X-Content-Type-Options: nosniff'));
-      expect(headers, contains('Referrer-Policy:'));
+      expect(headers['X-Frame-Options'], 'DENY');
+      expect(headers['Content-Security-Policy'], "frame-ancestors 'none'");
+      expect(headers['X-Content-Type-Options'], 'nosniff');
+    });
+
+    test('dönüşteki ?code= yönlendiren adres olarak sızmaz', () {
+      expect(headers['Referrer-Policy'], 'no-referrer');
     });
   });
 

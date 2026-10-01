@@ -187,7 +187,8 @@ Veri her açılışta sunucudan gelir, oturum da yalnız sekmenin belleğinde
 durur: sayfa yenilenince yeniden giriş gerekir. Hatırlatma ve el yazısı
 webde yok. Ayrıntı: `docs/web-surumu-plani.md`.
 
-Yayın Cloudflare Pages'te, ücretsiz `https://dizge.pages.dev` adresinde:
+Yayın Vercel'de, ücretsiz `https://dizge.vercel.app` adresinde
+(Cloudflare Pages'in `pages.dev` adresleri Türkiye'den erişime kapalı):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\surum_cikar.ps1 -Target web -Yayinla
@@ -195,12 +196,15 @@ powershell -ExecutionPolicy Bypass -File tools\surum_cikar.ps1 -Target web -Yayi
 
 İlk seferde bir kez:
 
-1. Ücretsiz Cloudflare hesabı aç, sonra `npx wrangler login`.
-2. `npx wrangler pages project create dizge --production-branch main`
-   (ad alınmışsa başka bir ad seç ve betiğe `-Proje <ad>` ver).
+1. Ücretsiz Vercel hesabı aç (GitHub ile girilebilir), sonra `npx vercel login`.
+2. Betiği çalıştır. İlk yükleme `dizge` adlı projeyi kendisi açar. Ad
+   alınmışsa Vercel adrese ek koyar; gerçek adres yükleme çıktısında yazar.
 3. Supabase paneli › Authentication › URL Configuration › **Redirect URLs**:
-   `https://dizge.pages.dev/**` ekle. Yoksa Google girişi dönüşte
-   reddedilir. Yerelde denemek için `http://127.0.0.1:8080/**` da eklenebilir.
+   `https://dizge.vercel.app/**` (ya da 2. adımdaki gerçek adres) ekle. Yoksa
+   Google girişi dönüşte reddedilir. Yerelde denemek için
+   `http://127.0.0.1:8080/**` da eklenebilir.
+
+Yanıt başlıkları (çerçeveye gömme kapalı vb.) `web/vercel.json`'da.
 
 Yerelde denemek için:
 

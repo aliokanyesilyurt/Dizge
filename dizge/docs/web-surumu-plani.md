@@ -179,9 +179,16 @@ denendi.
 - ✅ README: "Web sürümü" bölümü (ilk kurulum ve yerel deneme).
 - Flutter varsayılan olarak `#` adresleri kullanıyor, yani Pages'te
   yönlendirme kuralı (`_redirects`) gerekmiyor.
-- ⏳ **Kullanıcıda:** Cloudflare hesabı + `npx wrangler login`, Supabase
-  yönlendirme listesine `https://dizge.pages.dev/**`. Sonra
+- ⏳ **Kullanıcıda:** Vercel hesabı + `npx vercel login`, Supabase
+  yönlendirme listesine `https://dizge.vercel.app/**`. Sonra
   `surum_cikar.ps1 -Target web -Yayinla` ve canlı adreste W1 listesi.
+
+**Değişiklik (1 Ekim):** Cloudflare Pages'ten Vercel'e geçildi; `pages.dev`
+Türkiye'den açılmıyor. `web/_headers` yerine `web/vercel.json` (aynı
+başlıklar). Betik `vercel deploy --prod` ile, her seferinde aynı
+`build\yayin\<Proje>` klasöründen yüklüyor: Vercel projeyi oradaki
+`.vercel` bağıyla tanıyor, sürüm adlı klasörden yüklense her sürüm yeni
+proje açardı.
 
 ---
 
@@ -202,9 +209,9 @@ denendi.
 
 | # | Soru | Seçenekler | Öneri |
 |---|---|---|---|
-| K1 | Nerede barınsın? | — | ✅ **Cloudflare Pages** (30 Eylül) |
+| K1 | Nerede barınsın? | — | ✅ **Vercel** (1 Ekim). İlk seçim Cloudflare Pages'ti; `pages.dev` Türkiye'de erişime kapatıldı |
 | K2 | Webde yerel veri | — | ✅ **Hiç yok, hesapla giriş zorunlu, misafir yok** (30 Eylül) |
-| K3 | Adres | — | ✅ **Ücretsiz `<ad>.pages.dev`**. Alan adı satın alınmıyor, Vercel gerekmiyor (30 Eylül) |
+| K3 | Adres | — | ✅ **Ücretsiz `<ad>.vercel.app`**. Alan adı satın alınmıyor (1 Ekim) |
 | K4 | Webde oturum da bellekte mi? | — | ✅ **A: evet, yenileyince yeniden giriş** (30 Eylül) |
 
 ---

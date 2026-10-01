@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('kök adreste köke döner', () {
     expect(
-      webOAuthRedirectOf(Uri.parse('https://dizge.pages.dev/')),
-      'https://dizge.pages.dev/',
+      webOAuthRedirectOf(Uri.parse('https://dizge.vercel.app/')),
+      'https://dizge.vercel.app/',
     );
   });
 
