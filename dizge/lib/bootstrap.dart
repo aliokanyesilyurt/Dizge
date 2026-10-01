@@ -10,6 +10,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'core/app_config.dart';
 import 'core/auth_service.dart';
+import 'core/browser.dart';
 import 'core/connectivity.dart';
 import 'core/handwriting_recognizer.dart';
 import 'core/leave_guard.dart';
@@ -22,6 +23,7 @@ import 'data/app_store.dart';
 import 'data/local_notifications_gateway.dart';
 import 'data/local_store.dart';
 import 'data/persistence_providers.dart';
+import 'data/remembered_session.dart';
 import 'data/supabase_auth_service.dart';
 import 'data/sync/outbox.dart';
 import 'data/sync/remote_gateway.dart';
@@ -201,7 +203,7 @@ Future<(RemoteGateway, AuthService)> _initBackend(
       url: AppConfig.supabaseUrl,
       publishableKey: AppConfig.supabaseKey,
       // Oturum jetonunu saklamak, yenilemek ve uygulama yeniden açıldığında
-      // geri yüklemek paketin işi. Webde saklanmıyor (K4).
+      // geri yüklemek paketin işi. Webde süreli saklanıyor (K4).
       authOptions: kIsWeb
           ? webAuthOptions()
           : const sb.FlutterAuthClientOptions(autoRefreshToken: true),
@@ -220,17 +222,20 @@ Future<(RemoteGateway, AuthService)> _initBackend(
   );
 }
 
-/// Webde oturum yalnız bu sekmenin belleğinde (K4): sayfa yenilenince ya da
-/// sekme kapanınca yeniden giriş gerekir, başkasının bilgisayarında "Çıkış"
-/// unutulsa da hesap açık kalmaz. Google dönüşünün PKCE doğrulayıcısı ise
-/// sayfadan çıkıp gelmeye dayanmak zorunda, o yüzden [TabPkceStorage]'da.
+/// Webde oturum tarayıcıda süreli duruyor (K4, beni-hatirla-plani.md):
+/// sayfa "Beni hatırla" ile 72, onsuz 12 saat kapalı kalırsa yeniden giriş
+/// gerekir. Sayfadan ayrılırken süre tazelenir. Google dönüşünün PKCE
+/// doğrulayıcısı yalnız bu sekmeye ait, o yüzden [TabPkceStorage]'da.
 @visibleForTesting
-sb.FlutterAuthClientOptions webAuthOptions() =>
-    const sb.FlutterAuthClientOptions(
-      autoRefreshToken: true,
-      persistSession: false,
-      pkceAsyncStorage: TabPkceStorage(),
-    );
+sb.FlutterAuthClientOptions webAuthOptions() {
+  final sessions = RememberedSessionStorage();
+  onPageHide(sessions.touch);
+  return sb.FlutterAuthClientOptions(
+    autoRefreshToken: true,
+    localStorage: sessions,
+    pkceAsyncStorage: const TabPkceStorage(),
+  );
+}
 
 /// Google girişinden dönülünce pencereyi öne getirir (G1). Kullanıcı az
 /// önce tarayıcıdaydı; takvim arkada kalırsa "giriş oldu mu" diye aramak

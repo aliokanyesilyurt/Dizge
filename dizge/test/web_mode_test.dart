@@ -1,4 +1,5 @@
-/// W3: webde tarayıcıya hiçbir şey yazılmaz, hesapla giriş zorunludur.
+/// W3: webde iş verisi tarayıcıya yazılmaz, hesapla giriş zorunludur.
+/// Tarayıcıda yalnız süreli oturum jetonu durur (beni-hatirla-plani.md).
 ///
 /// Testler VM'de koştuğu için `kIsWeb` hep `false`; web davranışı
 /// [webModeProvider] ile ve açık `web:` bayraklarıyla deneniyor.
@@ -10,6 +11,7 @@ import 'package:dizge/core/leave_guard.dart';
 import 'package:dizge/core/web_mode.dart';
 import 'package:dizge/data/local_store.dart';
 import 'package:dizge/data/persistence_providers.dart';
+import 'package:dizge/data/remembered_session.dart';
 import 'package:dizge/data/sync/mutation.dart';
 import 'package:dizge/data/sync/outbox.dart';
 import 'package:dizge/data/tab_storage.dart';
@@ -37,10 +39,9 @@ void main() {
   });
 
   group('oturum', () {
-    test('webde oturum tarayıcıya yazılmaz, PKCE sekmede tutulur', () {
+    test('webde oturum süreli depoda, PKCE sekmede tutulur', () {
       final options = webAuthOptions();
-      expect(options.persistSession, isFalse);
-      expect(options.localStorage, isNull);
+      expect(options.localStorage, isA<RememberedSessionStorage>());
       expect(options.pkceAsyncStorage, isA<TabPkceStorage>());
     });
 

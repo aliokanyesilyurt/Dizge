@@ -23,3 +23,19 @@ void onBeforeUnload(bool Function() shouldWarn) {
     }).toJS,
   );
 }
+
+String? localGet(String key) => web.window.localStorage.getItem(key);
+
+void localSet(String key, String value) =>
+    web.window.localStorage.setItem(key, value);
+
+void localRemove(String key) => web.window.localStorage.removeItem(key);
+
+/// Sayfa kapanırken, yenilenirken ya da başka adrese geçerken çağrılır.
+/// `beforeunload`'dan farkı: telefonda sekme arka plana atılınca da geliyor.
+void onPageHide(void Function() callback) {
+  web.window.addEventListener(
+    'pagehide',
+    ((web.Event _) => callback()).toJS,
+  );
+}
