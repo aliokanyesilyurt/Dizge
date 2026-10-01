@@ -38,18 +38,20 @@ void main() {
     expect(localGet(RememberedSessionStorage.sessionKey), isNull);
   });
 
-  test('işaretli: 71 saat sonra var, 73 saat sonra yok ve kutu boşalır',
-      () async {
-    RememberedSessionStorage.remember = true;
-    await storage.persistSession('jeton');
+  test(
+    'işaretli: 71 saat sonra var, 73 saat sonra yok ve kutu boşalır',
+    () async {
+      RememberedSessionStorage.remember = true;
+      await storage.persistSession('jeton');
 
-    now = now.add(const Duration(hours: 71));
-    expect(await storage.accessToken(), 'jeton');
+      now = now.add(const Duration(hours: 71));
+      expect(await storage.accessToken(), 'jeton');
 
-    now = now.add(const Duration(hours: 2));
-    expect(await storage.accessToken(), isNull);
-    expect(RememberedSessionStorage.remember, isFalse);
-  });
+      now = now.add(const Duration(hours: 2));
+      expect(await storage.accessToken(), isNull);
+      expect(RememberedSessionStorage.remember, isFalse);
+    },
+  );
 
   test('jeton yenilenince süre baştan sayılır', () async {
     await storage.persistSession('eski');
@@ -91,10 +93,12 @@ void main() {
     expect(localGet(RememberedSessionStorage.sessionKey), isNull);
   });
 
-  test('ileri tarihli kayıt (saat geri alınmış) yine geçerli sayılır',
-      () async {
-    await storage.persistSession('jeton');
-    now = now.subtract(const Duration(hours: 1));
-    expect(await storage.accessToken(), 'jeton');
-  });
+  test(
+    'ileri tarihli kayıt (saat geri alınmış) yine geçerli sayılır',
+    () async {
+      await storage.persistSession('jeton');
+      now = now.subtract(const Duration(hours: 1));
+      expect(await storage.accessToken(), 'jeton');
+    },
+  );
 }

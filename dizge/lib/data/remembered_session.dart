@@ -56,10 +56,7 @@ class RememberedSessionStorage extends LocalStorage {
 
   void _write(String session) => localSet(
     sessionKey,
-    jsonEncode({
-      'session': session,
-      'seenAt': _clock().millisecondsSinceEpoch,
-    }),
+    jsonEncode({'session': session, 'seenAt': _clock().millisecondsSinceEpoch}),
   );
 
   String? _read() {

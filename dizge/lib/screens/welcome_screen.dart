@@ -9,6 +9,7 @@ import '../core/connectivity.dart';
 import '../core/telemetry.dart';
 import '../core/web_mode.dart';
 import '../data/persistence_providers.dart';
+import '../data/remembered_session.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/google_mark.dart';
@@ -71,6 +72,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   bool _googleBusy = false;
   String? _error;
   String? _info;
+
+  /// Webde "Beni hatırla": kutu son seçimle açılır, süre dolunca boşalır.
+  bool _remember = RememberedSessionStorage.remember;
 
   /// Bir iş sürerken bütün form kilitlenir. Tarayıcı açılırken form alanlarını
   /// açık bırakmak, kullanıcıyı iki yerde birden giriş yapıyor sanmaya
@@ -366,9 +370,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   String get _subtitle {
     final email = _email.text.trim();
     return switch (_mode) {
-      // Webde tarayıcıya hiçbir şey yazılmıyor (W3).
+      // Webde planlar tarayıcıya yazılmıyor, yalnız süreli oturum (W3).
       _Mode.signIn || _Mode.signUp when ref.read(webModeProvider) =>
-        'Planların hesabında saklanır; bu tarayıcıda iz kalmaz.',
+        'Planların hesabında saklanır, bu tarayıcıya yazılmaz.',
       _Mode.signIn || _Mode.signUp =>
         'Planların bu cihazda şifreli durur; hesabın onları cihazların '
             'arasında taşır ve yedekler.',
@@ -495,6 +499,17 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         enabled: !_locked,
                         onSubmitted: (_) => _locked ? null : _submit(),
                       ),
+                      // Masaüstünde ve telefonda oturum zaten kalıcı.
+                      if (ref.watch(webModeProvider))
+                        _RememberBox(
+                          value: _remember,
+                          onChanged: _locked
+                              ? null
+                              : (v) {
+                                  RememberedSessionStorage.remember = v;
+                                  setState(() => _remember = v);
+                                },
+                        ),
                     ],
 
                     // Kayıtta parola iki kez ve kural gözünün önünde (P1/P2).
@@ -780,4 +795,43 @@ class IconLabel extends StatelessWidget {
       Flexible(child: Text(text, overflow: TextOverflow.ellipsis)),
     ],
   );
+}
+
+/// "Beni hatırla" kutusu. Metne basınca da değişir; `CheckboxListTile`
+/// kendi iç boşluklarıyla formun sol hizasından taşıyordu.
+class _RememberBox extends StatelessWidget {
+  const _RememberBox({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(R.sm),
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: Padding(
+          padding: const EdgeInsets.only(right: S.sm),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Checkbox(
+                value: value,
+                onChanged: onChanged == null
+                    ? null
+                    : (v) => onChanged!(v ?? false),
+              ),
+              Text(
+                'Beni hatırla',
+                style: TextStyle(color: c.inkDim, fontSize: T.caption),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

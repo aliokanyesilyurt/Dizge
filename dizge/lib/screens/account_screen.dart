@@ -73,10 +73,11 @@ class AccountScreen extends ConsumerWidget {
                   StatusTile(
                     icon: Icons.lock_rounded,
                     iconColor: c.accent,
-                    title: 'Bu tarayıcıda iz kalmaz',
+                    title: 'Planlar bu tarayıcıda durmaz',
                     subtitle:
-                        'Planların yalnız hesabında duruyor. Bu sekme '
-                        'kapanınca buradan da silinir.',
+                        'Planların yalnız hesabında. Tarayıcı yalnız '
+                        'oturumunu hatırlar; ortak bilgisayarda gizli '
+                        'sekme kullan.',
                   )
                 else
                   StatusTile(

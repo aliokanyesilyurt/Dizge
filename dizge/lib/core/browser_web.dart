@@ -34,8 +34,5 @@ void localRemove(String key) => web.window.localStorage.removeItem(key);
 /// Sayfa kapanırken, yenilenirken ya da başka adrese geçerken çağrılır.
 /// `beforeunload`'dan farkı: telefonda sekme arka plana atılınca da geliyor.
 void onPageHide(void Function() callback) {
-  web.window.addEventListener(
-    'pagehide',
-    ((web.Event _) => callback()).toJS,
-  );
+  web.window.addEventListener('pagehide', ((web.Event _) => callback()).toJS);
 }

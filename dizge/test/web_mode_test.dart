@@ -54,6 +54,61 @@ void main() {
     });
   });
 
+  group('beni hatırla', () {
+    setUp(() => RememberedSessionStorage.remember = false);
+
+    Future<void> openSignIn(WidgetTester tester, {required bool web}) async {
+      useWideScreen(tester);
+      final auth = FakeAuthService();
+      addTearDown(auth.dispose);
+      await pumpApp(
+        tester,
+        const AuthGate(),
+        overrides: [
+          authServiceProvider.overrideWithValue(auth),
+          webModeProvider.overrideWithValue(web),
+        ],
+      );
+      await tester.tap(find.text('Zaten hesabım var'));
+      await tester.pumpAndSettle();
+    }
+
+    Checkbox box(WidgetTester tester) =>
+        tester.widget<Checkbox>(find.byType(Checkbox));
+
+    testWidgets('webde girişte kutu var ve ilk açılışta boş', (tester) async {
+      await openSignIn(tester, web: true);
+      expect(find.text('Beni hatırla'), findsOneWidget);
+      expect(box(tester).value, isFalse);
+    });
+
+    testWidgets('kayıtta kutu yok', (tester) async {
+      await openSignIn(tester, web: true);
+      await tester.tap(find.text('Hesabım yok, oluşturayım'));
+      await tester.pumpAndSettle();
+      expect(find.text('Beni hatırla'), findsNothing);
+    });
+
+    testWidgets('masaüstünde kutu yok', (tester) async {
+      await openSignIn(tester, web: false);
+      expect(find.text('Beni hatırla'), findsNothing);
+    });
+
+    testWidgets('metne basınca işaretlenir ve seçim saklanır', (tester) async {
+      await openSignIn(tester, web: true);
+      await tester.tap(find.text('Beni hatırla'));
+      await tester.pump();
+      expect(box(tester).value, isTrue);
+      expect(RememberedSessionStorage.remember, isTrue);
+    });
+
+    testWidgets('kutu son seçimle açılır', (tester) async {
+      RememberedSessionStorage.remember = true;
+      await openSignIn(tester, web: true);
+      expect(box(tester).value, isTrue);
+    });
+  });
+
   group('misafir', () {
     Future<List<Override>> guestFlagOnDisk(FakeAuthService auth) async {
       final disk = InMemoryStore();
@@ -99,7 +154,7 @@ void main() {
 
       expect(find.text('Misafir olarak devam et'), findsNothing);
       expect(find.textContaining('bu cihazda şifreli'), findsNothing);
-      expect(find.textContaining('bu tarayıcıda iz kalmaz'), findsOneWidget);
+      expect(find.textContaining('bu tarayıcıya yazılmaz'), findsOneWidget);
       // Webde sayfa açılışı sunucuya bağlı; "çevrimdışı da açılır" yanlış.
       expect(find.textContaining('çevrimdışı da açılır'), findsNothing);
     });
