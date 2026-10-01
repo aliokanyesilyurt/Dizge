@@ -190,6 +190,10 @@ başlıklar). Betik `vercel deploy --prod` ile, her seferinde aynı
 `.vercel` bağıyla tanıyor, sürüm adlı klasörden yüklense her sürüm yeni
 proje açardı.
 
+**Yayın (1 Ekim):** ✅ `https://dizge.vercel.app` canlı, herkese açık
+(200), beş başlık da yanıtta geliyor. Kalan: Supabase yönlendirme listesi
+ve canlı adreste W1 listesi.
+
 ---
 
 ## 4. Riskler
