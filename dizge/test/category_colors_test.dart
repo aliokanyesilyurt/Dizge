@@ -34,8 +34,6 @@ void main() {
       }
     });
 
-
-
     test('kategori renkleri durum jetonlarıyla çakışmıyor', () {
       // Kırmızı bir kategori ile "tehlike", ya da bir blok ile "şu an" çizgisi
       // aynı sinyali taşımamalı.

@@ -117,9 +117,8 @@ class GroupContextController extends StateNotifier<GroupContext> {
   /// dokunmaz — başka bir grubun sayfasından düzenlemek oraya geçmek demek
   /// değil.
   Future<void> replace(Group group) async {
-    final groups = [
-      for (final g in state.groups) g.id == group.id ? group : g,
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final groups = [for (final g in state.groups) g.id == group.id ? group : g]
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     state = GroupContext(groups: groups, activeId: state.activeId);
     await _writeCache(groups);
   }

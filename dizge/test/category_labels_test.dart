@@ -39,8 +39,6 @@ void main() {
   });
 
   group('Z1 — görünen ad', () {
-
-
     test('özel kategori olduğu gibi görünüyor', () {
       // Kullanıcının kendi yazdığı ada karışmak, onu kendi verisinde
       // tanınmaz hâle getirirdi.

@@ -174,7 +174,9 @@ class _MiniMonthState extends State<_MiniMonth> {
         DateTime(widget.year, widget.month, d),
       );
       if (widget.store.activeGroupId != '*all*') {
-        list = list.where((t) => t.groupId == widget.store.activeGroupId).toList();
+        list = list
+            .where((t) => t.groupId == widget.store.activeGroupId)
+            .toList();
       }
       if (list.isNotEmpty) markedDays[d] = list.first.color;
     }

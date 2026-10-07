@@ -386,8 +386,16 @@ class _CategoryEditDialogState extends State<_CategoryEditDialog> {
           onPressed: () {
             final t = _ctrl.text.trim();
             if (t.isEmpty) return;
-            final customLabel = t == categoryLabel(widget.category.name) ? null : t;
-            Navigator.pop(context, widget.category.copyWith(color: _picked, customLabel: customLabel));
+            final customLabel = t == categoryLabel(widget.category.name)
+                ? null
+                : t;
+            Navigator.pop(
+              context,
+              widget.category.copyWith(
+                color: _picked,
+                customLabel: customLabel,
+              ),
+            );
           },
           child: const Text('Kaydet'),
         ),

@@ -47,9 +47,9 @@ class GroupSwitcher extends ConsumerWidget {
       case _yonet:
         final active = ref.read(groupContextProvider).active;
         if (active != null) {
-          Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => GroupScreen(group: active),
-          ));
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => GroupScreen(group: active)));
         }
       default:
         ref
@@ -77,7 +77,7 @@ class GroupSwitcher extends ConsumerWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
       onSelected: (value) => _onSelected(context, ref, value),
       itemBuilder: (_) => [
-_context(
+        _context(
           context,
           id: '*all*',
           label: 'Tüm İşler',

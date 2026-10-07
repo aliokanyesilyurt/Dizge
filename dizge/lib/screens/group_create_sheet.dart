@@ -47,11 +47,13 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
 
     try {
       final desc = _desc.text.trim();
-      final group = await ref.read(groupActionsProvider).create(
-        name,
-        description: desc.isEmpty ? null : desc,
-        colorIndex: _colorIndex,
-      );
+      final group = await ref
+          .read(groupActionsProvider)
+          .create(
+            name,
+            description: desc.isEmpty ? null : desc,
+            colorIndex: _colorIndex,
+          );
       if (mounted) {
         setState(() {
           _createdGroup = group;
@@ -113,7 +115,10 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
             ),
           ),
           const SizedBox(height: S.lg),
-          if (_step == _Step.form) _buildForm(context) else _buildSuccess(context),
+          if (_step == _Step.form)
+            _buildForm(context)
+          else
+            _buildSuccess(context),
         ],
       ),
     );
@@ -123,7 +128,9 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
     final c = context.colors;
     final color = kAvatarColors[_colorIndex];
     final previewName = _name.text.trim().isEmpty ? 'Ev' : _name.text.trim();
-    final previewInitial = previewName.characters.isEmpty ? 'E' : previewName.characters.first.toUpperCase();
+    final previewInitial = previewName.characters.isEmpty
+        ? 'E'
+        : previewName.characters.first.toUpperCase();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -161,11 +168,17 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
         TextField(
           controller: _name,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Grup adı', hintText: 'Ev'),
+          decoration: const InputDecoration(
+            labelText: 'Grup adı',
+            hintText: 'Ev',
+          ),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: S.md),
-        Text('Renk', style: TextStyle(color: c.inkDim, fontSize: T.caption)),
+        Text(
+          'Renk',
+          style: TextStyle(color: c.inkDim, fontSize: T.caption),
+        ),
         const SizedBox(height: S.xs),
         Wrap(
           spacing: S.sm,
@@ -202,16 +215,21 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
         ),
         if (_error != null) ...[
           const SizedBox(height: S.md),
-          Text(_error!, style: TextStyle(color: c.danger, fontSize: T.micro)),
+          Text(
+            _error!,
+            style: TextStyle(color: c.danger, fontSize: T.micro),
+          ),
         ],
         const SizedBox(height: S.xl),
         FilledButton(
           onPressed: _busy ? null : _submit,
-          child: _busy ? const SizedBox(
-            width: 15,
-            height: 15,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ) : const Text('Grubu kur'),
+          child: _busy
+              ? const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Grubu kur'),
         ),
       ],
     );
@@ -238,7 +256,10 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
           ],
         ),
         const SizedBox(height: S.lg),
-        Text('Birini davet et:', style: TextStyle(color: c.inkDim, fontSize: T.caption)),
+        Text(
+          'Birini davet et:',
+          style: TextStyle(color: c.inkDim, fontSize: T.caption),
+        ),
         const SizedBox(height: S.xs),
         TextField(
           controller: _email,
@@ -297,7 +318,10 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
         ],
         if (_error != null) ...[
           const SizedBox(height: S.md),
-          Text(_error!, style: TextStyle(color: c.danger, fontSize: T.micro)),
+          Text(
+            _error!,
+            style: TextStyle(color: c.danger, fontSize: T.micro),
+          ),
         ],
         const SizedBox(height: S.xl),
         Row(
@@ -311,9 +335,9 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
             FilledButton(
               onPressed: () {
                 Navigator.of(context).pop();
-                Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => GroupScreen(group: group),
-                ));
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => GroupScreen(group: group)),
+                );
               },
               child: const Text('Gruba git →'),
             ),

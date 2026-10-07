@@ -276,7 +276,12 @@ void main() {
 
   testWidgets('tutamak yavaş çekilince de süre uzar', (tester) async {
     final t = task('Toplantı', start: 2.0, duration: 1.0);
-    final rec = await pumpGrid(tester, byDay: {0: [t]});
+    final rec = await pumpGrid(
+      tester,
+      byDay: {
+        0: [t],
+      },
+    );
 
     await slowResize(tester, t, hourHeight);
 
@@ -286,7 +291,12 @@ void main() {
 
   testWidgets('tutamak yavaş yukarı çekilince süre kısalır', (tester) async {
     final t = task('Toplantı', start: 2.0, duration: 2.0);
-    final rec = await pumpGrid(tester, byDay: {0: [t]});
+    final rec = await pumpGrid(
+      tester,
+      byDay: {
+        0: [t],
+      },
+    );
 
     await slowResize(tester, t, -hourHeight / 2);
 

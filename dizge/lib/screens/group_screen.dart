@@ -43,7 +43,9 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = groupColorOf(_group);
-    final isOwner = _group.isOwnedBy(ref.watch(authUserProvider).valueOrNull?.id);
+    final isOwner = _group.isOwnedBy(
+      ref.watch(authUserProvider).valueOrNull?.id,
+    );
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -51,7 +53,10 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         backgroundColor: c.bg,
         elevation: 0,
         iconTheme: IconThemeData(color: c.ink),
-        title: const Text('Grup sayfası', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: const Text(
+          'Grup sayfası',
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(S.lg),
@@ -69,7 +74,11 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
                     children: [
                       Text(
                         _group.name,
-                        style: TextStyle(color: c.ink, fontSize: T.headline, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: c.ink,
+                          fontSize: T.headline,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       if (_group.description != null)
                         Text(
@@ -82,22 +91,39 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
               ],
             ),
             const SizedBox(height: S.xl),
-            
+
             // Members
-            Text('Üyeler', style: TextStyle(color: c.ink, fontSize: T.title, fontWeight: FontWeight.w600)),
+            Text(
+              'Üyeler',
+              style: TextStyle(
+                color: c.ink,
+                fontSize: T.title,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: S.sm),
             if (_error != null)
               Text(_error!, style: TextStyle(color: c.danger))
             else if (_members == null)
-              const Align(alignment: Alignment.centerLeft, child: CircularProgressIndicator())
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: CircularProgressIndicator(),
+              )
             else
               ..._members!.map((m) => _MemberTile(member: m)),
-            
+
             const SizedBox(height: S.xl),
 
             // Invite
             if (isOwner) ...[
-              Text('Davet et', style: TextStyle(color: c.ink, fontSize: T.title, fontWeight: FontWeight.w600)),
+              Text(
+                'Davet et',
+                style: TextStyle(
+                  color: c.ink,
+                  fontSize: T.title,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: S.sm),
               _InviteSection(group: _group),
               const SizedBox(height: S.xl),
@@ -105,7 +131,14 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
 
             // Settings
             if (isOwner) ...[
-              Text('Ayarlar', style: TextStyle(color: c.ink, fontSize: T.title, fontWeight: FontWeight.w600)),
+              Text(
+                'Ayarlar',
+                style: TextStyle(
+                  color: c.ink,
+                  fontSize: T.title,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: S.sm),
               _SettingsSection(
                 group: _group,
@@ -113,7 +146,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
               ),
               const SizedBox(height: S.xl),
             ],
-            
+
             // Leave Group
             Align(
               alignment: Alignment.centerLeft,
@@ -184,7 +217,10 @@ class _MemberTile extends ConsumerWidget {
         children: [
           UserAvatar(profile: profile, userId: member.userId, size: I.xl),
           const SizedBox(width: S.md),
-          Text(name, style: TextStyle(color: c.ink, fontSize: T.body)),
+          Text(
+            name,
+            style: TextStyle(color: c.ink, fontSize: T.body),
+          ),
           if (member.isOwner) ...[
             const SizedBox(width: S.sm),
             Icon(Icons.star_rounded, size: I.xs, color: c.accent),
@@ -270,7 +306,10 @@ class _InviteSectionState extends ConsumerState<_InviteSection> {
                     style: TextStyle(color: c.inkDim, fontFamily: 'monospace'),
                   ),
                 ),
-                Text('Panoya kopyalandı', style: TextStyle(color: c.accent, fontSize: T.micro)),
+                Text(
+                  'Panoya kopyalandı',
+                  style: TextStyle(color: c.accent, fontSize: T.micro),
+                ),
               ],
             ),
           ),
@@ -319,7 +358,9 @@ class _SettingsSectionState extends ConsumerState<_SettingsSection> {
       await ref.read(groupActionsProvider).update(updated);
       widget.onUpdated(updated);
       if (mounted) {
-        messenger.showSnackBar(const SnackBar(content: Text('Ayarlar kaydedildi')));
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Ayarlar kaydedildi')),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -341,7 +382,10 @@ class _SettingsSectionState extends ConsumerState<_SettingsSection> {
           decoration: const InputDecoration(labelText: 'Grup adı'),
         ),
         const SizedBox(height: S.md),
-        Text('Renk', style: TextStyle(color: c.inkDim, fontSize: T.caption)),
+        Text(
+          'Renk',
+          style: TextStyle(color: c.inkDim, fontSize: T.caption),
+        ),
         const SizedBox(height: S.xs),
         Wrap(
           spacing: S.sm,
@@ -361,7 +405,9 @@ class _SettingsSectionState extends ConsumerState<_SettingsSection> {
                       ? Border.all(color: c.ink, width: 2)
                       : Border.all(color: c.line, width: 1),
                 ),
-                child: selected ? Icon(Icons.check_rounded, size: I.xs, color: inkOn(col)) : null,
+                child: selected
+                    ? Icon(Icons.check_rounded, size: I.xs, color: inkOn(col))
+                    : null,
               ),
             );
           }),
@@ -376,7 +422,9 @@ class _SettingsSectionState extends ConsumerState<_SettingsSection> {
           alignment: Alignment.centerRight,
           child: FilledButton(
             onPressed: _busy ? null : _save,
-            child: _busy ? const CircularProgressIndicator() : const Text('Kaydet'),
+            child: _busy
+                ? const CircularProgressIndicator()
+                : const Text('Kaydet'),
           ),
         ),
       ],
