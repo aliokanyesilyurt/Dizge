@@ -36,3 +36,6 @@ void localRemove(String key) => web.window.localStorage.removeItem(key);
 void onPageHide(void Function() callback) {
   web.window.addEventListener('pagehide', ((web.Event _) => callback()).toJS);
 }
+
+/// Sayfayı yeniden yükler: yeni sürüm yayındayken eskisini bırakmak için.
+void reloadPage() => web.window.location.reload();

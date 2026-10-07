@@ -19,3 +19,5 @@ void localRemove(String key) => _local.remove(key);
 
 /// Tarayıcı dışında sayfadan ayrılma diye bir şey yok.
 void onPageHide(void Function() callback) {}
+
+void reloadPage() {}

@@ -1,0 +1,58 @@
+# Sürüm Sistemi
+
+**Durum:** Yürürlükte (7 Ekim 2026)
+
+## Numara
+
+`BÜYÜK.ÖZELLİK.DÜZELTME+YAPI`, ör. `1.1.0+2`. Tek kaynak `pubspec.yaml`
+içindeki `version:` satırı. Elle değiştirilmez, `surum_cikar.ps1 -Tur` değiştirir.
+
+| Tür (`-Tur`) | Ne zaman | Örnek |
+|---|---|---|
+| `duzeltme` | Yalnız hata düzeltmesi, görünür yeni şey yok | 1.1.0 → 1.1.1 |
+| `ozellik` | Yeni özellik ya da ekran | 1.1.1 → 1.2.0 |
+| `buyuk` | Eski sürümle uyumu bozan değişiklik (veri biçimi, sunucu şeması) | 1.2.0 → 2.0.0 |
+| `yok` | Aynı sürümü yeniden derlemek (başarısız derlemeden sonra) | değişmez |
+
+**Yapı numarası** (`+N`) `yok` dışındaki her türde bir artar ve hiç geri
+gitmez. Android bir APK'yı yalnız yapı numarası düşmüyorsa var olanın üstüne
+kurar. Windows, Android ve web aynı numarayı taşır.
+
+## Yayın
+
+```
+powershell -ExecutionPolicy Bypass -File tools\surum_cikar.ps1 -Target all -Tur ozellik -Yayinla
+```
+
+Bu komut testleri koşar, numarayı artırır, üç platformu derler ve web'i
+Vercel'e yükler. Yüklenen klasöre şunları da koyar:
+
+- `surum.json`: `{surum, yapi, tarih, apk, windows}`.
+- `indir/`: `dizge.apk`, `dizge-windows.zip` ve basit bir indirme sayfası
+  (https://dizge.vercel.app/indir/).
+
+İndirme dosyaları yalnız `-Target all` ile konur. Tek platform yayınlanırsa
+o çalıştırmada derlenmeyen dosyanın bağlantısı boş kalır.
+
+## Güncelleme
+
+Uygulama açılınca `surum.json`u okur (`lib/core/app_version.dart`).
+Yayındaki yapı numarası kendisininkinden büyükse:
+
+- **Web:** "Yeni sürüm var · Yenile". Sayfa yenilenince yeni sürüm gelir.
+- **Android:** "İndir" APK'yı tarayıcıda açar. Kurulunca eskisinin üstüne
+  geçer, veriler kalır.
+- **Windows:** "İndir" zip'i açar. Eski klasörün üstüne çıkarılır.
+
+Uyarı kabukta bir kez çıkar, Hesap sayfasının altında da durur. `flutter run`
+ile açılan geliştirme derlemesi denetim yapmaz (yapı 0).
+
+## Android imzası
+
+`android/key.properties` yok, APK'lar **bu bilgisayarın** hata ayıklama
+anahtarıyla (`%USERPROFILE%\.android\debug.keystore`) imzalanıyor. Telefondaki
+Dizge'nin üstüne güncelleme ancak aynı anahtarla imzalanmış APK ile olur:
+
+- O dosya yedeklenmeli. Kaybolursa ya da başka bilgisayardan derlenirse,
+  telefondaki uygulama silinip yeniden kurulmalı (veriler sunucudan geri gelir).
+- Gerçek anahtara geçmek de bir kerelik silip kurmayı gerektirir.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/app_version.dart';
 import '../core/auth_service.dart';
 import '../core/connectivity.dart';
 import '../core/group_context.dart';
@@ -17,6 +18,7 @@ import '../data/app_store.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/group_switcher.dart';
+import '../widgets/update_notice.dart';
 import '../widgets/user_avatar.dart';
 import 'account_screen.dart';
 import 'agenda_screen.dart';
@@ -170,6 +172,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Yayında daha yeni bir sürüm varsa bir kez haber ver.
+    ref.listen(newerReleaseProvider, (_, next) {
+      final release = next.valueOrNull;
+      if (release != null && mounted) showUpdateSnackBar(context, release);
+    });
     final c = context.colors;
     // Alçak ekran (yatay telefon) önce: orada yan menü de alt menü de dikey
     // yer yer ya da genişlik israf eder; ince ray ikisinin de yerini alıyor

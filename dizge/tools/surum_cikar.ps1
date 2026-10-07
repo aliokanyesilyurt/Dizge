@@ -20,6 +20,14 @@
     `windows`, `android`, `both` (varsayılan: Windows + Android), `web` ya da
     `all` (üçü birden).
 
+.PARAMETER Tur
+    Bu sürümün türü; numarayı ona göre artırır (bkz. docs/surum-sistemi.md):
+      `duzeltme`  hata düzeltmesi        1.2.3 -> 1.2.4
+      `ozellik`   yeni özellik           1.2.3 -> 1.3.0
+      `buyuk`     uyumu bozan değişiklik  1.2.3 -> 2.0.0
+      `yok`       numaraya dokunma (aynı sürümü yeniden derlemek için)
+    Yapı numarası (`+N`) `yok` dışındaki her türde bir artar.
+
 .PARAMETER Abi
     APK'ya hangi işlemci mimarilerinin gireceği: `arm64` (varsayılan),
     `arm64+arm` ya da `hepsi`. Varsayılan 2015 sonrası her telefonu kapsar
@@ -53,6 +61,8 @@
 param(
     [ValidateSet('windows', 'android', 'both', 'web', 'all')]
     [string] $Target = 'both',
+    [ValidateSet('duzeltme', 'ozellik', 'buyuk', 'yok')]
+    [string] $Tur = 'yok',
     [ValidateSet('arm64', 'arm64+arm', 'hepsi')]
     [string] $Abi = 'arm64',
     [switch] $Yayinla,
@@ -92,6 +102,33 @@ if ($pubspec -notmatch '(?m)^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)') {
 $version = $Matches[1]
 $build = $Matches[2]
 
+if ($Tur -ne 'yok') {
+    $parts = $version.Split('.') | ForEach-Object { [int]$_ }
+    switch ($Tur) {
+        'buyuk'    { $parts = @(($parts[0] + 1), 0, 0) }
+        'ozellik'  { $parts = @($parts[0], ($parts[1] + 1), 0) }
+        'duzeltme' { $parts = @($parts[0], $parts[1], ($parts[2] + 1)) }
+    }
+    $version = $parts -join '.'
+    $build = [string]([int]$build + 1)
+    $pubspec = $pubspec -replace '(?m)^version:\s*\S+', "version: $version+$build"
+    [System.IO.File]::WriteAllText(
+        (Join-Path $project 'pubspec.yaml'),
+        $pubspec,
+        (New-Object System.Text.UTF8Encoding $false)
+    )
+    Write-Host "Sürüm artırıldı ($Tur): $version+$build" -ForegroundColor Yellow
+}
+
+# Uygulama kendi sürümünü bunlardan okur (lib/core/app_version.dart) ve
+# yayındaki `surum.json` ile karşılaştırır. Flutter'ın `--build-name`i
+# pubspec'ten geliyor; bu ikisi uygulamanın içinden okunabilsin diye.
+$defines = @(
+    "--dart-define-from-file=$env_file",
+    "--dart-define=DIZGE_SURUM=$version",
+    "--dart-define=DIZGE_YAPI=$build"
+)
+
 Write-Host ""
 $head = "Dizge $version+$build  ·  hedef: $Target"
 if ($Target -in @('android', 'both', 'all')) { $head += "  ·  abi: $Abi" }
@@ -113,7 +150,7 @@ try {
 
     if ($Target -in @('windows', 'both', 'all')) {
         Write-Host "› Windows derleniyor…" -ForegroundColor DarkGray
-        flutter build windows --release "--dart-define-from-file=$env_file"
+        flutter build windows --release @defines
         if ($LASTEXITCODE -ne 0) { exit 1 }
 
         $release = Join-Path $project 'build\windows\x64\runner\Release'
@@ -184,7 +221,7 @@ gösterebilir. "Daha fazla bilgi" › "Yine de çalıştır" ile geçilir.
             'hepsi'     { $null }
         }
 
-        $apk_args = @('build', 'apk', '--release', "--dart-define-from-file=$env_file")
+        $apk_args = @('build', 'apk', '--release') + $defines
         if ($platforms) { $apk_args += "--target-platform=$platforms" }
 
         flutter @apk_args
@@ -204,7 +241,7 @@ gösterebilir. "Daha fazla bilgi" › "Yine de çalıştır" ile geçilir.
 
     if ($Target -in @('web', 'all')) {
         Write-Host "› Web derleniyor…" -ForegroundColor DarkGray
-        flutter build web --release "--dart-define-from-file=$env_file"
+        flutter build web --release @defines
         if ($LASTEXITCODE -ne 0) { exit 1 }
 
         $web = Join-Path $project 'build\web'
@@ -235,6 +272,57 @@ gösterebilir. "Daha fazla bilgi" › "Yine de çalıştır" ile geçilir.
                 New-Item -ItemType Directory -Force -Path $publish | Out-Null
             }
             Copy-Item "$stage\*" $publish -Recurse
+
+            # İndirme dosyaları ve `surum.json`: uygulamalar yeni sürümü
+            # buradan öğrenip indiriyor. Yalnız bu çalıştırmada derlenen
+            # dosyalar konur; derlenmeyen hedefin bağlantısı boş kalır ve
+            # uygulama o platformda indirme önermez.
+            $indir = Join-Path $publish 'indir'
+            New-Item -ItemType Directory -Force -Path $indir | Out-Null
+            $info = [ordered]@{
+                surum   = $version
+                yapi    = [int]$build
+                tarih   = (Get-Date -Format 'yyyy-MM-dd')
+                apk     = ''
+                windows = ''
+            }
+            $apkOut = Join-Path $out "Dizge-$version-$build-$Abi.apk"
+            if ($Target -eq 'all' -and (Test-Path $apkOut)) {
+                Copy-Item $apkOut (Join-Path $indir 'dizge.apk') -Force
+                $info.apk = 'indir/dizge.apk'
+            }
+            $winOut = Join-Path $out "Dizge-$version-windows.zip"
+            if ($Target -eq 'all' -and (Test-Path $winOut)) {
+                Copy-Item $winOut (Join-Path $indir 'dizge-windows.zip') -Force
+                $info.windows = 'indir/dizge-windows.zip'
+            }
+            $json = $info | ConvertTo-Json
+            [System.IO.File]::WriteAllText(
+                (Join-Path $publish 'surum.json'),
+                $json,
+                (New-Object System.Text.UTF8Encoding $false)
+            )
+            $apkLink = if ($info.apk) { "<li><a href=""dizge.apk"">Android (APK)</a></li>" } else { '' }
+            $winLink = if ($info.windows) { "<li><a href=""dizge-windows.zip"">Windows (zip)</a></li>" } else { '' }
+            $page = @"
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dizge indir</title>
+<style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;background:#0b0d12;color:#e7e9ee}a{color:#22d3ee}li{margin:.6rem 0}</style>
+</head><body>
+<h1>Dizge $version</h1>
+<p>Yapı $build &middot; $($info.tarih)</p>
+<ul>$apkLink$winLink<li><a href="/">Tarayıcıda aç</a></li></ul>
+<p>Android: indirdikten sonra dosyayı aç, "bilinmeyen kaynak" iznini ver. Var olan Dizge'nin üstüne kurulur, veriler kalır.</p>
+<p>Windows: zip'i eski klasörün üstüne çıkar.</p>
+</body></html>
+"@
+            [System.IO.File]::WriteAllText(
+                (Join-Path $indir 'index.html'),
+                $page,
+                (New-Object System.Text.UTF8Encoding $false)
+            )
 
             npx --yes vercel deploy $publish --prod --yes
             if ($LASTEXITCODE -ne 0) {

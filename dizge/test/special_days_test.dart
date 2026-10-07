@@ -262,4 +262,35 @@ void main() {
       }
     });
   });
+
+  testWidgets('telefon genişliğinde Özel Gün düzenleyicisi taşmaz', (
+    tester,
+  ) async {
+    TaskRepository.all.clear();
+    addTearDown(TaskRepository.all.clear);
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    late BuildContext ctx;
+    await pumpApp(
+      tester,
+      Builder(
+        builder: (context) {
+          ctx = context;
+          return const Scaffold(body: SizedBox.shrink());
+        },
+      ),
+    );
+    unawaited(showTaskEditor(ctx, date: DateTime(2026, 10, 7), special: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tür'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Hatırlatma'));
+    await tester.tap(find.text('Hatırlatma'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Kategori'));
+    await tester.tap(find.text('Kategori'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/app_config.dart';
+import '../core/app_version.dart';
 import '../core/connectivity.dart';
 import '../core/web_mode.dart';
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
 import '../data/sync/sync_engine.dart';
 import '../theme.dart';
+import '../widgets/update_notice.dart';
 import 'account/account_tiles.dart';
 import 'account/appearance_section.dart';
 import 'account/notifications_section.dart';
@@ -116,9 +118,31 @@ class AccountScreen extends ConsumerWidget {
                 const AccountSection(),
 
                 const SizedBox(height: S.xl),
+                ref
+                        .watch(newerReleaseProvider)
+                        .whenOrNull(
+                          data: (release) => release == null
+                              ? null
+                              : Padding(
+                                  padding: const EdgeInsets.only(bottom: S.md),
+                                  child: Center(
+                                    child: FilledButton.icon(
+                                      onPressed: () => openUpdate(release),
+                                      icon: const Icon(
+                                        Icons.system_update_rounded,
+                                      ),
+                                      label: Text(
+                                        'Yeni sürüm ${release.name} · '
+                                        '${updateActionLabel()}',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ) ??
+                    const SizedBox.shrink(),
                 Center(
                   child: Text(
-                    'Sürüm 1.0.0  ·  ${AppConfig.environment}',
+                    'Sürüm ${AppVersion.current.label}  ·  ${AppConfig.environment}',
                     style: TextStyle(
                       color: c.inkFaint,
                       fontSize: T.micro,
