@@ -178,6 +178,12 @@ List<Reminder> planReminders(
   final out = <Reminder>[];
 
   for (final task in tasks) {
+    // Özel gün (G2) saatli bir iş değil: kendi kuralıyla hatırlatılır ve
+    // "rutinleri hatırlat" ayarına bağlı değil — yılda bir gelir.
+    if (task.special) {
+      out.addAll(_specialReminders(task, now: now, days: days));
+      continue;
+    }
     if (task.isRoutine && !settings.includeRoutines) continue;
     if (task.groupId != null &&
         task.ownerId != null &&
@@ -213,6 +219,34 @@ List<Reminder> planReminders(
 
   out.sort((a, b) => a.at.compareTo(b.at));
   return out.length > cap ? out.sublist(0, cap) : out;
+}
+
+/// Özel günün hatırlatmaları: o gün 09:00 ya da bir gün önce 20:00.
+Iterable<Reminder> _specialReminders(
+  Task task, {
+  required DateTime now,
+  required int days,
+}) sync* {
+  final remind = task.specialRemind;
+  if (remind == SpecialRemind.none) return;
+  final today = Task.dayKey(now);
+  // Bir gün önce haber vermek için pencere bir gün ileri uzanıyor.
+  for (var i = 0; i <= days; i++) {
+    final day = today.add(Duration(days: i));
+    if (!task.occursAsSpecialOn(day)) continue;
+    final at = remind == SpecialRemind.sameDay
+        ? day.add(const Duration(hours: 9))
+        : day.subtract(const Duration(hours: 4));
+    if (!at.isAfter(now)) continue;
+    final age = task.ageOn(day);
+    final title = task.title.isEmpty ? 'Özel gün' : task.title;
+    yield Reminder(
+      id: stableReminderId('${task.id}|ozel|${Task.dayKey(day)}'),
+      at: at,
+      title: age == null || age == 0 ? title : '$title · $age yaşında',
+      body: remind == SpecialRemind.sameDay ? 'Bugün' : 'Yarın',
+    );
+  }
 }
 
 String _body(Task task, double hour, int lead) {

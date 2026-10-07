@@ -598,7 +598,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                               dayMarksOn(
                                 startDay.add(Duration(days: i)),
                                 tasks: store.tasks,
-                                holidays: ref.watch(holidaysEnabledProvider),
+                                holidays: ref.watch(holidaysProvider),
                               ),
                           ],
                         ),

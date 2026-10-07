@@ -6,6 +6,7 @@ import '../core/navigation_controller.dart';
 import '../core/special_days.dart';
 import '../data/app_store.dart';
 import '../theme.dart';
+import '../widgets/task_editor_sheet.dart';
 
 /// 12 aylık ızgara.
 ///
@@ -102,7 +103,7 @@ class _YearViewScreenState extends ConsumerState<YearViewScreen> {
               month: index + 1,
               monthName: _months[index],
               store: store,
-              holidays: ref.watch(holidaysEnabledProvider),
+              holidays: ref.watch(holidaysProvider),
               // Rota itmiyoruz: yeni rota kabuğun üstüne biner ve kenar çubuğu
               // kaybolurdu. Ay, yılın *üstü* değil aynı takvimin bir kademe
               // yakını — kabuğun bölümü değişiyor, çerçeve yerinde kalıyor.
@@ -146,8 +147,8 @@ class _MiniMonth extends StatefulWidget {
   final String monthName;
   final AppStore store;
 
-  /// Hazır bayramlar gösterilsin mi (G3).
-  final bool holidays;
+  /// Hazır bayram tercihi (G3).
+  final HolidayPrefs holidays;
   final VoidCallback onTap;
 
   const _MiniMonth({
@@ -244,10 +245,18 @@ class _MiniMonthState extends State<_MiniMonth> {
           ),
         ),
       );
-      if (special == null) return cell;
-      return Tooltip(
-        message: special.map((m) => m.title).join('\n'),
-        child: cell,
+      // Güne uzun basmak o güne özel gün ekler (G2). İpucu yalnız fareyle
+      // açılıyor: dokunmatikte uzun basma artık ekleme demek.
+      final date = DateTime(widget.year, widget.month, d);
+      return GestureDetector(
+        onLongPress: () => showTaskEditor(context, date: date, special: true),
+        child: special == null
+            ? cell
+            : Tooltip(
+                message: special.map((m) => m.title).join('\n'),
+                triggerMode: TooltipTriggerMode.manual,
+                child: cell,
+              ),
       );
     }
 

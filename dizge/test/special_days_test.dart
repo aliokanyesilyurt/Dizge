@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dizge/core/holidays.dart';
+import 'package:dizge/core/reminders.dart';
 import 'package:dizge/core/special_days.dart';
 import 'package:dizge/models/task.dart';
 import 'package:dizge/widgets/task_editor_sheet.dart';
@@ -71,7 +72,7 @@ void main() {
       final marks = dayMarksOn(
         DateTime(2027, 3, 14),
         tasks: [birthday()],
-        holidays: true,
+        holidays: const HolidayPrefs(),
       );
       expect(marks.single.title, 'Ayşe · 31 yaşında');
       expect(marks.single.task, isNotNull);
@@ -159,13 +160,106 @@ void main() {
 
     test('kapalıyken işaret yok', () {
       expect(
-        dayMarksOn(DateTime(2026, 10, 29), tasks: [], holidays: false),
+        dayMarksOn(
+          DateTime(2026, 10, 29),
+          tasks: [],
+          holidays: const HolidayPrefs(enabled: false),
+        ),
         isEmpty,
       );
       expect(
-        dayMarksOn(DateTime(2026, 10, 29), tasks: [], holidays: true),
+        dayMarksOn(
+          DateTime(2026, 10, 29),
+          tasks: [],
+          holidays: const HolidayPrefs(),
+        ),
         hasLength(1),
       );
+    });
+  });
+
+  group('G2b — özel gün hatırlatması', () {
+    Task day(SpecialRemind r) => Task(
+      title: 'Annem',
+      date: DateTime(1970, 10, 9),
+      color: const Color(0xFFFF3D8B),
+      repeat: const Repeat(RepeatType.yearly),
+      special: true,
+      birthYear: 1970,
+      specialRemind: r,
+    );
+    final now = DateTime(2026, 10, 7, 12);
+
+    test('varsayılan hatırlatma yok', () {
+      expect(
+        planReminders(
+          [day(SpecialRemind.none)],
+          now: now,
+          settings: const ReminderSettings(),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('bir gün önce 20:00', () {
+      final r = planReminders(
+        [day(SpecialRemind.dayBefore)],
+        now: now,
+        settings: const ReminderSettings(includeRoutines: false),
+      ).single;
+      expect(r.at, DateTime(2026, 10, 8, 20));
+      expect(r.title, 'Annem · 56 yaşında');
+      expect(r.body, 'Yarın');
+    });
+
+    test('o gün 09:00', () {
+      final r = planReminders(
+        [day(SpecialRemind.sameDay)],
+        now: now,
+        settings: const ReminderSettings(),
+      ).single;
+      expect(r.at, DateTime(2026, 10, 9, 9));
+    });
+
+    test('JSON turunda korunur', () {
+      expect(
+        Task.fromJson(day(SpecialRemind.sameDay).toJson()).specialRemind,
+        SpecialRemind.sameDay,
+      );
+    });
+  });
+
+  group('G3b — tek tek bayram', () {
+    test('gizlenen bayram işaret vermez, arifesi de', () {
+      const prefs = HolidayPrefs(hidden: {'Ramazan Bayramı'});
+      expect(
+        dayMarksOn(DateTime(2026, 3, 19), tasks: [], holidays: prefs),
+        isEmpty,
+      );
+      expect(
+        dayMarksOn(DateTime(2026, 10, 29), tasks: [], holidays: prefs),
+        hasLength(1),
+      );
+    });
+
+    test('tercih kodlanıp geri okunur, eski kayıt da okunur', () {
+      const prefs = HolidayPrefs(hidden: {'Zafer Bayramı', 'Yılbaşı'});
+      final back = HolidayPrefs.decode(prefs.encode());
+      expect(back.enabled, isTrue);
+      expect(back.hidden, {'Zafer Bayramı', 'Yılbaşı'});
+      expect(HolidayPrefs.decode('off').enabled, isFalse);
+      expect(HolidayPrefs.decode(null).enabled, isTrue);
+    });
+
+    test('her bayram anahtarı listede', () {
+      for (var m = 1; m <= 12; m++) {
+        for (var d = 1; d <= 31; d++) {
+          if (d > DateUtils.getDaysInMonth(2026, m)) continue;
+          for (final h in holidaysOn(DateTime(2026, m, d))) {
+            expect(kHolidayKeys, contains(h.key));
+          }
+        }
+      }
     });
   });
 }

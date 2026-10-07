@@ -90,6 +90,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   /// Özel gün (G2): saatsiz, yıllık, yapılacaklara girmez.
   late bool _special;
+  late SpecialRemind _specialRemind;
 
   /// Aynı anda tek bir özellik satırı açık kalır (sade tutmak için).
   String? _open;
@@ -130,6 +131,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     _due = e?.dueDate;
     _drawMode = e?.sketch != null && !e!.sketch!.isEmpty;
     _special = e?.special ?? widget.special;
+    _specialRemind = e?.specialRemind ?? SpecialRemind.none;
     _birthYear = TextEditingController(text: e?.birthYear?.toString() ?? '');
 
     ref
@@ -202,6 +204,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ..repeat = repeat
       ..date = _date
       ..special = special
+      ..specialRemind = special ? _specialRemind : SpecialRemind.none
       ..birthYear = special ? int.tryParse(_birthYear.text.trim()) : null;
     // Özel gün bir işaret, iş değil: saat, süre, son gün taşımaz.
     if (special) {
@@ -309,6 +312,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     ),
                   _dateRow(),
                   if (_special) _birthYearRow(),
+                  if (_special) _specialRemindRow(),
                   if (!_isRoutine && !_special) _dueRow(),
                   if (!_special) ...[
                     TimeRow(
@@ -533,6 +537,29 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               }),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Özel günün hatırlatması: yok, o gün sabah ya da bir gün önce akşam.
+  Widget _specialRemindRow() {
+    return PropertyRow(
+      icon: Icons.notifications_rounded,
+      label: 'Hatırlatma',
+      value: _specialRemind.label,
+      open: _open == 'specialRemind',
+      onTap: () => _toggle('specialRemind'),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final r in SpecialRemind.values)
+            _chip(
+              r.label,
+              _specialRemind == r,
+              () => setState(() => _specialRemind = r),
+            ),
         ],
       ),
     );

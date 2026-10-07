@@ -11,9 +11,13 @@ import '../data/persistence_providers.dart';
 
 /// Takvimde bir günün başlığına yazılan bayram ya da anma günü.
 class Holiday {
-  const Holiday(this.title, {this.religious = false});
+  const Holiday(this.title, {required this.key, this.religious = false});
 
   final String title;
+
+  /// Tek tek gizlemek için kimlik: bayramın adı (gün eki olmadan). Arife ile
+  /// bayram günleri aynı anahtarı taşır, birlikte açılıp kapanır.
+  final String key;
 
   /// Dini bayram mı (tarihi her yıl kayıyor).
   final bool religious;
@@ -70,7 +74,7 @@ List<Holiday> holidaysOn(DateTime day) {
   final d = DateTime(day.year, day.month, day.day);
   final out = <Holiday>[];
   final fixed = kFixedHolidays[(d.month, d.day)];
-  if (fixed != null) out.add(Holiday(fixed));
+  if (fixed != null) out.add(Holiday(fixed, key: fixed));
 
   void religious(String name, List<DateTime> arifes, int days) {
     for (final arife in arifes) {
@@ -85,6 +89,7 @@ List<Holiday> holidaysOn(DateTime day) {
       out.add(
         Holiday(
           diff == 0 ? '$name · Arife' : '$name · $diff. gün',
+          key: name,
           religious: true,
         ),
       );
@@ -96,30 +101,81 @@ List<Holiday> holidaysOn(DateTime day) {
   return out;
 }
 
-/// Bayramların takvimde görünüp görünmeyeceği tercihinin anahtarı.
+/// Ayarlar sayfasında tek tek listelenen bayramlar ([Holiday.key]).
+const List<String> kHolidayKeys = [
+  'Yılbaşı',
+  'Ulusal Egemenlik ve Çocuk Bayramı',
+  'Emek ve Dayanışma Günü',
+  "Atatürk'ü Anma, Gençlik ve Spor Bayramı",
+  'Demokrasi ve Millî Birlik Günü',
+  'Zafer Bayramı',
+  'Cumhuriyet Bayramı',
+  'Ramazan Bayramı',
+  'Kurban Bayramı',
+];
+
+/// Bayram tercihinin anahtarı.
 const String kHolidaysKey = 'settings.holidays';
 
-/// Bayramlar açık mı? Varsayılan **açık** (K3).
-class HolidaysController extends StateNotifier<bool> {
+/// Bayram tercihi: hepsi açık/kapalı + tek tek gizlenenler.
+class HolidayPrefs {
+  const HolidayPrefs({this.enabled = true, this.hidden = const {}});
+
+  /// Varsayılan **açık** (K3).
+  final bool enabled;
+
+  /// Gizlenen bayramların [Holiday.key]'leri.
+  final Set<String> hidden;
+
+  bool shows(Holiday h) => enabled && !hidden.contains(h.key);
+
+  /// Eski kayıt düz 'on'/'off' idi; ikisi de okunuyor.
+  static HolidayPrefs decode(String? raw) {
+    if (raw == null || raw == 'on') return const HolidayPrefs();
+    if (raw == 'off') return const HolidayPrefs(enabled: false);
+    final parts = raw.split('|');
+    return HolidayPrefs(
+      enabled: parts.first != 'off',
+      hidden: {
+        for (final k in parts.skip(1))
+          if (k.isNotEmpty) k,
+      },
+    );
+  }
+
+  String encode() => [enabled ? 'on' : 'off', ...hidden].join('|');
+}
+
+class HolidaysController extends StateNotifier<HolidayPrefs> {
   HolidaysController(this._store) : super(_read(_store));
 
   final LocalStore _store;
 
-  static bool _read(LocalStore store) {
+  static HolidayPrefs _read(LocalStore store) {
     try {
-      return store.readString(kHolidaysKey) != 'off';
+      return HolidayPrefs.decode(store.readString(kHolidaysKey));
     } catch (_) {
-      return true;
+      return const HolidayPrefs();
     }
   }
 
-  Future<void> set(bool on) async {
-    if (on == state) return;
-    state = on;
-    await _store.writeString(kHolidaysKey, on ? 'on' : 'off');
+  Future<void> set(bool on) =>
+      _write(HolidayPrefs(enabled: on, hidden: state.hidden));
+
+  /// Tek bir bayramı gösterir ya da gizler.
+  Future<void> toggle(String key, bool show) {
+    final hidden = {...state.hidden};
+    show ? hidden.remove(key) : hidden.add(key);
+    return _write(HolidayPrefs(enabled: state.enabled, hidden: hidden));
+  }
+
+  Future<void> _write(HolidayPrefs next) async {
+    state = next;
+    await _store.writeString(kHolidaysKey, next.encode());
   }
 }
 
-final holidaysEnabledProvider = StateNotifierProvider<HolidaysController, bool>(
-  (ref) => HolidaysController(ref.watch(localStoreProvider)),
-);
+final holidaysProvider =
+    StateNotifierProvider<HolidaysController, HolidayPrefs>(
+      (ref) => HolidaysController(ref.watch(localStoreProvider)),
+    );

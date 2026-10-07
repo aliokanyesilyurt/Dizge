@@ -22,7 +22,7 @@ class SpecialDayStrip extends ConsumerWidget {
     final marks = dayMarksOn(
       day,
       tasks: ref.watch(appStoreProvider).tasks,
-      holidays: ref.watch(holidaysEnabledProvider),
+      holidays: ref.watch(holidaysProvider),
     );
     if (marks.isEmpty) return const SizedBox.shrink();
     return Padding(

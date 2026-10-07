@@ -175,49 +175,121 @@ class UsageModeCard extends ConsumerWidget {
   }
 }
 
-/// "Bayramlar" anahtarı (G3): milli ve dini bayramlar takvimde görünsün mü.
+/// "Bayramlar" (G3): hepsini açıp kapatan anahtar; dokununca tek tek liste.
 class _HolidaysTile extends ConsumerWidget {
   const _HolidaysTile();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final on = ref.watch(holidaysEnabledProvider);
-    return AccountCard(
-      child: Row(
-        children: [
-          Icon(Icons.flag_rounded, size: I.md, color: c.accent),
-          const SizedBox(width: S.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Bayramlar',
-                  style: TextStyle(
-                    color: c.ink,
-                    fontSize: T.strong,
-                    fontWeight: FontWeight.w600,
-                  ),
+    final prefs = ref.watch(holidaysProvider);
+    final hiddenCount = prefs.hidden.length;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: R.radiusMd,
+        onTap: () => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => const _HolidaysSheet(),
+        ),
+        child: AccountCard(
+          child: Row(
+            children: [
+              Icon(Icons.flag_rounded, size: I.md, color: c.accent),
+              const SizedBox(width: S.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Bayramlar',
+                      style: TextStyle(
+                        color: c.ink,
+                        fontSize: T.strong,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: S.hair),
+                    Text(
+                      prefs.enabled && hiddenCount > 0
+                          ? '$hiddenCount bayram gizli · dokun, tek tek seç'
+                          : 'Milli ve dini bayramlar · dokun, tek tek seç',
+                      style: TextStyle(
+                        color: c.inkFaint,
+                        fontSize: T.caption,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: S.hair),
-                Text(
-                  'Milli ve dini bayramlar takvimde görünsün',
-                  style: TextStyle(
-                    color: c.inkFaint,
-                    fontSize: T.caption,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
+              ),
+              const SizedBox(width: S.sm),
+              Switch(
+                value: prefs.enabled,
+                onChanged: (v) => ref.read(holidaysProvider.notifier).set(v),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HolidaysSheet extends ConsumerWidget {
+  const _HolidaysSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final prefs = ref.watch(holidaysProvider);
+    final ctrl = ref.read(holidaysProvider.notifier);
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      padding: const EdgeInsets.fromLTRB(S.xl, S.lg, S.xl, S.xxl),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.75,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Text(
+              'Bayramlar',
+              style: TextStyle(
+                color: c.ink,
+                fontSize: T.headline,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          const SizedBox(width: S.sm),
-          Switch(
-            value: on,
-            onChanged: (v) => ref.read(holidaysEnabledProvider.notifier).set(v),
-          ),
-        ],
+            const SizedBox(height: S.sm),
+            Text(
+              'Takvimde görünmesini istemediklerini kapat. Dini bayramların '
+              'arifesi bayramla birlikte açılıp kapanır.',
+              style: TextStyle(color: c.inkFaint, fontSize: T.body),
+            ),
+            const SizedBox(height: S.md),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Hepsi'),
+              value: prefs.enabled,
+              onChanged: ctrl.set,
+            ),
+            const Divider(),
+            for (final key in kHolidayKeys)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(key),
+                value: prefs.enabled && !prefs.hidden.contains(key),
+                onChanged: prefs.enabled ? (v) => ctrl.toggle(key, v) : null,
+              ),
+          ],
+        ),
       ),
     );
   }

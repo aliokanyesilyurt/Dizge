@@ -31,11 +31,11 @@ class DayMark {
 List<DayMark> dayMarksOn(
   DateTime day, {
   required Iterable<Task> tasks,
-  required bool holidays,
+  required HolidayPrefs holidays,
 }) {
   return [
-    if (holidays)
-      for (final h in holidaysOn(day))
+    for (final h in holidaysOn(day))
+      if (holidays.shows(h))
         DayMark(
           title: h.title,
           color: kHolidayColor,

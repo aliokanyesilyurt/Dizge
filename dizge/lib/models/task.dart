@@ -87,6 +87,20 @@ enum RepeatType {
   yearly, // her yıl aynı gün ve ay (doğum günü, yıldönümü)
 }
 
+/// Özel gün hatırlatması (G2): ne zaman haber verilsin.
+enum SpecialRemind {
+  none('Yok'),
+  sameDay('O gün 09:00'),
+  dayBefore('Bir gün önce 20:00');
+
+  const SpecialRemind(this.label);
+  final String label;
+
+  static SpecialRemind byName(String? name) =>
+      SpecialRemind.values.where((r) => r.name == name).firstOrNull ??
+      SpecialRemind.none;
+}
+
 /// Ay adları, Ocak = 0.
 const List<String> kMonthNames = [
   'Ocak',
@@ -318,6 +332,9 @@ class Task implements Node {
   /// Doğum yılı (isteğe bağlı): "30 yaşında" yazabilmek için.
   int? birthYear;
 
+  /// Özel günün hatırlatması. Varsayılan yok: bildirim istenirse açılır.
+  SpecialRemind specialRemind;
+
   @override
   String? groupId;
 
@@ -356,6 +373,7 @@ class Task implements Node {
     this.ownerId,
     this.special = false,
     this.birthYear,
+    this.specialRemind = SpecialRemind.none,
   }) : id = id ?? newNodeId(),
        date = dayKey(date),
        dueDate = dueDate == null ? null : dayKey(dueDate),
@@ -598,6 +616,7 @@ class Task implements Node {
     ownerId: ownerId,
     special: special,
     birthYear: birthYear,
+    specialRemind: specialRemind,
   );
 
   /// Kullanıcının "Kopyala" dediğinde ürettiği yeni iş.
@@ -680,6 +699,7 @@ class Task implements Node {
     // Yalnız özel günde yazılır: işlerin JSON'u büyümesin.
     if (special) 'special': true,
     if (birthYear != null) 'birthYear': birthYear,
+    if (specialRemind != SpecialRemind.none) 'remind': specialRemind.name,
   };
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
@@ -733,6 +753,7 @@ class Task implements Node {
     ownerId: j['ownerId'] as String?,
     special: j['special'] == true,
     birthYear: (j['birthYear'] as num?)?.toInt(),
+    specialRemind: SpecialRemind.byName(j['remind'] as String?),
   );
 }
 
