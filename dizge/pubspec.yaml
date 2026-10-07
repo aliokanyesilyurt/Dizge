@@ -1,5 +1,5 @@
 name: dizge
-description: "Dizge — haftalık planlama ve zaman yönetimi: takvim, rutinler, alışkanlıklar, notlar ve elle yazılan ajanda tek yerde."
+description: "Dizge â€” haftalÄ±k planlama ve zaman yÃ¶netimi: takvim, rutinler, alÄ±ÅŸkanlÄ±klar, notlar ve elle yazÄ±lan ajanda tek yerde."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.11.0
@@ -35,41 +35,41 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
 
-  # Merkezi, reaktif state yönetimi (mimari karar: Riverpod).
+  # Merkezi, reaktif state yÃ¶netimi (mimari karar: Riverpod).
   # Ekranlar statik repo + setState yerine store'u izler (watch).
   flutter_riverpod: ^2.6.1
 
-  # Not/görev node'ları için gerçek benzersiz kimlik (Obsidian tarzı bağlantı
-  # ve ileride senkronizasyon için gerekli).
+  # Not/gÃ¶rev node'larÄ± iÃ§in gerÃ§ek benzersiz kimlik (Obsidian tarzÄ± baÄŸlantÄ±
+  # ve ileride senkronizasyon iÃ§in gerekli).
   uuid: ^4.5.1
 
-  # --- Kalıcılık (offline-first) ---
-  # Hive CE: cihaz içi kutu deposu. Kutu AES-256 ile şifrelenir; anahtar
-  # kutunun yanında DEĞİL, platformun güvenli kasasında (aşağıda) tutulur.
+  # --- KalÄ±cÄ±lÄ±k (offline-first) ---
+  # Hive CE: cihaz iÃ§i kutu deposu. Kutu AES-256 ile ÅŸifrelenir; anahtar
+  # kutunun yanÄ±nda DEÄÄ°L, platformun gÃ¼venli kasasÄ±nda (aÅŸaÄŸÄ±da) tutulur.
   hive_ce: ^2.19.3
   hive_ce_flutter: ^2.3.4
 
-  # Şifreleme anahtarının kasası: Android Keystore / iOS Keychain /
-  # Windows DPAPI. Anahtar hiçbir zaman düz dosyaya yazılmaz.
+  # Åifreleme anahtarÄ±nÄ±n kasasÄ±: Android Keystore / iOS Keychain /
+  # Windows DPAPI. Anahtar hiÃ§bir zaman dÃ¼z dosyaya yazÄ±lmaz.
   flutter_secure_storage: ^10.3.1
 
   # --- Telemetri ---
-  # PostHog: ürün analitiği. AppConfig'te anahtar yoksa hiç açılmaz (no-op).
+  # PostHog: Ã¼rÃ¼n analitiÄŸi. AppConfig'te anahtar yoksa hiÃ§ aÃ§Ä±lmaz (no-op).
   posthog_flutter: ^5.34.2
 
-  # --- Ağ durumu ---
-  # Offline-first: bağlantı geri geldiğinde bekleyen mutasyonlar gönderilir.
+  # --- AÄŸ durumu ---
+  # Offline-first: baÄŸlantÄ± geri geldiÄŸinde bekleyen mutasyonlar gÃ¶nderilir.
   connectivity_plus: ^7.3.1
 
   # --- Uzak sunucu ---
-  # Supabase: kimlik doğrulama + Postgres. Paket yalnızca üç dosyada tanınır
+  # Supabase: kimlik doÄŸrulama + Postgres. Paket yalnÄ±zca Ã¼Ã§ dosyada tanÄ±nÄ±r
   # (`data/sync/supabase_api.dart`, `data/supabase_auth_service.dart`,
-  # `bootstrap.dart`); uygulamanın geri kalanı onu `RemoteGateway` ve
-  # `AuthService` soyutlamalarının arkasından görür.
+  # `bootstrap.dart`); uygulamanÄ±n geri kalanÄ± onu `RemoteGateway` ve
+  # `AuthService` soyutlamalarÄ±nÄ±n arkasÄ±ndan gÃ¶rÃ¼r.
   supabase_flutter: ^2.9.1
 
-  # --- Yerelleştirme ---
-  # Tarih/saat seçicileri ve Material metinleri Türkçe gelsin diye.
+  # --- YerelleÅŸtirme ---
+  # Tarih/saat seÃ§icileri ve Material metinleri TÃ¼rkÃ§e gelsin diye.
   flutter_localizations:
     sdk: flutter
   shadcn_ui: ^0.56.0
@@ -81,12 +81,12 @@ dependencies:
   flutter_svg: 2.3.0
   url_launcher: ^6.3.2
 
-  # Yeni sürüm denetimi: yayındaki `surum.json`u okumak için. Supabase zaten
-  # getiriyor; doğrudan kullanıldığı için burada da yazılı.
+  # Yeni sÃ¼rÃ¼m denetimi: yayÄ±ndaki `surum.json`u okumak iÃ§in. Supabase zaten
+  # getiriyor; doÄŸrudan kullanÄ±ldÄ±ÄŸÄ± iÃ§in burada da yazÄ±lÄ±.
   http: ^1.6.0
 
-  # Web sürümü (W3): sekmeye ait `sessionStorage` ve `beforeunload`. Yalnız
-  # `core/browser_web.dart` tanıyor; başka platformlarda derlenmiyor.
+  # Web sÃ¼rÃ¼mÃ¼ (W3): sekmeye ait `sessionStorage` ve `beforeunload`. YalnÄ±z
+  # `core/browser_web.dart` tanÄ±yor; baÅŸka platformlarda derlenmiyor.
   web: ^1.1.1
 
 dev_dependencies:
@@ -113,13 +113,13 @@ flutter:
   uses-material-design: true
 
   assets:
-    # Marka işareti. Yuvarlak ve saydam: kenar çubuğunda, karşılama ekranında
-    # ve açılış karesinde aynı görsel, her tema zemininde temiz oturuyor.
+    # Marka iÅŸareti. Yuvarlak ve saydam: kenar Ã§ubuÄŸunda, karÅŸÄ±lama ekranÄ±nda
+    # ve aÃ§Ä±lÄ±ÅŸ karesinde aynÄ± gÃ¶rsel, her tema zemininde temiz oturuyor.
     - assets/brand/
 
   fonts:
-    # Gövde yazı tipi. Statik ağırlıklar bilinçli tercih: değişken sürüm
-    # (InterVariable.ttf) her `fontWeight` için ayrıca `FontVariation`
+    # GÃ¶vde yazÄ± tipi. Statik aÄŸÄ±rlÄ±klar bilinÃ§li tercih: deÄŸiÅŸken sÃ¼rÃ¼m
+    # (InterVariable.ttf) her `fontWeight` iÃ§in ayrÄ±ca `FontVariation`
     # verilmesini gerektirirdi. Lisans: assets/fonts/Inter-LICENSE.txt (OFL).
     - family: Inter
       fonts:
@@ -131,9 +131,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
-    # PatrickHand ve PermanentMarker kaldırıldı (D7): paketleniyorlardı ama
-    # `lib/` içinde hiç kullanılmıyorlardı — her kuruluma ~283 KB ölü yük.
-    # El yazısı notlar gerçekten gelirse `git show` ile geri dönmek tek adım.
+    # PatrickHand ve PermanentMarker kaldÄ±rÄ±ldÄ± (D7): paketleniyorlardÄ± ama
+    # `lib/` iÃ§inde hiÃ§ kullanÄ±lmÄ±yorlardÄ± â€” her kuruluma ~283 KB Ã¶lÃ¼ yÃ¼k.
+    # El yazÄ±sÄ± notlar gerÃ§ekten gelirse `git show` ile geri dÃ¶nmek tek adÄ±m.
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -326,6 +326,12 @@ gösterebilir. "Daha fazla bilgi" › "Yine de çalıştır" ile geçilir.
 
             npx --yes vercel deploy $publish --prod --yes
             if ($LASTEXITCODE -ne 0) {
+                # Vercel CLI arada bir geçici hata veriyor (7 Ekim: "Not
+                # authorized" + EPIPE, ikinci denemede geçti). Bir kez daha.
+                Write-Host "  Yükleme başarısız, bir kez daha deneniyor…" -ForegroundColor Yellow
+                npx --yes vercel deploy $publish --prod --yes
+            }
+            if ($LASTEXITCODE -ne 0) {
                 Write-Error @'
 Yükleme başarısız. İlk seferse önce giriş yap:
 

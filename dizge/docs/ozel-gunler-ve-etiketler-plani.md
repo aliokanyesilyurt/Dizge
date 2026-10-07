@@ -1,6 +1,6 @@
 # Özel Günler ve Etiketler Planı
 
-**Durum:** E1–E3 ve G1–G3 tamamlandı (7 Ekim). Yayın ve W kullanıcıyı bekliyor
+**Durum:** Tamamlandı, 1.1.0+2 olarak yayında (7 Ekim)
 **Tarih:** 7 Ekim 2026
 **Önceki:** `web-surumu-plani.md`, `beni-hatirla-plani.md` (tamamlandı)
 
@@ -143,6 +143,8 @@ görünüyor), ilk o çıkar ve yayına gider.
 - ✅ G2–G3: Tür satırında "Özel Gün", doğum yılı, gün/hafta/yıl
   görünümünde işaretler, Hesap → Görünüm → "Bayramlar" anahtarı. Bayram
   tarihleri Diyanet'in 2026–2035 listelerinden.
-- Plandan sapma: bayramlar tek tek değil, hep birlikte açılıp kapanıyor.
-  Özel güne hatırlatma ve Yıllık görünümde uzun basma kısayolu yapılmadı.
-- ⏳ Web yayını: otomatik yayın izni verilmedi, kullanıcı çalıştıracak.
+- ✅ G2b–G3b: özel gün hatırlatması (yok / o gün 09:00 / bir gün önce
+  20:00), bayramlar tek tek açılıp kapanıyor, Yıllık görünümde güne uzun
+  basınca özel gün ekleniyor.
+- ✅ 1.1.0+2 yayında: web, `indir/dizge.apk`, `indir/dizge-windows.zip`
+  (bkz. `surum-sistemi.md`).
