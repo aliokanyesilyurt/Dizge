@@ -68,6 +68,12 @@ class RepeatRow extends StatelessWidget {
                 onTap: () =>
                     onChanged(repeat.copyWith(type: RepeatType.monthly)),
               ),
+              ChoiceChipTile(
+                text: 'Her Yıl',
+                selected: repeat.type == RepeatType.yearly,
+                onTap: () =>
+                    onChanged(repeat.copyWith(type: RepeatType.yearly)),
+              ),
             ],
           ),
           if (repeat.type == RepeatType.weekly) ...[

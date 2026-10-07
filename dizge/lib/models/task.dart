@@ -84,7 +84,24 @@ enum RepeatType {
   daily, // her gün
   weekly, // haftanın seçili günleri
   monthly, // her ayın aynı günü
+  yearly, // her yıl aynı gün ve ay (doğum günü, yıldönümü)
 }
+
+/// Ay adları, Ocak = 0.
+const List<String> kMonthNames = [
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık',
+];
 
 /// Tekrar kuralı. [once] dışındakiler "rutin" sayılır.
 class Repeat {
@@ -160,6 +177,8 @@ class Repeat {
         return sorted.map((d) => weekdayShort[d - 1]).join(', ');
       case RepeatType.monthly:
         return 'Her ayın ${anchor.day}\'i';
+      case RepeatType.yearly:
+        return 'Her yıl ${anchor.day} ${kMonthNames[anchor.month - 1]}';
     }
   }
 }
@@ -468,6 +487,11 @@ class Task implements Node {
         return repeat.weekdays.contains(d.weekday);
       case RepeatType.monthly:
         // Ayın son gününü aşan tekrarlar (ör. 31) o ayın son gününe düşer.
+        final lastDay = DateUtils.getDaysInMonth(d.year, d.month);
+        return d.day == (date.day > lastDay ? lastDay : date.day);
+      case RepeatType.yearly:
+        // 29 Şubat artık olmayan yıllarda 28 Şubat'a düşer.
+        if (d.month != date.month) return false;
         final lastDay = DateUtils.getDaysInMonth(d.year, d.month);
         return d.day == (date.day > lastDay ? lastDay : date.day);
     }
