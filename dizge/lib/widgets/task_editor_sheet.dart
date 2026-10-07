@@ -27,6 +27,7 @@ Future<bool?> showTaskEditor(
   Task? existing,
   TimeOfDay? presetStart,
   Task? draft,
+  bool special = false,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -37,6 +38,7 @@ Future<bool?> showTaskEditor(
       existing: existing,
       presetStart: presetStart,
       draft: draft,
+      special: special,
     ),
   );
 }
@@ -47,12 +49,16 @@ class TaskEditorSheet extends ConsumerStatefulWidget {
   final TimeOfDay? presetStart;
   final Task? draft;
 
+  /// Yeni kayıt özel gün olarak mı açılsın (G2).
+  final bool special;
+
   const TaskEditorSheet({
     super.key,
     required this.date,
     this.existing,
     this.presetStart,
     this.draft,
+    this.special = false,
   });
 
   @override
@@ -63,6 +69,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late final TextEditingController _title;
   late final TextEditingController _note;
   late final TextEditingController _place;
+  late final TextEditingController _birthYear;
   late final SketchController _sketch;
 
   late DateTime _date;
@@ -80,6 +87,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late bool _isFixed;
   late DateTime? _due;
   late bool _drawMode;
+
+  /// Özel gün (G2): saatsiz, yıllık, yapılacaklara girmez.
+  late bool _special;
 
   /// Aynı anda tek bir özellik satırı açık kalır (sade tutmak için).
   String? _open;
@@ -119,6 +129,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     _isFixed = e?.isFixed ?? false;
     _due = e?.dueDate;
     _drawMode = e?.sketch != null && !e!.sketch!.isEmpty;
+    _special = e?.special ?? widget.special;
+    _birthYear = TextEditingController(text: e?.birthYear?.toString() ?? '');
 
     ref
         .read(telemetryProvider)
@@ -136,6 +148,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     _title.dispose();
     _note.dispose();
     _place.dispose();
+    _birthYear.dispose();
     super.dispose();
   }
 
@@ -150,7 +163,10 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ).showSnackBar(const SnackBar(content: Text('İşin bir başlığı olmalı.')));
       return;
     }
-    final repeat = _repeatType == RepeatType.once
+    final special = _special;
+    final repeat = special
+        ? const Repeat(RepeatType.yearly)
+        : _repeatType == RepeatType.once
         ? const Repeat.once()
         : Repeat(
             _repeatType,
@@ -184,7 +200,20 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       // Rutinde son gün yok (S3): tür değiştirilince eskisi arkada kalmasın.
       ..dueDate = _isRoutine ? null : _due
       ..repeat = repeat
-      ..date = _date;
+      ..date = _date
+      ..special = special
+      ..birthYear = special ? int.tryParse(_birthYear.text.trim()) : null;
+    // Özel gün bir işaret, iş değil: saat, süre, son gün taşımaz.
+    if (special) {
+      task
+        ..startHour = null
+        ..windowStart = null
+        ..windowEnd = null
+        ..setTimes(const [])
+        ..isFixed = false
+        ..energy = null
+        ..dueDate = null;
+    }
 
     // Mutasyon store üzerinden gider: dinleyen ekranlar tazelenir, değişiklik
     // şifreli depoya yazılır ve senkron kuyruğuna düşer.
@@ -196,7 +225,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   Future<void> _delete() async {
     final e = widget.existing;
     if (e == null) return;
-    if (e.isRoutine) {
+    if (e.isRoutine && !e.special) {
       final choice = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -262,7 +291,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                 children: [
                   _ownerRow(c),
                   _kindRow(c),
-                  if (_isRoutine)
+                  if (_isRoutine && !_special)
                     RepeatRow(
                       date: _date,
                       repeat: Repeat(
@@ -279,65 +308,73 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                       }),
                     ),
                   _dateRow(),
-                  if (!_isRoutine) _dueRow(),
-                  TimeRow(
-                    start: _start,
-                    open: _open == 'time',
-                    onTap: () => _toggle('time'),
-                    onChanged: (v) => setState(() {
-                      _start = v;
-                      _fitWindowToTask();
-                    }),
-                  ),
-                  DurationRow(
-                    duration: _duration,
-                    start: _start,
-                    open: _open == 'duration',
-                    onTap: () => _toggle('duration'),
-                    onChanged: (v) => setState(() {
-                      _duration = v;
-                      _fitWindowToTask();
-                    }),
-                  ),
-                  // Çoklu saat yalnız saatli işte anlamlı: saatsiz bir işin
-                  // "birkaç kez"i tutunacak bir yer bulamaz.
-                  if (_start != null)
-                    TimesRow(
-                      times: _times,
+                  if (_special) _birthYearRow(),
+                  if (!_isRoutine && !_special) _dueRow(),
+                  if (!_special) ...[
+                    TimeRow(
                       start: _start,
-                      open: _open == 'times',
-                      onTap: () => _toggle('times'),
-                      onChanged: (v) => setState(() => _times = [...v]),
-                    ),
-                  _categoryRow(c),
-                  _energyRow(c),
-                  _fixedRow(c),
-                  // Pencere yalnız esnek işte var: kımıldatılamaz işin zaten
-                  // çivili bir saati vardır, orada aralık sormak anlamsız
-                  // (plan §Zb).
-                  if (!_isFixed)
-                    WindowRow(
-                      window: _windowStart != null && _windowEnd != null
-                          ? (_windowStart!, _windowEnd!)
-                          : null,
-                      duration: _duration,
-                      open: _open == 'window',
-                      onTap: () => _toggle('window'),
-                      onChanged: (w) => setState(() {
-                        _windowStart = w?.$1;
-                        _windowEnd = w?.$2;
-                        if (_start != null &&
-                            _windowStart != null &&
-                            _windowEnd != null) {
-                          if (_start! < _windowStart!) {
-                            _start = _windowStart;
-                          } else if (_start! + _duration > _windowEnd!) {
-                            _start = (_windowEnd! - _duration).clamp(0.0, 24.0);
-                          }
-                        }
+                      open: _open == 'time',
+                      onTap: () => _toggle('time'),
+                      onChanged: (v) => setState(() {
+                        _start = v;
+                        _fitWindowToTask();
                       }),
                     ),
-                  _placeRow(),
+                    DurationRow(
+                      duration: _duration,
+                      start: _start,
+                      open: _open == 'duration',
+                      onTap: () => _toggle('duration'),
+                      onChanged: (v) => setState(() {
+                        _duration = v;
+                        _fitWindowToTask();
+                      }),
+                    ),
+                    // Çoklu saat yalnız saatli işte anlamlı: saatsiz bir işin
+                    // "birkaç kez"i tutunacak bir yer bulamaz.
+                    if (_start != null)
+                      TimesRow(
+                        times: _times,
+                        start: _start,
+                        open: _open == 'times',
+                        onTap: () => _toggle('times'),
+                        onChanged: (v) => setState(() => _times = [...v]),
+                      ),
+                  ],
+                  _categoryRow(c),
+                  if (!_special) ...[
+                    _energyRow(c),
+                    _fixedRow(c),
+                    // Pencere yalnız esnek işte var: kımıldatılamaz işin zaten
+                    // çivili bir saati vardır, orada aralık sormak anlamsız
+                    // (plan §Zb).
+                    if (!_isFixed)
+                      WindowRow(
+                        window: _windowStart != null && _windowEnd != null
+                            ? (_windowStart!, _windowEnd!)
+                            : null,
+                        duration: _duration,
+                        open: _open == 'window',
+                        onTap: () => _toggle('window'),
+                        onChanged: (w) => setState(() {
+                          _windowStart = w?.$1;
+                          _windowEnd = w?.$2;
+                          if (_start != null &&
+                              _windowStart != null &&
+                              _windowEnd != null) {
+                            if (_start! < _windowStart!) {
+                              _start = _windowStart;
+                            } else if (_start! + _duration > _windowEnd!) {
+                              _start = (_windowEnd! - _duration).clamp(
+                                0.0,
+                                24.0,
+                              );
+                            }
+                          }
+                        }),
+                      ),
+                    _placeRow(),
+                  ],
                   _noteRow(c),
                 ],
               ),
@@ -437,11 +474,20 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   // ---- Özellik satırları ---------------------------------------------------
 
   Widget _kindRow(AppPalette c) {
+    final kind = _special
+        ? 'Özel Gün'
+        : _isRoutine
+        ? 'Rutin'
+        : 'Tek Günlük';
     return PropertyRow(
-      icon: _isRoutine ? Icons.repeat_rounded : Icons.today_rounded,
+      icon: _special
+          ? Icons.cake_rounded
+          : _isRoutine
+          ? Icons.repeat_rounded
+          : Icons.today_rounded,
       label: 'Tür',
-      value: _isRoutine ? 'Rutin' : 'Tek Günlük',
-      valueColor: _isRoutine ? c.accent : c.ink,
+      value: kind,
+      valueColor: _isRoutine || _special ? c.accent : c.ink,
       open: _open == 'kind',
       onTap: () => _toggle('kind'),
       child: Row(
@@ -451,8 +497,11 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               icon: Icons.today_rounded,
               title: 'Tek Günlük',
               subtitle: 'Sadece seçilen günde',
-              selected: !_isRoutine,
-              onTap: () => setState(() => _repeatType = RepeatType.once),
+              selected: !_isRoutine && !_special,
+              onTap: () => setState(() {
+                _special = false;
+                _repeatType = RepeatType.once;
+              }),
             ),
           ),
           const SizedBox(width: S.sm),
@@ -461,16 +510,53 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               icon: Icons.repeat_rounded,
               title: 'Rutin',
               subtitle: 'Tekrar ederek gelir',
-              selected: _isRoutine,
+              selected: _isRoutine && !_special,
               onTap: () => setState(() {
-                if (!_isRoutine) {
+                if (!_isRoutine || _special) {
+                  _special = false;
                   _repeatType = RepeatType.daily;
                   _open = 'repeat';
                 }
               }),
             ),
           ),
+          const SizedBox(width: S.sm),
+          Expanded(
+            child: BigChoice(
+              icon: Icons.cake_rounded,
+              title: 'Özel Gün',
+              subtitle: 'Her yıl takvimde',
+              selected: _special,
+              onTap: () => setState(() {
+                _special = true;
+                _repeatType = RepeatType.yearly;
+              }),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  /// Doğum yılı (isteğe bağlı): şeritte "30 yaşında" yazmak için.
+  Widget _birthYearRow() {
+    final text = _birthYear.text.trim();
+    return PropertyRow(
+      icon: Icons.cake_outlined,
+      label: 'Doğum yılı',
+      value: text.isEmpty ? 'Yok' : text,
+      open: _open == 'birthYear',
+      onTap: () => _toggle('birthYear'),
+      child: TextField(
+        key: const ValueKey('dogum-yili'),
+        controller: _birthYear,
+        keyboardType: TextInputType.number,
+        maxLength: 4,
+        decoration: const InputDecoration(
+          hintText: 'Örn. 1996 — doğum günü değilse boş bırak',
+          counterText: '',
+        ),
+        onChanged: (_) => setState(() {}),
       ),
     );
   }
@@ -480,7 +566,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final tomorrow = today.add(const Duration(days: 1));
     return PropertyRow(
       icon: Icons.calendar_today_rounded,
-      label: _isRoutine ? 'Başlangıç' : 'Tarih',
+      label: _isRoutine && !_special ? 'Başlangıç' : 'Tarih',
       value: fmtDate(_date),
       open: _open == 'date',
       onTap: () => _toggle('date'),

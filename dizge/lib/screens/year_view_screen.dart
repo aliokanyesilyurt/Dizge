@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/holidays.dart';
 import '../core/navigation_controller.dart';
+import '../core/special_days.dart';
 import '../data/app_store.dart';
 import '../theme.dart';
 
@@ -100,6 +102,7 @@ class _YearViewScreenState extends ConsumerState<YearViewScreen> {
               month: index + 1,
               monthName: _months[index],
               store: store,
+              holidays: ref.watch(holidaysEnabledProvider),
               // Rota itmiyoruz: yeni rota kabuğun üstüne biner ve kenar çubuğu
               // kaybolurdu. Ay, yılın *üstü* değil aynı takvimin bir kademe
               // yakını — kabuğun bölümü değişiyor, çerçeve yerinde kalıyor.
@@ -142,6 +145,9 @@ class _MiniMonth extends StatefulWidget {
   final int month;
   final String monthName;
   final AppStore store;
+
+  /// Hazır bayramlar gösterilsin mi (G3).
+  final bool holidays;
   final VoidCallback onTap;
 
   const _MiniMonth({
@@ -149,6 +155,7 @@ class _MiniMonth extends StatefulWidget {
     required this.month,
     required this.monthName,
     required this.store,
+    required this.holidays,
     required this.onTap,
   });
 
@@ -181,13 +188,25 @@ class _MiniMonthState extends State<_MiniMonth> {
       if (list.isNotEmpty) markedDays[d] = list.first.color;
     }
 
+    // Bayram ve özel günler: sayı işaretin renginde ve kalın, adlar ipucunda.
+    final Map<int, List<DayMark>> specialDays = {};
+    for (int d = 1; d <= daysInMonth; d++) {
+      final marks = dayMarksOn(
+        DateTime(widget.year, widget.month, d),
+        tasks: widget.store.tasks,
+        holidays: widget.holidays,
+      );
+      if (marks.isNotEmpty) specialDays[d] = marks;
+    }
+
     Widget dayCell(int slot) {
       final d = slot - offset + 1;
       if (d < 1 || d > daysInMonth) return const SizedBox.shrink();
       final isToday = isCurrentMonth && today.day == d;
       final mark = markedDays[d];
+      final special = specialDays[d];
 
-      return Padding(
+      final cell = Padding(
         padding: const EdgeInsets.all(S.hair),
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -200,9 +219,13 @@ class _MiniMonthState extends State<_MiniMonth> {
               Text(
                 '$d',
                 style: TextStyle(
-                  color: isToday ? c.onAccent : c.inkDim,
+                  color: isToday
+                      ? c.onAccent
+                      : special?.first.color ?? c.inkDim,
                   fontSize: T.dense,
-                  fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: isToday || special != null
+                      ? FontWeight.w700
+                      : FontWeight.w500,
                   height: 1.1,
                 ),
               ),
@@ -220,6 +243,11 @@ class _MiniMonthState extends State<_MiniMonth> {
             ],
           ),
         ),
+      );
+      if (special == null) return cell;
+      return Tooltip(
+        message: special.map((m) => m.title).join('\n'),
+        child: cell,
       );
     }
 

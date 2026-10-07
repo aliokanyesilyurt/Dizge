@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/screen_shape.dart';
+import '../../core/special_days.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import 'day_drop_target.dart';
@@ -19,6 +20,7 @@ class DayHeaderRow extends StatelessWidget {
     required this.onTapDay,
     this.onDropTask,
     this.dueByDay,
+    this.marksByDay,
   });
 
   final DateTime monday;
@@ -38,6 +40,9 @@ class DayHeaderRow extends StatelessWidget {
   /// Gün başına son günü o gün olan açık işler (S4). İşin kendisi başka
   /// günde ya da havuzda olabilir — başlık "bugün şunun son günü" diyor.
   final List<List<Task>>? dueByDay;
+
+  /// Gün başına bayram ve özel gün işaretleri (G2/G3).
+  final List<List<DayMark>>? marksByDay;
 
   /// Bu genişliğin altında sayaç rozeti düşer. 390px'te bir gün sütunu ~47px;
   /// rozet oraya sığmıyor ve sığdırmaya çalışmak gün sayısını kırpardı.
@@ -87,6 +92,7 @@ class DayHeaderRow extends StatelessWidget {
       isWeekend: day.weekday >= 6,
       taskCount: showBadges ? tasksByDay[i].length : 0,
       due: dueByDay?[i] ?? const [],
+      marks: marksByDay?[i] ?? const [],
       compact: compact,
       onTap: () => onTapDay(day),
     );
@@ -115,6 +121,7 @@ class _DayHeaderCell extends StatelessWidget {
     required this.isWeekend,
     required this.taskCount,
     this.due = const [],
+    this.marks = const [],
     this.compact = false,
     required this.onTap,
   });
@@ -130,6 +137,9 @@ class _DayHeaderCell extends StatelessWidget {
 
   /// Son günü bu gün olan açık işler — ⚑ işareti, adlar ipucunda.
   final List<Task> due;
+
+  /// Bayram ve özel gün işaretleri — simge, adlar ipucunda.
+  final List<DayMark> marks;
 
   /// Alçak ekran: gün adı sayının üstünde değil yanında, sayı küçük. Başlık
   /// ~75 dp'den ~36 dp'ye iniyor (mobil düzen planı K3).
@@ -236,6 +246,17 @@ class _DayHeaderCell extends StatelessWidget {
                       const SizedBox(width: S.xs),
                       _DueFlag(due: due, day: day),
                     ],
+                    if (marks.isNotEmpty) ...[
+                      const SizedBox(width: S.xs),
+                      Tooltip(
+                        message: marks.map((m) => m.title).join('\n'),
+                        child: Icon(
+                          marks.first.icon,
+                          size: I.xs,
+                          color: marks.first.color,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ],
@@ -251,6 +272,9 @@ class _DayHeaderCell extends StatelessWidget {
     if (isToday) buffer.write(', bugün');
     if (taskCount > 0) buffer.write(', $taskCount iş');
     if (due.isNotEmpty) buffer.write(', ${due.length} işin son günü');
+    for (final m in marks) {
+      buffer.write(', ${m.title}');
+    }
     return buffer.toString();
   }
 }

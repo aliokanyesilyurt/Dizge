@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/holidays.dart';
 import '../../core/theme_mode_controller.dart';
 import '../../core/usage_mode_controller.dart';
 import '../../data/app_store.dart';
@@ -157,6 +158,8 @@ class UsageModeCard extends ConsumerWidget {
             subtitle: 'Hazır ve özel kategorileri düzenle',
             onTap: () => _showCategories(context),
           ),
+          const SizedBox(height: S.sm),
+          const _HolidaysTile(),
         ],
       ),
     );
@@ -168,6 +171,54 @@ class UsageModeCard extends ConsumerWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => const _CategoriesSheet(),
+    );
+  }
+}
+
+/// "Bayramlar" anahtarı (G3): milli ve dini bayramlar takvimde görünsün mü.
+class _HolidaysTile extends ConsumerWidget {
+  const _HolidaysTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final on = ref.watch(holidaysEnabledProvider);
+    return AccountCard(
+      child: Row(
+        children: [
+          Icon(Icons.flag_rounded, size: I.md, color: c.accent),
+          const SizedBox(width: S.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Bayramlar',
+                  style: TextStyle(
+                    color: c.ink,
+                    fontSize: T.strong,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: S.hair),
+                Text(
+                  'Milli ve dini bayramlar takvimde görünsün',
+                  style: TextStyle(
+                    color: c.inkFaint,
+                    fontSize: T.caption,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: S.sm),
+          Switch(
+            value: on,
+            onChanged: (v) => ref.read(holidaysEnabledProvider.notifier).set(v),
+          ),
+        ],
+      ),
     );
   }
 }

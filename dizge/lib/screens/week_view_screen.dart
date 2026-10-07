@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/day_rescue.dart';
 import '../core/energy_filter_controller.dart';
 import '../core/grid_density_controller.dart';
+import '../core/holidays.dart';
 import '../core/pool_labels.dart';
 import '../core/pool_panel_controller.dart';
 import '../core/screen_shape.dart';
+import '../core/special_days.dart';
 import '../core/telemetry.dart';
 import '../core/time_grid.dart';
 import '../data/app_store.dart';
@@ -590,6 +592,14 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                           dueByDay: [
                             for (var i = 0; i < visibleDays; i++)
                               store.tasksDueOn(startDay.add(Duration(days: i))),
+                          ],
+                          marksByDay: [
+                            for (var i = 0; i < visibleDays; i++)
+                              dayMarksOn(
+                                startDay.add(Duration(days: i)),
+                                tasks: store.tasks,
+                                holidays: ref.watch(holidaysEnabledProvider),
+                              ),
                           ],
                         ),
                         UntimedRow(

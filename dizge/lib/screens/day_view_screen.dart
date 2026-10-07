@@ -10,6 +10,7 @@ import '../widgets/day_pie_chart.dart';
 import '../widgets/drawing_canvas.dart';
 import '../widgets/due_badge.dart';
 import '../widgets/quick_add_sheet.dart';
+import '../widgets/special_day_strip.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
 import 'task_list_scaffold.dart' show EmptyState;
@@ -186,6 +187,10 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                   ),
                 ],
               ),
+            ),
+            SpecialDayStrip(
+              day: d,
+              padding: const EdgeInsets.fromLTRB(S.gutter, 0, S.gutter, S.sm),
             ),
             Expanded(
               child: Column(

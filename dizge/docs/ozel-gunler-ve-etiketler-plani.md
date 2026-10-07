@@ -1,6 +1,6 @@
 # Özel Günler ve Etiketler Planı
 
-**Durum:** Onay bekliyor (7 Ekim)
+**Durum:** E1–E3 ve G1–G3 tamamlandı (7 Ekim). Yayın ve W kullanıcıyı bekliyor
 **Tarih:** 7 Ekim 2026
 **Önceki:** `web-surumu-plani.md`, `beni-hatirla-plani.md` (tamamlandı)
 
@@ -113,7 +113,7 @@ Kategori                                   [Sosyal]
 | # | Soru | Seçenekler | Öneri |
 |---|---|---|---|
 | K1 | Özel etiket silinince o etiketli işler? | — | ✅ **A: dokunma, ad/renk kalır** (7 Ekim) |
-| K2 | Özel gün nasıl girilir? | — | ⏳ Öneri: aynı düzenleyici, en üstte **İş / Gün** seçici (aşağıda). Kullanıcı yanıtı bekleniyor |
+| K2 | Özel gün nasıl girilir? | — | ✅ Aynı düzenleyici, **Tür** satırında üçüncü seçenek: Tek Günlük · Rutin · **Özel Gün** (7 Ekim) |
 | K3 | Hazır bayramlar varsayılan açık mı? | — | ✅ **Açık** (7 Ekim) |
 | K4 | Arife günü gösterilsin mi? | — | ✅ **Evet**, bayramın parçası olarak: "Ramazan Bayramı · Arife" (7 Ekim) |
 
@@ -130,3 +130,19 @@ seçili açılır.
 
 E1 → E2 → E3 → G1 → G2 → G3 → W. E1 tek başına acil (veri kaybı gibi
 görünüyor), ilk o çıkar ve yayına gider.
+
+---
+
+## 6. İlerleme (7 Ekim)
+
+- ✅ E1–E2 (`35a8653`): hazırlar birleştirilerek yükleniyor, `removeCategory`.
+- ✅ E3 (`b898b89`): seçicide Hazır/Özel, uzun bas/sağ tık ile düzenle-sil,
+  "Varsayılana dön". Yeniden adlandırma artık işlerin üstünde de görünüyor
+  (`categoryLabel` kullanıcının adını okuyor).
+- ✅ G1 (`52581eb`): "Her Yıl" tekrarı.
+- ✅ G2–G3: Tür satırında "Özel Gün", doğum yılı, gün/hafta/yıl
+  görünümünde işaretler, Hesap → Görünüm → "Bayramlar" anahtarı. Bayram
+  tarihleri Diyanet'in 2026–2035 listelerinden.
+- Plandan sapma: bayramlar tek tek değil, hep birlikte açılıp kapanıyor.
+  Özel güne hatırlatma ve Yıllık görünümde uzun basma kısayolu yapılmadı.
+- ⏳ Web yayını: otomatik yayın izni verilmedi, kullanıcı çalıştıracak.

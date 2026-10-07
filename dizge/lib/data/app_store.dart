@@ -1127,7 +1127,12 @@ final routinesProvider = Provider<List<Task>>((ref) {
   return ref
       .watch(appStoreProvider)
       .tasks
-      .where((t) => t.isRoutine && (active == '*all*' || t.groupId == active))
+      .where(
+        (t) =>
+            t.isRoutine &&
+            !t.special &&
+            (active == '*all*' || t.groupId == active),
+      )
       .toList()
     ..sort(Task.compare);
 });

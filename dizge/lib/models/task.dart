@@ -307,6 +307,17 @@ class Task implements Node {
   /// tıpkı [completedOn] gibi.
   final Set<DateTime> skippedOn;
 
+  /// Özel gün mü (G2): doğum günü, yıldönümü, kullanıcının kendi bayramı.
+  ///
+  /// Özel gün bir iş değil, takvimde bir işaret: [occursOn] onu hiçbir günde
+  /// döndürmez, böylece yapılacaklara, havuza, "Günü kurtar"a ve raporlara
+  /// girmez. Günün başlığında [occursAsSpecialOn] ile görünür. Ayrı bir
+  /// kayıt türü yerine iş kaydı + bayrak: sunucuda göç gerekmiyor.
+  bool special;
+
+  /// Doğum yılı (isteğe bağlı): "30 yaşında" yazabilmek için.
+  int? birthYear;
+
   @override
   String? groupId;
 
@@ -343,6 +354,8 @@ class Task implements Node {
     DateTime? updatedAt,
     this.groupId,
     this.ownerId,
+    this.special = false,
+    this.birthYear,
   }) : id = id ?? newNodeId(),
        date = dayKey(date),
        dueDate = dueDate == null ? null : dayKey(dueDate),
@@ -471,7 +484,22 @@ class Task implements Node {
     // Havuzun tek kapısı. Takvimin her okuması buradan geçtiği için havuza
     // atılan iş tek satırla bütün görünümlerden çekiliyor.
     if (inPool) return false;
+    // Özel gün de aynı kapıdan çıkıyor; o başlıkta görünür (G2).
+    if (special) return false;
+    return _matchesDay(day);
+  }
 
+  /// Özel gün verilen günde mi? Günün başlığındaki şerit için.
+  bool occursAsSpecialOn(DateTime day) => special && _matchesDay(day);
+
+  /// "Doğum günü" başlığının yanına yazılacak yaş: doğum yılı yoksa null.
+  int? ageOn(DateTime day) {
+    final y = birthYear;
+    if (y == null || day.year < y) return null;
+    return day.year - y;
+  }
+
+  bool _matchesDay(DateTime day) {
     final d = dayKey(day);
     if (repeat.type == RepeatType.once) return d == date;
     if (d.isBefore(date)) return false;
@@ -568,6 +596,8 @@ class Task implements Node {
     // (undo) sessizce grup işini kişiselleştirirdi.
     groupId: groupId,
     ownerId: ownerId,
+    special: special,
+    birthYear: birthYear,
   );
 
   /// Kullanıcının "Kopyala" dediğinde ürettiği yeni iş.
@@ -647,6 +677,9 @@ class Task implements Node {
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
     ...groupFields(groupId, ownerId),
+    // Yalnız özel günde yazılır: işlerin JSON'u büyümesin.
+    if (special) 'special': true,
+    if (birthYear != null) 'birthYear': birthYear,
   };
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
@@ -698,6 +731,8 @@ class Task implements Node {
     updatedAt: readDate(j['updatedAt']),
     groupId: j['groupId'] as String?,
     ownerId: j['ownerId'] as String?,
+    special: j['special'] == true,
+    birthYear: (j['birthYear'] as num?)?.toInt(),
   );
 }
 
