@@ -9,6 +9,7 @@ import '../../core/usage_mode_controller.dart';
 import '../../data/app_store.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
+import '../../widgets/category_dialogs.dart';
 import 'account_tiles.dart';
 
 /// Tema seçici: üç büyük, dokunulası kart. Anahtar yerine kart tercih edildi
@@ -153,7 +154,7 @@ class UsageModeCard extends ConsumerWidget {
           ActionTile(
             icon: Icons.label_outline_rounded,
             title: 'Kategoriler',
-            subtitle: 'Kategori adlarını ve renklerini düzenle',
+            subtitle: 'Hazır ve özel kategorileri düzenle',
             onTap: () => _showCategories(context),
           ),
         ],
@@ -179,7 +180,25 @@ class _CategoriesSheet extends ConsumerWidget {
     final c = context.colors;
     // AppStore güncellendiğinde bu sheet de yenilenecek.
     ref.watch(appStoreProvider);
-    final cats = AppData.categories;
+    final presets = AppData.categories.where((x) => x.isPreset).toList();
+    final customs = AppData.categories.where((x) => !x.isPreset).toList();
+
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: S.lg, bottom: S.sm),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: c.inkDim,
+          fontSize: T.caption,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    Widget row(TaskCategory cat) => Padding(
+      padding: const EdgeInsets.only(bottom: S.sm),
+      child: _CategoryRow(category: cat),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -217,28 +236,31 @@ class _CategoriesSheet extends ConsumerWidget {
           ),
           const SizedBox(height: S.md),
           Text(
-            'Kategori adlarını ve renklerini buradan değiştirebilirsin. '
-            'Değişiklikler tüm işlerine yansır.',
+            'Hazır kategoriler sabit durur, adını ve rengini değiştirebilirsin. '
+            'Özel kategorileri düzenleyip silebilirsin; silinen kategorideki '
+            'işler adını ve rengini korur.',
             style: TextStyle(color: c.inkFaint, fontSize: T.body, height: 1.4),
           ),
-          const SizedBox(height: S.xl),
           ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: MediaQuery.of(context).size.height * 0.6,
             ),
-            child: ListView.separated(
+            child: ListView(
               shrinkWrap: true,
-              itemCount: cats.length,
-              separatorBuilder: (ctx, i) => const SizedBox(height: S.sm),
-              itemBuilder: (ctx, i) {
-                final cat = cats[i];
-                return _CategoryRow(
-                  category: cat,
-                  onUpdate: (updated) {
-                    ref.read(appStoreProvider).updateCategory(updated);
-                  },
-                );
-              },
+              children: [
+                heading('Hazır'),
+                for (final cat in presets) row(cat),
+                heading('Özel'),
+                for (final cat in customs) row(cat),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => addCategoryFlow(context, ref),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Ekle'),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -247,28 +269,19 @@ class _CategoriesSheet extends ConsumerWidget {
   }
 }
 
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({required this.category, required this.onUpdate});
+class _CategoryRow extends ConsumerWidget {
+  const _CategoryRow({required this.category});
 
   final TaskCategory category;
-  final ValueChanged<TaskCategory> onUpdate;
-
-  Future<void> _edit(BuildContext context) async {
-    final updated = await showDialog<TaskCategory>(
-      context: context,
-      builder: (ctx) => _CategoryEditDialog(category: category),
-    );
-    if (updated != null) onUpdate(updated);
-  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: R.radiusMd,
-        onTap: () => _edit(context),
+        onTap: () => editCategoryFlow(context, ref, category),
         child: Container(
           padding: const EdgeInsets.all(S.md),
           decoration: BoxDecoration(
@@ -296,111 +309,20 @@ class _CategoryRow extends StatelessWidget {
                   ),
                 ),
               ),
+              if (category.isPreset)
+                Padding(
+                  padding: const EdgeInsets.only(right: S.sm),
+                  child: Icon(
+                    Icons.lock_outline_rounded,
+                    size: I.xs,
+                    color: c.inkFaint,
+                  ),
+                ),
               Icon(Icons.edit_rounded, size: I.sm, color: c.inkFaint),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _CategoryEditDialog extends StatefulWidget {
-  const _CategoryEditDialog({required this.category});
-  final TaskCategory category;
-
-  @override
-  State<_CategoryEditDialog> createState() => _CategoryEditDialogState();
-}
-
-class _CategoryEditDialogState extends State<_CategoryEditDialog> {
-  late TextEditingController _ctrl;
-  late Color _picked;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = TextEditingController(text: widget.category.label);
-    _picked = widget.category.color;
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return AlertDialog(
-      title: const Text('Kategori düzenle'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _ctrl,
-            autofocus: true,
-            style: TextStyle(color: c.ink),
-            decoration: const InputDecoration(hintText: 'Görünen ad'),
-          ),
-          const SizedBox(height: S.lg),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: kTaskColors.map((color) {
-              final sel = color == _picked;
-              return GestureDetector(
-                onTap: () => setState(() => _picked = color),
-                child: AnimatedContainer(
-                  duration: Motion.fast,
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: sel ? c.ink : Colors.transparent,
-                      width: 2.5,
-                    ),
-                  ),
-                  child: sel
-                      ? Icon(
-                          Icons.check_rounded,
-                          size: I.sm,
-                          color: inkOn(color),
-                        )
-                      : null,
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('İptal'),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            final t = _ctrl.text.trim();
-            if (t.isEmpty) return;
-            final customLabel = t == categoryLabel(widget.category.name)
-                ? null
-                : t;
-            Navigator.pop(
-              context,
-              widget.category.copyWith(
-                color: _picked,
-                customLabel: customLabel,
-                clearLabel: customLabel == null,
-              ),
-            );
-          },
-          child: const Text('Kaydet'),
-        ),
-      ],
     );
   }
 }

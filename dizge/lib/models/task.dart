@@ -773,7 +773,7 @@ class TaskCategory {
 
   /// Ekranda görünecek hâli. Kullanıcı özel bir ad verdiyse o görünür, yoksa
   /// varsayılan ad gösterilir.
-  String get label => customLabel ?? categoryLabel(name);
+  String get label => customLabel ?? defaultCategoryLabel(name);
 
   /// Hazır kategorilerden biri mi? Hazırlar silinemez, yalnız adları ve
   /// renkleri değişir.
@@ -819,7 +819,18 @@ const Map<String, String> kCategoryLabels = {};
 ///
 /// Tanınmayan ad **olduğu gibi** dönüyor: kullanıcının kendi yazdığı özel
 /// kategorinin yazımına karışmak, onu kendi verisinde tanınmaz hâle getirirdi.
-String categoryLabel(String storedName) =>
+///
+/// Kullanıcı kategoriye özel bir ad verdiyse o görünür: işler kategori
+/// **adını** taşıyor, yeniden adlandırma işlere buradan yansıyor.
+String categoryLabel(String storedName) {
+  for (final c in AppData.categories) {
+    if (c.name == storedName && c.customLabel != null) return c.customLabel!;
+  }
+  return defaultCategoryLabel(storedName);
+}
+
+/// Kullanıcının verdiği addan bağımsız varsayılan görünen ad.
+String defaultCategoryLabel(String storedName) =>
     kCategoryLabels[storedName] ?? storedName;
 
 /// Hazır kategoriler, varsayılan renkleriyle. Liste her zaman bunlarla başlar.

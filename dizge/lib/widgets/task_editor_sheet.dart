@@ -6,6 +6,7 @@ import '../core/telemetry.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
 import '../theme.dart';
+import 'category_dialogs.dart';
 import 'drawing_canvas.dart';
 import 'due_badge.dart';
 import 'editor/editor_controls.dart';
@@ -528,52 +529,101 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   }
 
   Widget _categoryRow(AppPalette c) {
+    final presets = AppData.categories.where((x) => x.isPreset).toList();
+    final customs = AppData.categories.where((x) => !x.isPreset).toList();
     return PropertyRow(
       icon: Icons.sell_rounded,
       label: 'Kategori',
       valueWidget: Tag(text: categoryLabel(_categoryName), color: _color),
       open: _open == 'category',
       onTap: () => _toggle('category'),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ...AppData.categories.map((cat) {
-            final sel = _categoryName == cat.name;
-            return GestureDetector(
-              onTap: () => setState(() {
-                _color = cat.color;
-                _categoryName = cat.name;
-              }),
-              child: Tag(text: cat.label, color: cat.color, selected: sel),
-            );
-          }),
-          GestureDetector(
-            onTap: _addCustomCategory,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: S.md,
-                vertical: S.sm,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: R.radiusXs,
-                border: Border.all(color: c.line),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.add_rounded, size: I.xs, color: c.inkDim),
-                  const SizedBox(width: S.xs),
-                  Text(
-                    'Özel',
-                    style: TextStyle(color: c.inkDim, fontSize: T.body),
-                  ),
-                ],
-              ),
-            ),
+          _categoryGroupLabel(c, 'Hazır'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final cat in presets) _categoryTag(cat)],
           ),
+          const SizedBox(height: S.md),
+          _categoryGroupLabel(c, 'Özel'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final cat in customs) _categoryTag(cat, editable: true),
+              GestureDetector(
+                onTap: _addCustomCategory,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: S.md,
+                    vertical: S.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: R.radiusXs,
+                    border: Border.all(color: c.line),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_rounded, size: I.xs, color: c.inkDim),
+                      const SizedBox(width: S.xs),
+                      Text(
+                        'Ekle',
+                        style: TextStyle(color: c.inkDim, fontSize: T.body),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (customs.isNotEmpty) ...[
+            const SizedBox(height: S.sm),
+            Text(
+              'Düzenlemek ya da silmek için basılı tut',
+              style: TextStyle(color: c.inkFaint, fontSize: T.micro),
+            ),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _categoryGroupLabel(AppPalette c, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: S.xs),
+    child: Text(
+      text,
+      style: TextStyle(color: c.inkFaint, fontSize: T.micro),
+    ),
+  );
+
+  /// Özel kategoriye uzun basmak (masaüstünde sağ tık) düzenler/siler.
+  Widget _categoryTag(TaskCategory cat, {bool editable = false}) {
+    final sel = _categoryName == cat.name;
+    Future<void> edit() async {
+      await editCategoryFlow(context, ref, cat);
+      if (!mounted) return;
+      // Seçili kategori silindiyse iş adını ve rengini korur (K1); yalnız
+      // rengi değiştiyse seçim yeni rengi alır.
+      final now = AppData.categories
+          .where((x) => x.name == cat.name)
+          .firstOrNull;
+      setState(() {
+        if (sel && now != null) _color = now.color;
+      });
+    }
+
+    return GestureDetector(
+      key: ValueKey('kategori-${cat.name}'),
+      onTap: () => setState(() {
+        _color = cat.color;
+        _categoryName = cat.name;
+      }),
+      onLongPress: editable ? edit : null,
+      onSecondaryTap: editable ? edit : null,
+      child: Tag(text: cat.label, color: cat.color, selected: sel),
     );
   }
 
@@ -753,79 +803,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   }
 
   Future<void> _addCustomCategory() async {
-    String name = '';
-    Color picked = kTaskColors.first;
-    final added = await showDialog<TaskCategory>(
-      context: context,
-      builder: (ctx) {
-        final c = ctx.colors;
-        return StatefulBuilder(
-          builder: (ctx, setDlg) => AlertDialog(
-            title: const Text('Özel kategori'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  autofocus: true,
-                  style: TextStyle(color: c.ink),
-                  decoration: const InputDecoration(hintText: 'Kategori adı'),
-                  onChanged: (v) => name = v,
-                ),
-                const SizedBox(height: S.lg),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: kTaskColors.map((color) {
-                    final sel = color == picked;
-                    return GestureDetector(
-                      onTap: () => setDlg(() => picked = color),
-                      child: AnimatedContainer(
-                        duration: Motion.fast,
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: sel ? c.ink : Colors.transparent,
-                            width: 2.5,
-                          ),
-                        ),
-                        child: sel
-                            ? Icon(
-                                Icons.check_rounded,
-                                size: I.sm,
-                                color: inkOn(color),
-                              )
-                            : null,
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('İptal'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  final t = name.trim();
-                  if (t.isEmpty) return;
-                  Navigator.pop(ctx, TaskCategory(t, picked));
-                },
-                child: const Text('Ekle'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (added == null) return;
-    // Store üzerinden ekle: özel kategori artık kalıcı (eskiden uygulama
-    // kapanınca kayboluyordu).
-    ref.read(appStoreProvider).addCategory(added);
+    final added = await addCategoryFlow(context, ref);
+    if (added == null || !mounted) return;
     setState(() {
       _color = added.color;
       _categoryName = added.name;
