@@ -775,11 +775,22 @@ class TaskCategory {
   /// varsayılan ad gösterilir.
   String get label => customLabel ?? categoryLabel(name);
 
-  TaskCategory copyWith({String? name, Color? color, String? customLabel}) {
+  /// Hazır kategorilerden biri mi? Hazırlar silinemez, yalnız adları ve
+  /// renkleri değişir.
+  bool get isPreset => kPresetCategories.any((p) => p.name == name);
+
+  /// [clearLabel] özel adı kaldırır: `customLabel: null` "dokunma" demek
+  /// olduğu için varsayılan ada dönüş ayrıca söylenmeli.
+  TaskCategory copyWith({
+    String? name,
+    Color? color,
+    String? customLabel,
+    bool clearLabel = false,
+  }) {
     return TaskCategory(
       name ?? this.name,
       color ?? this.color,
-      customLabel: customLabel ?? this.customLabel,
+      customLabel: clearLabel ? null : (customLabel ?? this.customLabel),
     );
   }
 }
@@ -811,18 +822,37 @@ const Map<String, String> kCategoryLabels = {};
 String categoryLabel(String storedName) =>
     kCategoryLabels[storedName] ?? storedName;
 
+/// Hazır kategoriler, varsayılan renkleriyle. Liste her zaman bunlarla başlar.
+const List<TaskCategory> kPresetCategories = [
+  TaskCategory('Kalıcı iş', Color(0xFFFF5C5C)),
+  TaskCategory('Günlük rutin', Color(0xFF38BDF8)),
+  TaskCategory('Haftalık / ara sıra', Color(0xFFFF3D8B)),
+  TaskCategory('Önemli / acil', Color(0xFFFF9E3D)),
+  TaskCategory('Hobi / keyfi', Color(0xFF34E39B)),
+  TaskCategory('Sosyal', Color(0xFFA78BFA)),
+  TaskCategory('Diğer', Color(0xFFF2E14C)),
+];
+
+/// Kayıttan ya da sunucudan gelen listeyi hazırlarla birleştirir.
+///
+/// Gelen liste **yerine konmuyor**: sunucuda yalnız kullanıcının eklediği
+/// özel kategori duruyor olabilir (hazırlar hiç yazılmamış). Olduğu gibi
+/// alınsaydı hazırlar kaybolurdu — "özel ekleyince eskiler gitti" hatası.
+/// Önce yedi hazır gelir (gelende ad/renk değişikliği varsa o uygulanır),
+/// ardından gelen sırayla özeller.
+List<TaskCategory> mergeWithPresets(List<TaskCategory> incoming) {
+  final byName = {for (final c in incoming) c.name: c};
+  return [
+    for (final p in kPresetCategories) byName[p.name] ?? p,
+    for (final c in incoming)
+      if (!c.isPreset) c,
+  ];
+}
+
 /// Uygulama genel ayarları + kategori listesi (sadece bellekte tutulur).
 class AppData {
   /// Hazır + özel kategoriler. Renk = işin TÜRÜ/anlamı.
-  static List<TaskCategory> categories = [
-    const TaskCategory('Kalıcı iş', Color(0xFFFF5C5C)),
-    const TaskCategory('Günlük rutin', Color(0xFF38BDF8)),
-    const TaskCategory('Haftalık / ara sıra', Color(0xFFFF3D8B)),
-    const TaskCategory('Önemli / acil', Color(0xFFFF9E3D)),
-    const TaskCategory('Hobi / keyfi', Color(0xFF34E39B)),
-    const TaskCategory('Sosyal', Color(0xFFA78BFA)),
-    const TaskCategory('Diğer', Color(0xFFF2E14C)),
-  ];
+  static List<TaskCategory> categories = List.of(kPresetCategories);
 }
 
 class TaskRepository {

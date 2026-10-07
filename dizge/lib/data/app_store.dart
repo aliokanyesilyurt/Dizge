@@ -799,6 +799,18 @@ class AppStore extends ChangeNotifier {
     _touched();
   }
 
+  /// Özel kategoriyi listeden kaldırır. Hazırda hiçbir şey yapmaz.
+  ///
+  /// O kategoriyi taşıyan işlere dokunulmuyor: ad ve renk işin kendisinde,
+  /// iş görünmeye ve raporlarda sayılmaya aynı adla devam ediyor (K1).
+  void removeCategory(String name) {
+    final i = AppData.categories.indexWhere((c) => c.name == name);
+    if (i == -1 || AppData.categories[i].isPreset) return;
+    AppData.categories.removeAt(i);
+    _record(EntityKind.category, MutationOp.delete, name, {'name': name});
+    _touched();
+  }
+
   void updateCategory(TaskCategory category) {
     final i = AppData.categories.indexWhere((c) => c.name == category.name);
     if (i != -1) {
@@ -941,14 +953,14 @@ class AppStore extends ChangeNotifier {
     // tek tek birleştirilemez.
     final categories = j['categories'] as List?;
     if (categories != null && categories.isNotEmpty) {
-      AppData.categories = [
+      AppData.categories = mergeWithPresets([
         for (final raw in categories)
           TaskCategory(
             ((raw as Map)['name'] as String?) ?? 'Diğer',
             colorFromHex(raw['colorHex'] as String?),
             customLabel: raw['label'] as String?,
           ),
-      ];
+      ]);
       changed = true;
     }
 
@@ -983,14 +995,14 @@ class AppStore extends ChangeNotifier {
 
     final categories = j['categories'] as List?;
     if (categories != null && categories.isNotEmpty) {
-      AppData.categories = [
+      AppData.categories = mergeWithPresets([
         for (final raw in categories)
           TaskCategory(
             ((raw as Map)['name'] as String?) ?? 'Diğer',
             colorFromHex(raw['colorHex'] as String?),
             customLabel: raw['label'] as String?,
           ),
-      ];
+      ]);
     }
     _touched();
   }

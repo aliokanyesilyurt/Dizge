@@ -394,6 +394,7 @@ class _CategoryEditDialogState extends State<_CategoryEditDialog> {
               widget.category.copyWith(
                 color: _picked,
                 customLabel: customLabel,
+                clearLabel: customLabel == null,
               ),
             );
           },
