@@ -49,10 +49,13 @@ ile açılan geliştirme derlemesi denetim yapmaz (yapı 0).
 
 ## Android imzası
 
-`android/key.properties` yok, APK'lar **bu bilgisayarın** hata ayıklama
-anahtarıyla (`%USERPROFILE%\.android\debug.keystore`) imzalanıyor. Telefondaki
-Dizge'nin üstüne güncelleme ancak aynı anahtarla imzalanmış APK ile olur:
+1.2.0'dan (yapı 3) beri APK'lar gerçek yayın anahtarıyla imzalanıyor:
 
-- O dosya yedeklenmeli. Kaybolursa ya da başka bilgisayardan derlenirse,
-  telefondaki uygulama silinip yeniden kurulmalı (veriler sunucudan geri gelir).
-- Gerçek anahtara geçmek de bir kerelik silip kurmayı gerektirir.
+- Anahtar: `%USERPROFILE%\dizge-release.jks` (takma ad `dizge`).
+- Parolası: `android/key.properties` (git'te değil).
+- **İkisi birlikte repo dışına yedeklenmeli.** Kaybolursa telefondaki Dizge
+  bir daha güncellenemez; silip yeniden kurmak gerekir (veriler sunucudan
+  geri gelir).
+- 1.1.0 ve öncesi hata ayıklama anahtarıyla imzalıydı. O sürümden 1.2.0'a
+  geçerken telefondaki uygulama **bir kez** silinip kurulmalı. Android imzası
+  farklı APK'yı eskisinin üstüne kurmaz.

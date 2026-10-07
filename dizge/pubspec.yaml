@@ -1,5 +1,5 @@
 name: dizge
-description: "Dizge â€” haftalÄ±k planlama ve zaman yÃ¶netimi: takvim, rutinler, alÄ±ÅŸkanlÄ±klar, notlar ve elle yazÄ±lan ajanda tek yerde."
+description: "Dizge Ã¢â‚¬â€ haftalÃ„Â±k planlama ve zaman yÃƒÂ¶netimi: takvim, rutinler, alÃ„Â±Ã…Å¸kanlÃ„Â±klar, notlar ve elle yazÃ„Â±lan ajanda tek yerde."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: ^3.11.0
@@ -35,41 +35,41 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
 
-  # Merkezi, reaktif state yÃ¶netimi (mimari karar: Riverpod).
+  # Merkezi, reaktif state yÃƒÂ¶netimi (mimari karar: Riverpod).
   # Ekranlar statik repo + setState yerine store'u izler (watch).
   flutter_riverpod: ^2.6.1
 
-  # Not/gÃ¶rev node'larÄ± iÃ§in gerÃ§ek benzersiz kimlik (Obsidian tarzÄ± baÄŸlantÄ±
-  # ve ileride senkronizasyon iÃ§in gerekli).
+  # Not/gÃƒÂ¶rev node'larÃ„Â± iÃƒÂ§in gerÃƒÂ§ek benzersiz kimlik (Obsidian tarzÃ„Â± baÃ„Å¸lantÃ„Â±
+  # ve ileride senkronizasyon iÃƒÂ§in gerekli).
   uuid: ^4.5.1
 
-  # --- KalÄ±cÄ±lÄ±k (offline-first) ---
-  # Hive CE: cihaz iÃ§i kutu deposu. Kutu AES-256 ile ÅŸifrelenir; anahtar
-  # kutunun yanÄ±nda DEÄÄ°L, platformun gÃ¼venli kasasÄ±nda (aÅŸaÄŸÄ±da) tutulur.
+  # --- KalÃ„Â±cÃ„Â±lÃ„Â±k (offline-first) ---
+  # Hive CE: cihaz iÃƒÂ§i kutu deposu. Kutu AES-256 ile Ã…Å¸ifrelenir; anahtar
+  # kutunun yanÃ„Â±nda DEÃ„ÂÃ„Â°L, platformun gÃƒÂ¼venli kasasÃ„Â±nda (aÃ…Å¸aÃ„Å¸Ã„Â±da) tutulur.
   hive_ce: ^2.19.3
   hive_ce_flutter: ^2.3.4
 
-  # Åifreleme anahtarÄ±nÄ±n kasasÄ±: Android Keystore / iOS Keychain /
-  # Windows DPAPI. Anahtar hiÃ§bir zaman dÃ¼z dosyaya yazÄ±lmaz.
+  # Ã…Âifreleme anahtarÃ„Â±nÃ„Â±n kasasÃ„Â±: Android Keystore / iOS Keychain /
+  # Windows DPAPI. Anahtar hiÃƒÂ§bir zaman dÃƒÂ¼z dosyaya yazÃ„Â±lmaz.
   flutter_secure_storage: ^10.3.1
 
   # --- Telemetri ---
-  # PostHog: Ã¼rÃ¼n analitiÄŸi. AppConfig'te anahtar yoksa hiÃ§ aÃ§Ä±lmaz (no-op).
+  # PostHog: ÃƒÂ¼rÃƒÂ¼n analitiÃ„Å¸i. AppConfig'te anahtar yoksa hiÃƒÂ§ aÃƒÂ§Ã„Â±lmaz (no-op).
   posthog_flutter: ^5.34.2
 
-  # --- AÄŸ durumu ---
-  # Offline-first: baÄŸlantÄ± geri geldiÄŸinde bekleyen mutasyonlar gÃ¶nderilir.
+  # --- AÃ„Å¸ durumu ---
+  # Offline-first: baÃ„Å¸lantÃ„Â± geri geldiÃ„Å¸inde bekleyen mutasyonlar gÃƒÂ¶nderilir.
   connectivity_plus: ^7.3.1
 
   # --- Uzak sunucu ---
-  # Supabase: kimlik doÄŸrulama + Postgres. Paket yalnÄ±zca Ã¼Ã§ dosyada tanÄ±nÄ±r
+  # Supabase: kimlik doÃ„Å¸rulama + Postgres. Paket yalnÃ„Â±zca ÃƒÂ¼ÃƒÂ§ dosyada tanÃ„Â±nÃ„Â±r
   # (`data/sync/supabase_api.dart`, `data/supabase_auth_service.dart`,
-  # `bootstrap.dart`); uygulamanÄ±n geri kalanÄ± onu `RemoteGateway` ve
-  # `AuthService` soyutlamalarÄ±nÄ±n arkasÄ±ndan gÃ¶rÃ¼r.
+  # `bootstrap.dart`); uygulamanÃ„Â±n geri kalanÃ„Â± onu `RemoteGateway` ve
+  # `AuthService` soyutlamalarÃ„Â±nÃ„Â±n arkasÃ„Â±ndan gÃƒÂ¶rÃƒÂ¼r.
   supabase_flutter: ^2.9.1
 
-  # --- YerelleÅŸtirme ---
-  # Tarih/saat seÃ§icileri ve Material metinleri TÃ¼rkÃ§e gelsin diye.
+  # --- YerelleÃ…Å¸tirme ---
+  # Tarih/saat seÃƒÂ§icileri ve Material metinleri TÃƒÂ¼rkÃƒÂ§e gelsin diye.
   flutter_localizations:
     sdk: flutter
   shadcn_ui: ^0.56.0
@@ -81,12 +81,12 @@ dependencies:
   flutter_svg: 2.3.0
   url_launcher: ^6.3.2
 
-  # Yeni sÃ¼rÃ¼m denetimi: yayÄ±ndaki `surum.json`u okumak iÃ§in. Supabase zaten
-  # getiriyor; doÄŸrudan kullanÄ±ldÄ±ÄŸÄ± iÃ§in burada da yazÄ±lÄ±.
+  # Yeni sÃƒÂ¼rÃƒÂ¼m denetimi: yayÃ„Â±ndaki `surum.json`u okumak iÃƒÂ§in. Supabase zaten
+  # getiriyor; doÃ„Å¸rudan kullanÃ„Â±ldÃ„Â±Ã„Å¸Ã„Â± iÃƒÂ§in burada da yazÃ„Â±lÃ„Â±.
   http: ^1.6.0
 
-  # Web sÃ¼rÃ¼mÃ¼ (W3): sekmeye ait `sessionStorage` ve `beforeunload`. YalnÄ±z
-  # `core/browser_web.dart` tanÄ±yor; baÅŸka platformlarda derlenmiyor.
+  # Web sÃƒÂ¼rÃƒÂ¼mÃƒÂ¼ (W3): sekmeye ait `sessionStorage` ve `beforeunload`. YalnÃ„Â±z
+  # `core/browser_web.dart` tanÃ„Â±yor; baÃ…Å¸ka platformlarda derlenmiyor.
   web: ^1.1.1
 
 dev_dependencies:
@@ -113,13 +113,13 @@ flutter:
   uses-material-design: true
 
   assets:
-    # Marka iÅŸareti. Yuvarlak ve saydam: kenar Ã§ubuÄŸunda, karÅŸÄ±lama ekranÄ±nda
-    # ve aÃ§Ä±lÄ±ÅŸ karesinde aynÄ± gÃ¶rsel, her tema zemininde temiz oturuyor.
+    # Marka iÃ…Å¸areti. Yuvarlak ve saydam: kenar ÃƒÂ§ubuÃ„Å¸unda, karÃ…Å¸Ã„Â±lama ekranÃ„Â±nda
+    # ve aÃƒÂ§Ã„Â±lÃ„Â±Ã…Å¸ karesinde aynÃ„Â± gÃƒÂ¶rsel, her tema zemininde temiz oturuyor.
     - assets/brand/
 
   fonts:
-    # GÃ¶vde yazÄ± tipi. Statik aÄŸÄ±rlÄ±klar bilinÃ§li tercih: deÄŸiÅŸken sÃ¼rÃ¼m
-    # (InterVariable.ttf) her `fontWeight` iÃ§in ayrÄ±ca `FontVariation`
+    # GÃƒÂ¶vde yazÃ„Â± tipi. Statik aÃ„Å¸Ã„Â±rlÃ„Â±klar bilinÃƒÂ§li tercih: deÃ„Å¸iÃ…Å¸ken sÃƒÂ¼rÃƒÂ¼m
+    # (InterVariable.ttf) her `fontWeight` iÃƒÂ§in ayrÃ„Â±ca `FontVariation`
     # verilmesini gerektirirdi. Lisans: assets/fonts/Inter-LICENSE.txt (OFL).
     - family: Inter
       fonts:
@@ -131,9 +131,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
-    # PatrickHand ve PermanentMarker kaldÄ±rÄ±ldÄ± (D7): paketleniyorlardÄ± ama
-    # `lib/` iÃ§inde hiÃ§ kullanÄ±lmÄ±yorlardÄ± â€” her kuruluma ~283 KB Ã¶lÃ¼ yÃ¼k.
-    # El yazÄ±sÄ± notlar gerÃ§ekten gelirse `git show` ile geri dÃ¶nmek tek adÄ±m.
+    # PatrickHand ve PermanentMarker kaldÃ„Â±rÃ„Â±ldÃ„Â± (D7): paketleniyorlardÃ„Â± ama
+    # `lib/` iÃƒÂ§inde hiÃƒÂ§ kullanÃ„Â±lmÃ„Â±yorlardÃ„Â± Ã¢â‚¬â€ her kuruluma ~283 KB ÃƒÂ¶lÃƒÂ¼ yÃƒÂ¼k.
+    # El yazÃ„Â±sÃ„Â± notlar gerÃƒÂ§ekten gelirse `git show` ile geri dÃƒÂ¶nmek tek adÃ„Â±m.
 
   # To add assets to your application, add an assets section, like this:
   # assets:
