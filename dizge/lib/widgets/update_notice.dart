@@ -39,3 +39,9 @@ void showUpdateSnackBar(BuildContext context, ReleaseInfo release) {
     ),
   );
 }
+
+/// İndirme bağlantısını tarayıcıda açar; bağlantı yoksa indirme sayfasını.
+Future<void> openDownload(String? url) => launchUrl(
+  Uri.parse(url ?? '$kReleaseSite/indir/'),
+  mode: LaunchMode.externalApplication,
+);

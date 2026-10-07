@@ -83,18 +83,22 @@ Future<ReleaseInfo?> fetchLatestRelease(http.Client client) async {
   }
 }
 
-/// Yayında bundan yeni bir sürüm varsa onu verir, yoksa null.
-///
-/// Geliştirme derlemesinde hiç sormuyor: testler ve `flutter run` ağa
-/// çıkmasın.
-final newerReleaseProvider = FutureProvider<ReleaseInfo?>((ref) async {
-  const current = AppVersion.current;
-  if (current.isDev) return null;
+/// Yayındaki en yeni sürüm. Geliştirme derlemesinde hiç sormuyor: testler
+/// ve `flutter run` ağa çıkmasın.
+final latestReleaseProvider = FutureProvider<ReleaseInfo?>((ref) async {
+  if (AppVersion.current.isDev) return null;
   final client = http.Client();
   try {
-    final latest = await fetchLatestRelease(client);
-    return latest != null && latest.isNewerThan(current) ? latest : null;
+    return await fetchLatestRelease(client);
   } finally {
     client.close();
   }
+});
+
+/// Yayında bundan yeni bir sürüm varsa onu verir, yoksa null.
+final newerReleaseProvider = FutureProvider<ReleaseInfo?>((ref) async {
+  final latest = await ref.watch(latestReleaseProvider.future);
+  return latest != null && latest.isNewerThan(AppVersion.current)
+      ? latest
+      : null;
 });
