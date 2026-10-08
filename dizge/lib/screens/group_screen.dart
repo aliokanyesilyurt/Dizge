@@ -8,6 +8,7 @@ import '../core/profile_directory.dart';
 import '../models/group.dart';
 import '../theme.dart';
 import '../widgets/user_avatar.dart';
+import 'member_week_screen.dart';
 
 class GroupScreen extends ConsumerStatefulWidget {
   const GroupScreen({super.key, required this.group});
@@ -43,9 +44,9 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = groupColorOf(_group);
-    final isOwner = _group.isOwnedBy(
-      ref.watch(authUserProvider).valueOrNull?.id,
-    );
+    final myId = ref.watch(authUserProvider).valueOrNull?.id;
+    final isOwner = _group.isOwnedBy(myId);
+    final me = _members?.where((m) => m.userId == myId).firstOrNull;
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -110,7 +111,39 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
                 child: CircularProgressIndicator(),
               )
             else
-              ..._members!.map((m) => _MemberTile(member: m)),
+              ..._members!.map(
+                (m) => _MemberTile(
+                  member: m,
+                  // Kendi takvimini zaten görüyorsun; yalnız diğerleri açılır.
+                  onOpen: m.userId == myId
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                MemberWeekScreen(group: _group, member: m),
+                          ),
+                        ),
+                ),
+              ),
+
+            if (me != null) ...[
+              const SizedBox(height: S.xl),
+              Text(
+                'Görünürlük',
+                style: TextStyle(
+                  color: c.ink,
+                  fontSize: T.title,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: S.xs),
+              Text(
+                'Bu gruptakiler kişisel takviminden ne görsün?',
+                style: TextStyle(color: c.inkDim, fontSize: T.body),
+              ),
+              const SizedBox(height: S.sm),
+              VisibilityPicker(value: me.visibility, onChanged: _setVisibility),
+            ],
 
             const SizedBox(height: S.xl),
 
@@ -162,6 +195,29 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     );
   }
 
+  /// İyimser: seçim hemen görünür, sunucu reddederse eski hâline döner.
+  Future<void> _setVisibility(VisibilityLevel level) async {
+    final myId = ref.read(authUserProvider).valueOrNull?.id;
+    final before = _members;
+    if (before == null || myId == null) return;
+    setState(
+      () => _members = [
+        for (final m in before)
+          m.userId == myId ? m.copyWith(visibility: level) : m,
+      ],
+    );
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(groupActionsProvider).setVisibility(_group.id, level);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _members = before);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Görünürlük kaydedilemedi')),
+      );
+    }
+  }
+
   Future<void> _leaveGroup() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -201,8 +257,11 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
 }
 
 class _MemberTile extends ConsumerWidget {
-  const _MemberTile({required this.member});
+  const _MemberTile({required this.member, this.onOpen});
   final GroupMember member;
+
+  /// Üyenin haftasını açar; null ise satır dokunulmaz (kendi satırın).
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -211,21 +270,36 @@ class _MemberTile extends ConsumerWidget {
     final profile = directory[member.userId];
     final name = profile?.displayName ?? 'Bilinmiyor';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: S.xs),
-      child: Row(
-        children: [
-          UserAvatar(profile: profile, userId: member.userId, size: I.xl),
-          const SizedBox(width: S.md),
-          Text(
-            name,
-            style: TextStyle(color: c.ink, fontSize: T.body),
-          ),
-          if (member.isOwner) ...[
-            const SizedBox(width: S.sm),
-            Icon(Icons.star_rounded, size: I.xs, color: c.accent),
+    return InkWell(
+      onTap: onOpen,
+      borderRadius: R.radiusSm,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: S.xs),
+        child: Row(
+          children: [
+            UserAvatar(profile: profile, userId: member.userId, size: I.xl),
+            const SizedBox(width: S.md),
+            Flexible(
+              child: Text(
+                name,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.ink, fontSize: T.body),
+              ),
+            ),
+            if (member.isOwner) ...[
+              const SizedBox(width: S.sm),
+              Icon(Icons.star_rounded, size: I.xs, color: c.accent),
+            ],
+            const Spacer(),
+            if (onOpen != null) ...[
+              Text(
+                member.visibility.label,
+                style: TextStyle(color: c.inkFaint, fontSize: T.caption),
+              ),
+              Icon(Icons.chevron_right_rounded, size: I.sm, color: c.inkFaint),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -427,6 +501,65 @@ class _SettingsSectionState extends ConsumerState<_SettingsSection> {
                 : const Text('Kaydet'),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Üç düzeyden birini seçtiren satırlar (E1). Varsayılan en kapalısı.
+class VisibilityPicker extends StatelessWidget {
+  const VisibilityPicker({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final VisibilityLevel value;
+  final ValueChanged<VisibilityLevel> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      children: [
+        for (final level in VisibilityLevel.values)
+          InkWell(
+            onTap: level == value ? null : () => onChanged(level),
+            borderRadius: R.radiusSm,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: S.xs),
+              child: Row(
+                children: [
+                  Icon(
+                    level == value
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: I.sm,
+                    color: level == value ? c.accent : c.inkFaint,
+                  ),
+                  const SizedBox(width: S.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          level.label,
+                          style: TextStyle(color: c.ink, fontSize: T.body),
+                        ),
+                        Text(
+                          level.description,
+                          style: TextStyle(
+                            color: c.inkDim,
+                            fontSize: T.caption,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }

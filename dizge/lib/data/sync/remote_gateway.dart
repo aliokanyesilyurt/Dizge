@@ -119,6 +119,23 @@ abstract class RemoteGateway {
   /// kopyaların temizliği ayrı bir iş (Y4d, [AppStore.purgeGroup]).
   Future<void> leaveGroup(String groupId);
 
+  // --- Görünürlük (E1) -------------------------------------------------------
+  //
+  // İkisi de çevrimiçi ister. Takvim okuması salt okunurdur ve depoya girmez:
+  // başkasının işi `AppStore`'a girseydi senkron motoru onu kendi satırı sanıp
+  // geri göndermeye kalkabilirdi.
+
+  /// Kullanıcının bu gruptaki kendi görünürlük düzeyini yazar.
+  Future<void> setMyVisibility(String groupId, VisibilityLevel level);
+
+  /// Gruptaki diğer üyelerin kişisel işleri, her birinin düzeyine göre
+  /// sunucuda budanmış hâlde. Aralık en fazla iki ay.
+  Future<List<MemberTask>> fetchMemberCalendar(
+    String groupId,
+    DateTime from,
+    DateTime to,
+  );
+
   // --- Profiller (Y4.4) ------------------------------------------------------
 
   /// Görülebilen profiller: kendi satırın + ortak grubun olanların satırı.
@@ -189,6 +206,17 @@ class NoopRemoteGateway implements RemoteGateway {
 
   @override
   Future<void> leaveGroup(String groupId) async => throw _yokSunucu;
+
+  @override
+  Future<void> setMyVisibility(String groupId, VisibilityLevel level) async =>
+      throw _yokSunucu;
+
+  @override
+  Future<List<MemberTask>> fetchMemberCalendar(
+    String groupId,
+    DateTime from,
+    DateTime to,
+  ) async => const [];
 
   // Sunucusuz profil yok: gösterilecek başka kullanıcı da yok. Boş liste
   // dönmek burada doğru cevap — grup işlemlerinin aksine bu bir **eylem**

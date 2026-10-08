@@ -166,7 +166,9 @@ class LiveSupabaseApi implements SupabaseApi {
     final rows = await _guard(
       () => _client
           .from('group_members')
-          .select('user_id, role')
+          // `*`: `visibility_level` (07) göç çalışmadan yoksa liste yine
+          // gelsin; adıyla istenseydi sütun yok diye üye listesi kırılırdı.
+          .select('*')
           .eq('group_id', groupId),
     );
     return [for (final r in rows as List) (r as Map).cast<String, dynamic>()];

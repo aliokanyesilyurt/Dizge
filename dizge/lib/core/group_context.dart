@@ -206,6 +206,10 @@ class GroupActions {
   Future<List<GroupMember>> members(String groupId) =>
       _gateway.fetchGroupMembers(groupId);
 
+  /// Kişisel takvimimin bu grupta ne kadar görüneceği (E1).
+  Future<void> setVisibility(String groupId, VisibilityLevel level) =>
+      _gateway.setMyVisibility(groupId, level);
+
   /// Davet üretir; token'ı çağıran panoya kopyalar (Y4g).
   Future<String> invite(String groupId, {String? email}) =>
       _gateway.createInvite(groupId, email: email);

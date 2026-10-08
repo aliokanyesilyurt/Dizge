@@ -1,7 +1,6 @@
 # Ekip Özellikleri — Not (sonraya)
 
-**Durum:** Beklemede. Kullanıcı "sonra bakacağız" dedi (7 Ekim 2026). Plan
-yazılmadı, kod yok.
+**Durum:** Plan yazıldı, onay bekliyor → `ekip-ozellikleri-plani.md` (8 Ekim 2026).
 
 ## İstek
 

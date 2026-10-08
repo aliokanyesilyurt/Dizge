@@ -60,6 +60,16 @@ class _FakeGateway implements RemoteGateway {
   Future<void> updateGroup(Group group) async => throw UnimplementedError();
 
   @override
+  Future<void> setMyVisibility(String groupId, VisibilityLevel level) async {}
+
+  @override
+  Future<List<MemberTask>> fetchMemberCalendar(
+    String groupId,
+    DateTime from,
+    DateTime to,
+  ) async => const [];
+
+  @override
   Future<List<GroupMember>> fetchGroupMembers(String groupId) async => const [];
 
   @override

@@ -202,6 +202,49 @@ void main() {
     });
   });
 
+  /// E1 — başkasının kişisel takvimi yalnız budanmış hâlde, tek kapıdan.
+  group('görünürlük (E1)', () {
+    String body(String name) {
+      final m = RegExp(
+        'function\\s+public\\.$name(.*?)\\\$\\\$(.*?)\\\$\\\$',
+        dotAll: true,
+      ).firstMatch(sql);
+      expect(m, isNotNull, reason: '$name tanımlı değil');
+      return '${m!.group(1)} ${m.group(2)}';
+    }
+
+    test('member_calendar definer, stable ve üyelik şartlı', () {
+      final fn = body('member_calendar');
+      expect(fn, contains('security definer'));
+      expect(fn, contains('stable'));
+      expect(fn, contains('is_group_member(gid)'));
+      // Grup işleri ve çağıranın kendi satırları bu kapıdan dönmez.
+      expect(fn, contains('group_id is null'));
+      expect(fn, contains('<> (select auth.uid())'));
+    });
+
+    test('budama beyaz liste: ayrıntı anahtarları hiç anılmıyor', () {
+      // Kara liste olsaydı modele eklenen her yeni alan kendiliğinden açılırdı.
+      final fn = body('member_calendar');
+      for (final key in [
+        'body',
+        'place',
+        'sketch',
+        'tags',
+        'categoryname',
+        'colorhex',
+      ]) {
+        expect(fn, isNot(contains("'$key'")), reason: '$key sızıyor');
+      }
+    });
+
+    test('düzeyi yalnız sahibi, yalnız fonksiyondan değiştirir', () {
+      final fn = body('set_my_visibility');
+      expect(fn, contains('security definer'));
+      expect(fn, contains('user_id = (select auth.uid())'));
+    });
+  });
+
   group('fonksiyonlar', () {
     test('apply_mutations security invoker', () {
       // Plan B5: `definer` seçilseydi fonksiyon RLS'i baypas ederdi ve doğru

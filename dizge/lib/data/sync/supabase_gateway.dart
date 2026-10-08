@@ -1,5 +1,6 @@
 import '../../core/app_config.dart';
 import '../../models/group.dart';
+import '../../models/node.dart';
 import '../../models/profile.dart';
 import 'mutation.dart';
 import 'remote_gateway.dart';
@@ -181,6 +182,32 @@ class SupabaseGateway implements RemoteGateway {
 
   @override
   Future<void> leaveGroup(String groupId) => _api.leaveGroup(groupId);
+
+  @override
+  Future<void> setMyVisibility(String groupId, VisibilityLevel level) =>
+      _api.rpc('set_my_visibility', {'gid': groupId, 'lvl': level.wire});
+
+  /// Budama sunucuda (`member_calendar`); burada yalnız satırlar modele
+  /// çevriliyor. Kimliksiz satır atlanır — kimin işi olduğu bilinmeyen bir
+  /// blok gösterilemez.
+  @override
+  Future<List<MemberTask>> fetchMemberCalendar(
+    String groupId,
+    DateTime from,
+    DateTime to,
+  ) async {
+    if (!isConfigured) return const [];
+    final rows = await _api.rpc('member_calendar', {
+      'gid': groupId,
+      'range_from': dateToKey(from),
+      'range_to': dateToKey(to),
+    });
+    return [
+      for (final r in (rows as List?) ?? const [])
+        if ((r as Map)['user_id'] != null)
+          MemberTask.fromRow(r.cast<String, dynamic>()),
+    ];
+  }
 
   /// Görülebilen profiller (Y4.4).
   ///
