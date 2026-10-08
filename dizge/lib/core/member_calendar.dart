@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/app_store.dart';
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
 import '../data/sync/remote_gateway.dart';
 import '../models/group.dart';
 import '../models/node.dart';
 import '../models/task.dart';
+import 'overlap.dart';
 
 /// Üye takviminin yerel önbelleği; grup başına tek anahtar (son çekilen hafta).
 const String kMemberCalendarCachePrefix = 'memberCalendar.';
@@ -197,3 +199,74 @@ MemberCalendar? readMemberCalendarCache(
     return null;
   }
 }
+
+// --- Ortak boş saat (E2) -----------------------------------------------------
+
+/// Bu kadar günü aşan aralık ayrı bir isolate'te hesaplanır.
+///
+/// Bir hafta için hesap birkaç yüz tamsayı işlemi; isolate açmak bundan
+/// pahalı. Web'de zaten isolate yok, `compute` orada ana iş parçacığında
+/// koşar — hesap küçük olduğu için sorun değil (plan §5).
+const int kIsolateDays = 31;
+
+/// İşlerin [monday]'den başlayan [days] gündeki meşgul aralıkları.
+///
+/// Süresiz iş bir **an**dır, kimseyi meşgul etmez; saatsiz iş de öyle.
+List<BusySpan> busySpansFor(
+  Iterable<Task> tasks,
+  DateTime monday, {
+  int days = 7,
+}) {
+  final spans = <BusySpan>[];
+  for (var d = 0; d < days; d++) {
+    final day = monday.add(Duration(days: d));
+    for (final t in tasks) {
+      if (!t.hasDuration || !t.occursOn(day)) continue;
+      for (final h in t.occurrenceHours) {
+        spans.add(BusySpan(d, h, h + t.durationHours));
+      }
+    }
+  }
+  return spans;
+}
+
+/// Meşgul aralıklardan ortak boşluklar; büyük aralıkta isolate'te.
+Future<List<FreeSlot>> computeFreeSlots(List<BusySpan> spans, int days) {
+  final job = (spans: spans, days: days);
+  return days > kIsolateDays
+      ? compute(freeSlotsFor, job)
+      : Future.value(freeSlotsFor(job));
+}
+
+/// Bir grubun bir haftasında herkesin boş olduğu saatler, gün gün (0 = Pzt).
+///
+/// Meşguliyet üç kaynaktan: diğer üyelerin kişisel takvimi (sunucuda
+/// budanmış, E1), benim kişisel işlerim ve bu grubun ortak işleri — ortak
+/// takvimdeki bir toplantı herkesi meşgul eder. Başka grupların işleri
+/// sayılmaz: onları diğer üyeler de görmüyor, hesap iki yöne eşit kalsın.
+final groupFreeTimeProvider = FutureProvider.autoDispose
+    .family<List<List<FreeSlot>>, MemberWeekQuery>((ref, q) async {
+      final monday = Task.dayKey(q.monday);
+      final store = ref.watch(appStoreProvider);
+      final calendar = await ref.watch(memberCalendarProvider(q).future);
+
+      final mine = store.tasks.where(
+        (t) => t.groupId == null || t.groupId == q.groupId,
+      );
+      final spans = [
+        ...busySpansFor(calendar.entries.map((e) => e.task), monday),
+        ...busySpansFor(mine, monday),
+      ];
+      final slots = await computeFreeSlots(spans, 7);
+      return [
+        for (var d = 0; d < 7; d++)
+          [
+            for (final s in slots)
+              if (s.day == d) s,
+          ],
+      ];
+    });
+
+/// Haftalık ızgaranın "Boş" anahtarı. Kalıcı değil: her açılışta kapalı,
+/// çünkü açık kalırsa grup takvimi kendi işlerinden çok boşlukları gösterir.
+final freeTimeVisibleProvider = StateProvider<bool>((ref) => false);

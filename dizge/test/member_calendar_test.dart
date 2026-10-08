@@ -1,4 +1,5 @@
 import 'package:dizge/core/member_calendar.dart';
+import 'package:dizge/core/time_grid.dart';
 import 'package:dizge/data/local_store.dart';
 import 'package:dizge/data/persistence_providers.dart';
 import 'package:dizge/data/sync/remote_gateway.dart';

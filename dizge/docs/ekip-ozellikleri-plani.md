@@ -1,6 +1,6 @@
 # Ekip Özellikleri Planı — Görünürlük · Ortak Boş Saat · Görev Önerme
 
-**Durum:** E1 indi (8 Ekim, §11); migration 07 panoda çalıştırılmayı bekliyor. Sırada E2. Kalem modu (`kalem-modu-plani.md`) kullanıcı isteğiyle beklemede.
+**Durum:** E1 (§11) ve E2 (§12) indi, 8 Ekim; migration 07 panoda çalıştı. Sırada E3. Kalem modu (`kalem-modu-plani.md`) kullanıcı isteğiyle beklemede.
 **Tarih:** 8 Ekim 2026
 **Önceki:** `ekip-plani-notlari.md` (dört soru), `gruplar-*.md` (grup temeli),
 `ajanda-modu-plani.md`, `havuz-ve-surukleme-plani.md`
@@ -275,3 +275,36 @@ Toplam 823 test geçiyor, 21'i yeni; analiz temiz.
 **Elle tur (göçten sonra):** iki hesap aynı grupta olmalı. B, A'nın haftasını
 açar ve blokları "Meşgul" olarak görür. A, düzeyini "Başlık" yapar; B ekranı
 tazeleyince başlıklar görünür. A "Açık" seçince B bloğa dokunup notu görür.
+
+---
+
+## 12. Kapanış notu — E2 (8 Ekim)
+
+İndi: `core/overlap.dart` (saf Dart motor; `BusyMask` gün başına üç
+`Uint32List` kelimesi), `groupFreeTimeProvider` ve `busySpansFor`
+(`core/member_calendar.dart`), `widgets/week_grid/free_band.dart` ve haftalık
+başlıktaki **Boş** anahtarı. Anahtar yalnız gerçek bir grup bağlamında
+görünüyor; açılınca 09:00–22:00 arasında herkesin en az 30 dakika boş olduğu
+aralıklar ızgarada nefes alan bantlarla çiziliyor. Sistem animasyonları
+kapalıysa bantlar durağan. Toplam 843 test geçiyor, 20'si yeni; analiz temiz.
+
+**Hesap:** Diğer üyelerin budanmış takvimi (E1), benim kişisel işlerim ve bu
+grubun ortak işleri meşgul sayılıyor. Başka grupların işleri sayılmıyor:
+onları diğer üyeler de görmüyor, hesap iki yöne eşit kalmalı. Süresiz ve
+saatsiz işler kimseyi meşgul etmiyor. Kısmen dolu 15 dakikalık dilim dolu
+sayılıyor.
+
+**Plandan sapmalar:**
+- "Buraya toplantı koy" kısayolu yazılmadı. Bant dokunuş almıyor; banda
+  dokunmak altındaki boş alana dokunmak demek ve o saatte iş açıyor. Ayrı bir
+  kısayola gerek kalmadı.
+- Bant rengi yeşil değil, temanın vurgu rengi. Palette yeşil bir belirteç yok.
+- 1200 px'ten dar ekranda grup bağlamında **yoğunluk seçicisi gizleniyor** ve
+  "Boş" yalnız simgeyle görünüyor. Altıncı denetim başka türlü sığmadı
+  (900 px'te 46 px taşma ölçüldü).
+- Isolate eşiği 31 gün. Haftalık görünüm her zaman doğrudan hesaplıyor; uzun
+  aralık yolu testle doğrulandı.
+
+**Bu işten önce de var olan bir sorun:** haftalık başlık, kişisel bağlamda da
+700 px genişlikte test yazı tipiyle 102 px taşıyor. Bu iş onu
+kötüleştirmiyor ama ayrıca bakılmalı.

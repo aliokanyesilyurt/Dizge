@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/member_calendar.dart';
 import '../core/profile_directory.dart';
+import '../core/time_grid.dart';
 import '../models/group.dart';
 import '../models/task.dart';
 import '../theme.dart';
@@ -131,12 +132,6 @@ class _MemberWeekScreenState extends ConsumerState<MemberWeekScreen> {
       ),
     );
   }
-}
-
-/// Haftanın pazartesisi, saat kırpılmış.
-DateTime mondayOf(DateTime d) {
-  final day = Task.dayKey(d);
-  return day.subtract(Duration(days: day.weekday - DateTime.monday));
 }
 
 class _WeekBar extends StatelessWidget {

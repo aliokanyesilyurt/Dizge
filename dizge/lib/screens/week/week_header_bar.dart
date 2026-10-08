@@ -36,6 +36,8 @@ class WeekHeaderBar extends StatelessWidget {
     required this.rescuableCount,
     required this.onRescue,
     this.isEmptyWeek = false,
+    this.freeTimeOn,
+    this.onFreeTimeChanged,
     this.isFirstRun = false,
   });
 
@@ -85,10 +87,18 @@ class WeekHeaderBar extends StatelessWidget {
 
   final VoidCallback onRescue;
 
+  /// "Boş" anahtarı (E2): gruptaki herkesin boş saatleri. Null ise anahtar
+  /// hiç çizilmez — kişisel takvimde "herkes" yok.
+  final bool? freeTimeOn;
+  final ValueChanged<bool>? onFreeTimeChanged;
+
   /// Bu genişliğin altında yoğunluk seçici ile "+ Yeni"nin yazısı düşer.
   /// 390px telefonda beş öğe yan yana sığmıyor; sığdırmaya çalışmak yerine
   /// ikincil olanı ikona indiriyoruz.
   static const double _compactWidth = 600;
+
+  /// Grup bağlamında bütün denetimlerin yazılı sığdığı genişlik.
+  static const double _roomyWidth = 1200;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +109,7 @@ class WeekHeaderBar extends StatelessWidget {
     final short = isShortScreen(context);
     final tight = short || MediaQuery.sizeOf(context).width < _compactWidth;
     final vertical = short ? S.xs : S.md;
+    final roomy = !tight && MediaQuery.sizeOf(context).width >= _roomyWidth;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(S.lg, vertical, S.md, vertical),
@@ -217,12 +228,26 @@ class WeekHeaderBar extends StatelessWidget {
           ),
           SizedBox(width: tight ? 4 : 8),
 
-          _DensitySelect(
-            value: density,
-            onChanged: onDensityChanged,
-            iconOnly: tight,
-          ),
-          SizedBox(width: tight ? 4 : 8),
+          // Grup bağlamında "Boş" altıncı denetim ve başlık zaten sınırda.
+          // Geniş olmayan ekranda yoğunluk yerini ona bırakıyor (nadiren
+          // değişen bir tercih; grupta asıl soru ortak boşluk) ve anahtar
+          // yalnız ikonla duruyor.
+          if (freeTimeOn case final on?) ...[
+            _FreeTimeToggle(
+              on: on,
+              onChanged: onFreeTimeChanged ?? (_) {},
+              iconOnly: !roomy,
+            ),
+            SizedBox(width: tight ? 4 : 8),
+          ],
+          if (freeTimeOn == null || roomy) ...[
+            _DensitySelect(
+              value: density,
+              onChanged: onDensityChanged,
+              iconOnly: tight,
+            ),
+            SizedBox(width: tight ? 4 : 8),
+          ],
 
           ShadButton(
             size: ShadButtonSize.sm,
@@ -268,6 +293,51 @@ class _RescueButton extends StatelessWidget {
         onPressed: enabled ? onPressed : null,
         leading: const Icon(Icons.cleaning_services_rounded, size: I.sm),
         child: iconOnly ? null : const Text('Günü kurtar'),
+      ),
+    );
+  }
+}
+
+/// "Boş" — gruptaki herkesin boş olduğu saatleri ızgarada yakar (E2).
+class _FreeTimeToggle extends StatelessWidget {
+  const _FreeTimeToggle({
+    required this.on,
+    required this.onChanged,
+    required this.iconOnly,
+  });
+
+  final bool on;
+  final ValueChanged<bool> onChanged;
+  final bool iconOnly;
+
+  @override
+  Widget build(BuildContext context) {
+    const label = 'Boş';
+    final icon = Icon(
+      on ? Icons.event_available_rounded : Icons.event_available_outlined,
+      size: I.sm,
+      semanticLabel: iconOnly ? 'Herkesin boş olduğu saatler' : null,
+    );
+    void toggle() => onChanged(!on);
+    return Tooltip(
+      message: on
+          ? 'Ortak boş saatleri gizle'
+          : 'Herkesin boş olduğu saatleri göster (09–22)',
+      child: Semantics(
+        toggled: on,
+        child: on
+            ? ShadButton.secondary(
+                size: ShadButtonSize.sm,
+                onPressed: toggle,
+                leading: icon,
+                child: iconOnly ? null : const Text(label),
+              )
+            : ShadButton.outline(
+                size: ShadButtonSize.sm,
+                onPressed: toggle,
+                leading: icon,
+                child: iconOnly ? null : const Text(label),
+              ),
       ),
     );
   }

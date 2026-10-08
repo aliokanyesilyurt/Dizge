@@ -6,6 +6,8 @@ import '../core/day_rescue.dart';
 import '../core/energy_filter_controller.dart';
 import '../core/grid_density_controller.dart';
 import '../core/holidays.dart';
+import '../core/member_calendar.dart';
+import '../core/overlap.dart';
 import '../core/pool_labels.dart';
 import '../core/pool_panel_controller.dart';
 import '../core/screen_shape.dart';
@@ -520,6 +522,11 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
           onCreate: _createFromHeader,
           rescuableCount: _rescuePlan(store, today).total,
           onRescue: () => _rescueDay(store, today),
+          freeTimeOn: _groupId(store) == null
+              ? null
+              : ref.watch(freeTimeVisibleProvider),
+          onFreeTimeChanged: (on) =>
+              ref.read(freeTimeVisibleProvider.notifier).state = on,
           isEmptyWeek: store
               .tasksForDays(_startDate, visibleDays)
               .every(
@@ -648,6 +655,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                             onCancel: _cancelOn,
                             onPullFromPool: _pullFromPool,
                             poolHover: _poolHover,
+                            freeSlots: _freeSlots(store, startDay, visibleDays),
                           ),
                           // Boş hafta artık ızgaranın üstünde hiçbir şey
                           // çizmiyor (T2): bilgi başlık çubuğundaki bağlam
@@ -669,6 +677,37 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     // Kayan düğme yok: başlıktaki "Yeni" ile aynı işi yapıyordu ve ekranda
     // iki birincil eylem, tasarım sözleşmesinin ihlali. Ayrıca sağ alt köşe
     // ızgaranın en kalabalık saatlerinin üstüne oturuyordu.
+  }
+
+  /// Etkin bağlam gerçek bir grupsa onun kimliği; kişisel ya da "hepsi"
+  /// görünümünde null — orada "herkes" diye bir şey yok.
+  String? _groupId(AppStore store) {
+    final id = store.activeGroupId;
+    return (id == null || id == '*all*') ? null : id;
+  }
+
+  /// Görünen günlerin ortak boşlukları (E2); anahtar kapalıysa null.
+  ///
+  /// Görünen aralık bir pazartesiden başlamayabilir (dar ekranda üç gün):
+  /// her gün kendi haftasının hesabından okunur, iki hafta da önbellekli.
+  List<List<FreeSlot>>? _freeSlots(
+    AppStore store,
+    DateTime startDay,
+    int visibleDays,
+  ) {
+    final groupId = _groupId(store);
+    if (groupId == null || !ref.watch(freeTimeVisibleProvider)) return null;
+    return [
+      for (var i = 0; i < visibleDays; i++)
+        () {
+          final day = startDay.add(Duration(days: i));
+          final week = ref.watch(
+            groupFreeTimeProvider((groupId: groupId, monday: mondayOf(day))),
+          );
+          final slots = week.valueOrNull?[day.weekday - 1] ?? const [];
+          return [for (final s in slots) FreeSlot(i, s.start, s.end)];
+        }(),
+    ];
   }
 
   /// Havuz haftanın yanında mı (panel/ray), altında mı (şerit)?

@@ -4,11 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/overlap.dart';
 import '../core/time_grid.dart';
 import '../models/task.dart';
 import '../theme.dart';
 import 'week_grid/block_preview.dart';
 import 'week_grid/event_block.dart';
+import 'week_grid/free_band.dart';
 import 'week_grid/grid_chrome.dart';
 import 'week_grid/interaction.dart';
 
@@ -46,6 +48,7 @@ class WeekTimeGrid extends StatefulWidget {
     this.onCancel,
     this.onPullFromPool,
     this.poolHover,
+    this.freeSlots,
   });
 
   /// Gösterilen haftanın pazartesisi (saat kırpılmış).
@@ -113,6 +116,9 @@ class WeekTimeGrid extends StatefulWidget {
   /// kendini vurguluyor. Geri çağırım yerine dinlenebilir bir değer, çünkü
   /// aradaki ekranı her piksel hareketinde yeniden çizmek gereksiz.
   final ValueNotifier<bool>? poolHover;
+
+  /// Gruptaki herkesin boş olduğu saatler, gün gün (E2). Null ise katman yok.
+  final List<List<FreeSlot>>? freeSlots;
 
   @override
   State<WeekTimeGrid> createState() => _WeekTimeGridState();
@@ -466,6 +472,10 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         ),
       ),
 
+      // 1b) Ortak boş saat bantları (E2). Dokunuş almaz: banda dokunmak,
+      // altındaki boş alana dokunmakla aynı şey — o saatte iş açar.
+      ..._buildFreeBands(width),
+
       // 2) Boş alan dokunuşları (bloklardan ÖNCE, altta kalsın).
       Positioned.fill(
         child: GestureDetector(
@@ -496,6 +506,25 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       widget.today.day,
     ).difference(widget.monday).inDays;
     return (diff >= 0 && diff < widget.tasksByDay.length) ? diff : null;
+  }
+
+  /// Herkesin boş olduğu saatlerin arkasındaki parlayan bantlar (E2).
+  List<Widget> _buildFreeBands(double canvasWidth) {
+    final slots = widget.freeSlots;
+    if (slots == null) return const [];
+    final columnWidth = _columnWidth(canvasWidth);
+    return [
+      for (var d = 0; d < slots.length && d < widget.tasksByDay.length; d++)
+        for (final s in slots[d])
+          Positioned(
+            key: ValueKey('free-band-$d-${s.start}'),
+            left: d * columnWidth + 1,
+            top: _m.yFor(s.start),
+            width: math.max(0.0, columnWidth - 2),
+            height: math.max(0.0, _m.yFor(s.end) - _m.yFor(s.start)),
+            child: const IgnorePointer(child: FreeBand()),
+          ),
+    ];
   }
 
   /// Saat penceresi olan işlerin arkasındaki soluk şerit.
