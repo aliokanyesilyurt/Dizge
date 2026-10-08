@@ -248,6 +248,84 @@ void main() {
     });
   });
 
+  /// E3 — öneri yalnız iki taraf arasında, takvime yalnız alıcının kararıyla.
+  group('görev önerileri (E3)', () {
+    String body(String name) {
+      final m = RegExp(
+        'function\\s+public\\.$name(.*?)\\\$\\\$(.*?)\\\$\\\$',
+        dotAll: true,
+      ).firstMatch(sql);
+      expect(m, isNotNull, reason: '$name tanımlı değil');
+      return '${m!.group(1)} ${m.group(2)}';
+    }
+
+    test('tablo var ve yalnız okuma politikası taşıyor', () {
+      expect(tables, contains('task_proposals'));
+      final policies = RegExp(
+        r'create\s+policy\s+\w+\s+on\s+public\.task_proposals\b([^;]*);',
+        dotAll: true,
+      ).allMatches(sql).map((m) => m.group(1)!).toList();
+      expect(policies, isNotEmpty);
+      for (final p in policies) {
+        expect(p, contains('for select'), reason: 'yazma kapısı açık: $p');
+        expect(p, contains('from_user = (select auth.uid())'));
+        expect(p, contains('to_user = (select auth.uid())'));
+      }
+    });
+
+    test('öneri açmak iki tarafın da üyeliğini ister', () {
+      final fn = body('propose_task');
+      expect(fn, contains('security definer'));
+      expect(fn, contains('is_group_member(gid)'));
+      expect(fn, contains('user_id = target'));
+    });
+
+    test('öneri gövdesi beyaz liste: grup, sahip, tamamlanma geçmez', () {
+      final fn = body('propose_task');
+      for (final key in [
+        'groupid',
+        'ownerid',
+        'completedon',
+        'repeat',
+        'inpool',
+        'sketch',
+      ]) {
+        expect(fn, isNot(contains("'$key'")), reason: '$key öneriden geçiyor');
+      }
+    });
+
+    test('kabul yalnız alıcıdan, kilitli ve alıcının adına yazar', () {
+      final fn = body('accept_proposal');
+      expect(fn, contains('security definer'));
+      expect(fn, contains('for update'));
+      expect(fn, contains('p.to_user <> uid'));
+      expect(fn, contains("p.state <> 'pending'"));
+      // Satır alıcının, kişisel; kimliği sunucu üretir.
+      expect(fn, contains('values (uid, nid,'));
+      expect(fn, contains('gen_random_uuid()::text'));
+    });
+
+    test('ret yalnız alıcıdan ve satırı silmez', () {
+      final fn = body('decline_proposal');
+      expect(fn, contains('to_user = uid'));
+      expect(fn, contains("state = 'declined'"));
+      expect(fn, isNot(contains('delete')));
+    });
+
+    test("okuma kapısı RLS'i baypas etmez", () {
+      expect(body('my_proposals'), contains('security invoker'));
+    });
+
+    test('Realtime yayınında', () {
+      expect(
+        sql,
+        contains(
+          'alter publication supabase_realtime add table public.task_proposals',
+        ),
+      );
+    });
+  });
+
   group('fonksiyonlar', () {
     test('apply_mutations security invoker', () {
       // Plan B5: `definer` seçilseydi fonksiyon RLS'i baypas ederdi ve doğru

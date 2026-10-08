@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../core/app_version.dart';
 import '../core/auth_service.dart';
@@ -10,6 +11,7 @@ import '../core/group_context.dart';
 import '../core/navigation_controller.dart';
 import '../core/pool_labels.dart';
 import '../core/profile_directory.dart';
+import '../core/proposals.dart';
 import '../core/screen_shape.dart';
 import '../core/telemetry.dart';
 import '../core/theme_mode_controller.dart';
@@ -18,6 +20,7 @@ import '../data/app_store.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/group_switcher.dart';
+import '../widgets/proposal_sheets.dart';
 import '../widgets/update_notice.dart';
 import '../widgets/user_avatar.dart';
 import 'account_screen.dart';
@@ -177,6 +180,20 @@ class _AppShellState extends ConsumerState<AppShell> {
       final release = next.valueOrNull;
       if (release != null && mounted) showUpdateSnackBar(context, release);
     });
+    // Önerenin bildirimi (E3): yaptığım bir öneri karara bağlandı.
+    ref.listen(proposalsProvider, (prev, next) {
+      final me = ref.read(authUserProvider).valueOrNull?.id;
+      for (final p in newlyDecided(
+        prev?.valueOrNull,
+        next.valueOrNull ?? const [],
+        me,
+      )) {
+        final name = ref.read(profileProvider(p.toUser))?.label ?? 'Üye';
+        ShadSonner.maybeOf(
+          context,
+        )?.show(ShadToast(title: Text(decisionMessage(p, name))));
+      }
+    });
     final c = context.colors;
     // Alçak ekran (yatay telefon) önce: orada yan menü de alt menü de dikey
     // yer yer ya da genişlik israf eder; ince ray ikisinin de yerini alıyor
@@ -255,6 +272,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   child: Column(
                     children: [
                       const _OfflineBanner(),
+                      const _ProposalBanner(),
                       Expanded(child: content),
                     ],
                   ),
@@ -355,6 +373,65 @@ class _OfflineBanner extends ConsumerWidget {
               ),
             )
           : const SizedBox(width: double.infinity),
+    );
+  }
+}
+
+/// Bana yapılmış bekleyen görev önerileri (E3). Sıfırken yer kaplamaz.
+///
+/// Başlık çubuğunda değil burada: dar ekranda başlık çubuğu yok, haftalık
+/// başlıkta da yer kalmadı (E2 kapanış notu). Şerit her düzende aynı yerde.
+class _ProposalBanner extends ConsumerWidget {
+  const _ProposalBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final count = ref.watch(incomingProposalsProvider).length;
+
+    return AnimatedSize(
+      duration: Motion.base,
+      curve: Motion.curve,
+      child: count == 0
+          ? const SizedBox(width: double.infinity)
+          : Material(
+              color: c.accentSoft,
+              child: InkWell(
+                onTap: () => showIncomingProposals(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: S.md,
+                    vertical: S.sm,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _CountBadge(count: count),
+                      const SizedBox(width: S.sm),
+                      Flexible(
+                        child: Text(
+                          count == 1
+                              ? 'Bir görev önerisi yanıt bekliyor'
+                              : '$count görev önerisi yanıt bekliyor',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: c.ink,
+                            fontSize: T.caption,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: S.xs),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: I.sm,
+                        color: c.inkDim,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }

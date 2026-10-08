@@ -5,17 +5,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/member_calendar.dart';
 import '../core/profile_directory.dart';
+import '../core/proposals.dart';
 import '../core/time_grid.dart';
+import '../data/app_store.dart';
 import '../models/group.dart';
 import '../models/task.dart';
 import '../theme.dart';
+import '../widgets/proposal_sheets.dart';
 import '../widgets/user_avatar.dart';
 
 /// Bir grup üyesinin kişisel haftası, salt okunur (E1).
 ///
 /// Ne kadarının görüneceğine üyenin kendisi karar verir ([VisibilityLevel]);
 /// budama sunucuda yapılır, bu ekran yalnız geleni çizer. Düzenleme yok:
-/// başkasının takvimine iş koymak ayrı bir akış (E3, öneri + onay).
+/// başkasının takvimine iş **önerilir** (E3). Boş alana dokunmak ya da
+/// alttaki havuz şeridinden bir işi sürükleyip bırakmak "Öner" sayfasını
+/// açar; bekleyen öneriler ızgarada saydam, kesik kenarlı durur.
 class MemberWeekScreen extends ConsumerStatefulWidget {
   const MemberWeekScreen({
     super.key,
@@ -57,7 +62,20 @@ class _MemberWeekScreenState extends ConsumerState<MemberWeekScreen> {
 
   MemberWeekQuery get _query => (groupId: widget.group.id, monday: _monday);
 
-  void _refresh() => ref.invalidate(memberCalendarProvider(_query));
+  void _refresh() {
+    ref.invalidate(memberCalendarProvider(_query));
+    ref.read(proposalsProvider.notifier).refresh();
+  }
+
+  void _propose(DateTime day, double hour, {Task? template}) =>
+      showProposeSheet(
+        context,
+        groupId: widget.group.id,
+        toUser: widget.member.userId,
+        day: day,
+        hour: hour,
+        template: template,
+      );
 
   void _shiftWeek(int weeks) => setState(
     () => _monday = Task.dayKey(_monday.add(Duration(days: 7 * weeks))),
@@ -69,6 +87,11 @@ class _MemberWeekScreenState extends ConsumerState<MemberWeekScreen> {
     final profile = ref.watch(profileProvider(widget.member.userId));
     final name = profile?.displayName ?? 'Bilinmiyor';
     final calendar = ref.watch(memberCalendarProvider(_query));
+    final proposals = [
+      for (final p in ref.watch(outgoingProposalsProvider))
+        if (p.toUser == widget.member.userId) p,
+    ];
+    final pool = ref.watch(poolProvider);
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -118,16 +141,23 @@ class _MemberWeekScreenState extends ConsumerState<MemberWeekScreen> {
                 monday: _monday,
                 blocksByDay: [
                   for (var i = 0; i < 7; i++)
-                    cal.blocksOn(
-                      widget.member.userId,
+                    blocksWithProposals(
+                      cal.entries.where(
+                        (e) => e.userId == widget.member.userId,
+                      ),
+                      proposals,
                       _monday.add(Duration(days: i)),
                     ),
                 ],
+                onTapEmpty: _propose,
+                onDropTask: (task, day, hour) =>
+                    _propose(day, hour, template: task),
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, _) => _ErrorNote(onRetry: _refresh),
             ),
           ),
+          if (pool.isNotEmpty) _PoolStrip(tasks: pool),
         ],
       ),
     );
@@ -258,10 +288,17 @@ class _ErrorNote extends StatelessWidget {
 /// boyutlandırma ve on bir geri çağırmalı bir düzenleme yüzeyi. Burada
 /// yalnız konum ve renk lazım.
 class _MemberGrid extends StatefulWidget {
-  const _MemberGrid({required this.monday, required this.blocksByDay});
+  const _MemberGrid({
+    required this.monday,
+    required this.blocksByDay,
+    required this.onTapEmpty,
+    required this.onDropTask,
+  });
 
   final DateTime monday;
   final List<List<MemberBlock>> blocksByDay;
+  final void Function(DateTime day, double hour) onTapEmpty;
+  final void Function(Task task, DateTime day, double hour) onDropTask;
 
   @override
   State<_MemberGrid> createState() => _MemberGridState();
@@ -333,6 +370,15 @@ class _MemberGridState extends State<_MemberGrid> {
                       child: _DayColumn(
                         blocks: widget.blocksByDay[i],
                         hourHeight: _hourHeight,
+                        onTapEmpty: (h) => widget.onTapEmpty(
+                          widget.monday.add(Duration(days: i)),
+                          h,
+                        ),
+                        onDropTask: (t, h) => widget.onDropTask(
+                          t,
+                          widget.monday.add(Duration(days: i)),
+                          h,
+                        ),
                       ),
                     ),
                 ],
@@ -376,45 +422,175 @@ class _DayHead extends StatelessWidget {
   }
 }
 
-class _DayColumn extends StatelessWidget {
-  const _DayColumn({required this.blocks, required this.hourHeight});
+class _DayColumn extends StatefulWidget {
+  const _DayColumn({
+    required this.blocks,
+    required this.hourHeight,
+    required this.onTapEmpty,
+    required this.onDropTask,
+  });
 
   final List<MemberBlock> blocks;
   final double hourHeight;
+  final ValueChanged<double> onTapEmpty;
+  final void Function(Task task, double hour) onDropTask;
+
+  @override
+  State<_DayColumn> createState() => _DayColumnState();
+}
+
+class _DayColumnState extends State<_DayColumn> {
+  bool _hover = false;
+
+  /// Dokunulan ya da bırakılan yerin saati: yarım saate oturur, işin süresi
+  /// gün içinde kalacak şekilde kırpılır.
+  double _hourAt(double dy, {double duration = 1}) {
+    final raw = snapHour(dy / widget.hourHeight, minutes: 30);
+    final latest = 24 - (duration <= 0 ? 1 : duration);
+    return raw.clamp(0.0, latest).toDouble();
+  }
+
+  void _setHover(bool on) {
+    if (_hover != on) setState(() => _hover = on);
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final blocks = widget.blocks;
+    final hourHeight = widget.hourHeight;
     return DecoratedBox(
       decoration: BoxDecoration(
+        color: _hover ? c.accentSoft : null,
         border: Border(left: BorderSide(color: c.gridColumnLine)),
       ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final laneWidth = box.maxWidth;
-          return Stack(
-            children: [
-              for (var h = 1; h < 24; h++)
-                Positioned(
-                  top: h * hourHeight,
-                  left: 0,
-                  right: 0,
-                  child: Divider(height: 1, color: c.gridHourLine),
-                ),
-              for (final b in blocks)
-                Positioned(
-                  top: b.start * hourHeight,
-                  height: (b.end - b.start) * hourHeight,
-                  left: laneWidth * b.lane / b.lanes,
-                  width: laneWidth / b.lanes,
-                  child: Padding(
-                    padding: const EdgeInsets.all(S.hair),
-                    child: MemberBlockTile(block: b),
-                  ),
-                ),
-            ],
+      child: DragTarget<Task>(
+        onWillAcceptWithDetails: (_) {
+          _setHover(true);
+          return true;
+        },
+        onLeave: (_) => _setHover(false),
+        onAcceptWithDetails: (d) {
+          _setHover(false);
+          final box = context.findRenderObject() as RenderBox?;
+          if (box == null) return;
+          final local = box.globalToLocal(d.offset);
+          widget.onDropTask(
+            d.data,
+            _hourAt(local.dy, duration: d.data.durationHours),
           );
         },
+        builder: (context, _, _) => LayoutBuilder(
+          builder: (context, box) {
+            final laneWidth = box.maxWidth;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTapUp: (d) =>
+                        widget.onTapEmpty(_hourAt(d.localPosition.dy)),
+                  ),
+                ),
+                for (var h = 1; h < 24; h++)
+                  Positioned(
+                    top: h * hourHeight,
+                    left: 0,
+                    right: 0,
+                    child: Divider(height: 1, color: c.gridHourLine),
+                  ),
+                for (final b in blocks)
+                  Positioned(
+                    top: b.start * hourHeight,
+                    height: (b.end - b.start) * hourHeight,
+                    left: laneWidth * b.lane / b.lanes,
+                    width: laneWidth / b.lanes,
+                    child: Padding(
+                      padding: const EdgeInsets.all(S.hair),
+                      child: switch (b.proposal) {
+                        final p? => ProposalTile(
+                          key: ValueKey('proposal-${p.id}'),
+                          task: p.task,
+                          badgeUserId: p.fromUser,
+                        ),
+                        null => MemberBlockTile(block: b),
+                      },
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Önerilecek işlerin kaynağı: kendi havuzum. Uzun bas, sürükle, bir günün
+/// üstüne bırak. Havuzdaki iş yerinde kalır — öneri bir kopya; kabul
+/// edilmezse kaybolan bir şey olmasın.
+class _PoolStrip extends StatelessWidget {
+  const _PoolStrip({required this.tasks});
+  final List<Task> tasks;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.lineSoft)),
+      ),
+      padding: const EdgeInsets.fromLTRB(S.sm, S.xs, S.sm, S.sm),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Havuzundan sürükle, bir saate bırak',
+              style: TextStyle(color: c.inkDim, fontSize: T.caption),
+            ),
+            const SizedBox(height: S.xs),
+            SizedBox(
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: tasks.length,
+                separatorBuilder: (_, _) => const SizedBox(width: S.xs),
+                itemBuilder: (context, i) {
+                  final t = tasks[i];
+                  final chip = Container(
+                    padding: const EdgeInsets.symmetric(horizontal: S.sm),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: t.color.withValues(alpha: 0.16),
+                      borderRadius: R.radiusPill,
+                      border: Border.all(color: t.color.withValues(alpha: 0.5)),
+                    ),
+                    child: Text(
+                      t.title.isEmpty ? 'Başlıksız' : t.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.ink, fontSize: T.caption),
+                    ),
+                  );
+                  return LongPressDraggable<Task>(
+                    data: t,
+                    dragAnchorStrategy: pointerDragAnchorStrategy,
+                    feedback: Material(
+                      color: Colors.transparent,
+                      child: Opacity(opacity: 0.9, child: chip),
+                    ),
+                    childWhenDragging: Opacity(opacity: 0.3, child: chip),
+                    child: chip,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

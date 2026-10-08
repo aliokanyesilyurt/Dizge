@@ -7,7 +7,9 @@ import 'package:flutter/services.dart';
 import '../core/overlap.dart';
 import '../core/time_grid.dart';
 import '../models/task.dart';
+import '../models/task_proposal.dart';
 import '../theme.dart';
+import 'proposal_sheets.dart';
 import 'week_grid/block_preview.dart';
 import 'week_grid/event_block.dart';
 import 'week_grid/free_band.dart';
@@ -49,6 +51,8 @@ class WeekTimeGrid extends StatefulWidget {
     this.onPullFromPool,
     this.poolHover,
     this.freeSlots,
+    this.proposals,
+    this.onTapProposal,
   });
 
   /// Gösterilen haftanın pazartesisi (saat kırpılmış).
@@ -119,6 +123,12 @@ class WeekTimeGrid extends StatefulWidget {
 
   /// Gruptaki herkesin boş olduğu saatler, gün gün (E2). Null ise katman yok.
   final List<List<FreeSlot>>? freeSlots;
+
+  /// Bana yapılmış bekleyen öneriler, gün gün (E3). Takvimdeki işlerle aynı
+  /// şerit yerleşimine girer ama saydam, kesik kenarlı ve sürüklenemez:
+  /// henüz benim işim değil. Dokununca [onTapProposal].
+  final List<List<TaskProposal>>? proposals;
+  final void Function(TaskProposal proposal)? onTapProposal;
 
   @override
   State<WeekTimeGrid> createState() => _WeekTimeGridState();
@@ -591,6 +601,15 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
           occurrences.add((t, hour));
         }
       }
+      final proposalsHere = <String, TaskProposal>{
+        for (final p
+            in widget.proposals?.elementAtOrNull(dayIndex) ??
+                const <TaskProposal>[])
+          if (p.task.startHour != null) p.task.id: p,
+      };
+      for (final p in proposalsHere.values) {
+        occurrences.add((p.task, p.task.startHour!));
+      }
       if (occurrences.isEmpty) continue;
 
       // Çakışanları sütunlara paylaştır (saf mantık, core/time_grid.dart).
@@ -606,6 +625,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       for (final slot in slots) {
         final task = slot.item.$1;
         final hour = slot.item.$2;
+        final proposal = proposalsHere[task.id];
 
         // Aynı işin birden çok bloğu varsa sürükleme ve süre çekme kapalı.
         // Üç dozdan birini sürüklemek modelde tanımsız: onMove tek bir
@@ -637,6 +657,26 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
           _m.hourHeight * kMinDurationHours,
           duration * _m.hourHeight - 2,
         );
+
+        if (proposal != null) {
+          blocks.add(
+            Positioned(
+              key: ValueKey('proposal-${proposal.id}'),
+              left: left,
+              top: _m.yFor(slot.start),
+              width: width,
+              height: height,
+              child: ProposalTile(
+                task: task,
+                badgeUserId: proposal.fromUser,
+                onTap: widget.onTapProposal == null
+                    ? null
+                    : () => widget.onTapProposal!(proposal),
+              ),
+            ),
+          );
+          continue;
+        }
 
         blocks.add(
           Positioned(

@@ -1,6 +1,6 @@
 # Ekip Özellikleri Planı — Görünürlük · Ortak Boş Saat · Görev Önerme
 
-**Durum:** E1 (§11) ve E2 (§12) indi, 8 Ekim; migration 07 panoda çalıştı. Sırada E3. Kalem modu (`kalem-modu-plani.md`) kullanıcı isteğiyle beklemede.
+**Durum:** E1 (§11) ve E2 (§12) indi, 8 Ekim; migration 07 panoda çalıştı. E3 (§13) indi, 9 Ekim; migration 08 panoya yapıştırılmayı bekliyor. Kalem modu (`kalem-modu-plani.md`) kullanıcı isteğiyle beklemede.
 **Tarih:** 8 Ekim 2026
 **Önceki:** `ekip-plani-notlari.md` (dört soru), `gruplar-*.md` (grup temeli),
 `ajanda-modu-plani.md`, `havuz-ve-surukleme-plani.md`
@@ -308,3 +308,50 @@ sayılıyor.
 **Bu işten önce de var olan bir sorun:** haftalık başlık, kişisel bağlamda da
 700 px genişlikte test yazı tipiyle 102 px taşıyor. Bu iş onu
 kötüleştirmiyor ama ayrıca bakılmalı.
+
+---
+
+## 13. Kapanış notu — E3 (9 Ekim)
+
+İndi: migration `08_20261009090000_gorev_onerileri.sql` (`task_proposals`,
+`propose_task`, `accept_proposal`, `decline_proposal`, `my_proposals`,
+Realtime), `models/task_proposal.dart`, `core/proposals.dart` (sağlayıcı,
+gelen/giden ayrımı, karar bildirimi) ve `widgets/proposal_sheets.dart`
+(saydam öneri bloğu, karar sayfası, öneri sayfası, bekleyenler listesi).
+Toplam 873 test geçiyor, 30'u yeni; analiz temiz.
+
+**Akış:** Grup sayfasında bir üyeye dokununca açılan haftasında boş bir
+saate dokunmak ya da alttaki havuz şeridinden bir işi bir saate sürüklemek
+"Öner" sayfasını açar. Öneri alıcının ekranında iki yerde görünür: üstteki
+"N görev önerisi yanıt bekliyor" şeridinde ve kişisel haftalık ızgarada %55
+opak, kesik kenarlı, önerenin rozetini taşıyan blok olarak. Dokununca
+**Kabul et / Başka saate / Reddet**. Kabulde satırı sunucu alıcının adına
+yazar, artımlı çekim onu takvime getirir. Öneren, karar Realtime ile
+geldiğinde bir bildirim görür.
+
+**Plandan sapmalar:**
+- Öneri açmak için doğrudan `insert` politikası yok; yazma yolu yalnız
+  `propose_task`. Üyelik denetimi, payload beyaz listesi ve sınırlar (başlık
+  200 karakter, saat gün içinde, kişi çifti başına 50 bekleyen) bir `with
+  check`e sığmazdı. `group_members`'taki kuralın aynısı.
+- Öneri gövdesi beyaz listeden geçiyor: başlık, not, yer, renk, gün, saat,
+  süre. Tekrar, grup, sahip ve tamamlanma bilgisi öneriden gelmiyor.
+  Takvim satırının kimliğini sunucu üretiyor.
+- "Başka saate" yeni bir payload değil, yeni gün ve saat alıyor
+  (`accept_proposal(pid, new_date, new_start)`). Alıcı başlığı değiştirmek
+  isterse kabulden sonra kendi işi gibi düzenler.
+- Rozet üst çubukta değil, çevrimdışı şeridinin altındaki ince bir şeritte.
+  Dar ekranda üst çubuk yok, haftalık başlıkta da yer kalmadı (§12).
+- Öneriler yalnız kişisel ve "Tüm İşler" bağlamında ızgarada görünüyor.
+  Kabul edilen iş kişisel takvime girdiği için grup takviminde durması
+  yanıltıcı olurdu. Şerit her bağlamda görünüyor.
+- Sürükleme kaynağı haftalık ekranın havuz paneli değil, üye haftasının
+  altındaki havuz şeridi. Üye haftası ayrı bir sayfa; panel orada yok.
+  Havuzdaki iş yerinde kalıyor, öneri bir kopya.
+- Ret sayfası gerekçe sormuyor (yorum yazma §10'da kapsam dışı).
+
+**Elle tur (göçten sonra):** A ve B aynı grupta. A, B'nin haftasını açar,
+boş bir saate dokunup "Sunum" önerir. B'nin ekranında birkaç saniye içinde
+şerit ve saydam blok belirir. B "Başka saate" ile ertesi güne alır; iş
+B'nin takvimine girer, A "başka saate aldı" bildirimini görür. A'nın ikinci
+önerisini B reddeder; blok kalkar, A bildirimi görür.

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/group.dart';
 import '../../models/profile.dart';
+import '../../models/task.dart';
+import '../../models/task_proposal.dart';
 import 'mutation.dart';
 import 'supabase_api.dart';
 
@@ -136,6 +138,29 @@ abstract class RemoteGateway {
     DateTime to,
   );
 
+  // --- Görev önerileri (E3) -------------------------------------------------
+  //
+  // Hepsi çevrimiçi ister ve outbox'a girmez: öneri iki kişi arasındaki bir
+  // soru, "son yazan kazanır" hakemiyle çözülecek bir düzenleme değil.
+
+  /// Bana yapılan ve benim yaptığım öneriler: bekleyenler ve son bir haftanın
+  /// kararları. Süzgeç sunucuda (RLS + `my_proposals`).
+  Future<List<TaskProposal>> fetchProposals();
+
+  /// [toUser]'a, [groupId] grubu üzerinden [task]'ı önerir.
+  Future<void> proposeTask(String groupId, String toUser, Task task);
+
+  /// Öneriyi kabul eder; alıcının takvimine satırı sunucu yazar. [date] ya
+  /// da [startHour] verilirse "başka saate" (durum `moved`).
+  Future<void> acceptProposal(
+    String proposalId, {
+    DateTime? date,
+    double? startHour,
+  });
+
+  /// Öneriyi reddeder. Satır silinmez, `declined` olur.
+  Future<void> declineProposal(String proposalId);
+
   // --- Profiller (Y4.4) ------------------------------------------------------
 
   /// Görülebilen profiller: kendi satırın + ortak grubun olanların satırı.
@@ -217,6 +242,23 @@ class NoopRemoteGateway implements RemoteGateway {
     DateTime from,
     DateTime to,
   ) async => const [];
+
+  @override
+  Future<List<TaskProposal>> fetchProposals() async => const [];
+
+  @override
+  Future<void> proposeTask(String groupId, String toUser, Task task) async =>
+      throw _yokSunucu;
+
+  @override
+  Future<void> acceptProposal(
+    String proposalId, {
+    DateTime? date,
+    double? startHour,
+  }) async => throw _yokSunucu;
+
+  @override
+  Future<void> declineProposal(String proposalId) async => throw _yokSunucu;
 
   // Sunucusuz profil yok: gösterilecek başka kullanıcı da yok. Boş liste
   // dönmek burada doğru cevap — grup işlemlerinin aksine bu bir **eylem**

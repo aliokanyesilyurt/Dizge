@@ -10,6 +10,7 @@ import '../data/sync/remote_gateway.dart';
 import '../models/group.dart';
 import '../models/node.dart';
 import '../models/task.dart';
+import '../models/task_proposal.dart';
 import 'overlap.dart';
 
 /// Üye takviminin yerel önbelleği; grup başına tek anahtar (son çekilen hafta).
@@ -50,9 +51,13 @@ class MemberBlock {
     required this.end,
     this.lane = 0,
     this.lanes = 1,
+    this.proposal,
   });
 
   final MemberTask entry;
+
+  /// Doluysa bu blok takvimdeki bir iş değil, bekleyen bir öneri (E3).
+  final TaskProposal? proposal;
   final double start;
   final double end;
 
@@ -66,6 +71,7 @@ class MemberBlock {
     end: end,
     lane: lane,
     lanes: lanes,
+    proposal: proposal,
   );
 }
 
@@ -91,6 +97,38 @@ List<MemberBlock> memberBlocksOn(Iterable<MemberTask> entries, DateTime day) {
     }
   }
   blocks.sort((a, b) => a.start.compareTo(b.start));
+  return assignLanes(blocks);
+}
+
+/// Üyenin o günkü blokları ve ona yaptığım bekleyen öneriler, tek şerit
+/// yerleşiminde (E3). Öneri dolu saate de bırakılabiliyor; çakışınca
+/// takvimdeki işle yan yana durur, üstüne binmez.
+List<MemberBlock> blocksWithProposals(
+  Iterable<MemberTask> entries,
+  Iterable<TaskProposal> proposals,
+  DateTime day,
+) {
+  final blocks = [
+    ...memberBlocksOn(entries, day),
+    for (final p in proposals)
+      if (p.task.occursOn(day) && p.task.startHour != null)
+        MemberBlock(
+          entry: MemberTask(
+            userId: p.toUser,
+            level: VisibilityLevel.full,
+            task: p.task,
+            hasTitle: true,
+          ),
+          start: p.task.startHour!,
+          end:
+              (p.task.startHour! +
+                      (p.task.durationHours < kMinBlockHours
+                          ? kMinBlockHours
+                          : p.task.durationHours))
+                  .clamp(0.0, 24.0),
+          proposal: p,
+        ),
+  ]..sort((a, b) => a.start.compareTo(b.start));
   return assignLanes(blocks);
 }
 

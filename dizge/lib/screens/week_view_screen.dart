@@ -10,14 +10,17 @@ import '../core/member_calendar.dart';
 import '../core/overlap.dart';
 import '../core/pool_labels.dart';
 import '../core/pool_panel_controller.dart';
+import '../core/proposals.dart';
 import '../core/screen_shape.dart';
 import '../core/special_days.dart';
 import '../core/telemetry.dart';
 import '../core/time_grid.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
+import '../models/task_proposal.dart';
 import '../theme.dart';
 import '../widgets/cancel_action.dart';
+import '../widgets/proposal_sheets.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
@@ -656,6 +659,9 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                             onPullFromPool: _pullFromPool,
                             poolHover: _poolHover,
                             freeSlots: _freeSlots(store, startDay, visibleDays),
+                            proposals: _proposals(store, startDay, visibleDays),
+                            onTapProposal: (p) =>
+                                showProposalDecisionSheet(context, p),
                           ),
                           // Boş hafta artık ızgaranın üstünde hiçbir şey
                           // çizmiyor (T2): bilgi başlık çubuğundaki bağlam
@@ -707,6 +713,29 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
           final slots = week.valueOrNull?[day.weekday - 1] ?? const [];
           return [for (final s in slots) FreeSlot(i, s.start, s.end)];
         }(),
+    ];
+  }
+
+  /// Bana yapılmış bekleyen öneriler, görünen günlere dağıtılmış (E3).
+  ///
+  /// Öneri kabul edilirse **kişisel** takvime girer; bu yüzden yalnız kişisel
+  /// ve "Tüm İşler" bağlamında görünür. Bir grubun ortak takviminde durması,
+  /// oraya gireceği izlenimini verirdi.
+  List<List<TaskProposal>>? _proposals(
+    AppStore store,
+    DateTime startDay,
+    int visibleDays,
+  ) {
+    final id = store.activeGroupId;
+    if (id != null && id != '*all*') return null;
+    final incoming = ref.watch(incomingProposalsProvider);
+    if (incoming.isEmpty) return null;
+    return [
+      for (var i = 0; i < visibleDays; i++)
+        [
+          for (final p in incoming)
+            if (p.task.occursOn(startDay.add(Duration(days: i)))) p,
+        ],
     ];
   }
 

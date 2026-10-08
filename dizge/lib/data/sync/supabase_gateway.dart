@@ -2,6 +2,8 @@ import '../../core/app_config.dart';
 import '../../models/group.dart';
 import '../../models/node.dart';
 import '../../models/profile.dart';
+import '../../models/task.dart';
+import '../../models/task_proposal.dart';
 import 'mutation.dart';
 import 'remote_gateway.dart';
 import 'supabase_api.dart';
@@ -208,6 +210,40 @@ class SupabaseGateway implements RemoteGateway {
           MemberTask.fromRow(r.cast<String, dynamic>()),
     ];
   }
+
+  @override
+  Future<List<TaskProposal>> fetchProposals() async {
+    if (!isConfigured) return const [];
+    final rows = await _api.rpc('my_proposals', const {});
+    return [
+      for (final r in (rows as List?) ?? const [])
+        if ((r as Map)['id'] != null)
+          TaskProposal.fromRow(r.cast<String, dynamic>()),
+    ];
+  }
+
+  @override
+  Future<void> proposeTask(String groupId, String toUser, Task task) =>
+      _api.rpc('propose_task', {
+        'gid': groupId,
+        'target': toUser,
+        'proposal': TaskProposal.payloadOf(task),
+      });
+
+  @override
+  Future<void> acceptProposal(
+    String proposalId, {
+    DateTime? date,
+    double? startHour,
+  }) => _api.rpc('accept_proposal', {
+    'pid': proposalId,
+    'new_date': date == null ? null : dateToKey(date),
+    'new_start': startHour,
+  });
+
+  @override
+  Future<void> declineProposal(String proposalId) =>
+      _api.rpc('decline_proposal', {'pid': proposalId});
 
   /// Görülebilen profiller (Y4.4).
   ///

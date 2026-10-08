@@ -1,6 +1,8 @@
 import 'package:dizge/data/sync/mutation.dart';
 import 'package:dizge/data/sync/supabase_api.dart';
 import 'package:dizge/data/sync/supabase_gateway.dart';
+import 'package:dizge/models/task.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Üç metotluk sahte sunucu. Gerçek `SupabaseClient` bir HTTP yığını olmadan
@@ -539,6 +541,77 @@ void main() {
 
       expect(api.left, ['grup-1']);
       // Bir RPC değil: politika zaten "kendi üyeliğini bırakabilir" diyor.
+      expect(api.calls, isEmpty);
+    });
+  });
+  group('görev önerileri (E3)', () {
+    test("öneri beyaz listeli gövdeyle propose_task'a gider", () async {
+      final api = _FakeApi()..onRpc = (_, _) => null;
+      await SupabaseGateway(api).proposeTask(
+        'g1',
+        'u-veli',
+        Task(
+          title: 'Sunum',
+          color: Colors.blue,
+          date: DateTime(2026, 10, 6),
+          startHour: 10,
+          groupId: 'g1',
+        ),
+      );
+      final call = api.calls.single;
+      expect(call.fn, 'propose_task');
+      expect(call.params['gid'], 'g1');
+      expect(call.params['target'], 'u-veli');
+      final body = call.params['proposal'] as Map<String, dynamic>;
+      expect(body['title'], 'Sunum');
+      expect(body['date'], '2026-10-06');
+      expect(body.containsKey('groupId'), isFalse);
+      expect(body.containsKey('id'), isFalse);
+    });
+
+    test("başka saate: yeni gün ve saat kabul RPC'sine gider", () async {
+      final api = _FakeApi()..onRpc = (_, _) => 'yeni-id';
+      await SupabaseGateway(
+        api,
+      ).acceptProposal('p1', date: DateTime(2026, 10, 8), startHour: 15.5);
+      final call = api.calls.single;
+      expect(call.fn, 'accept_proposal');
+      expect(call.params, {
+        'pid': 'p1',
+        'new_date': '2026-10-08',
+        'new_start': 15.5,
+      });
+    });
+
+    test("ret decline_proposal'a gider", () async {
+      final api = _FakeApi()..onRpc = (_, _) => null;
+      await SupabaseGateway(api).declineProposal('p1');
+      expect(api.calls.single.fn, 'decline_proposal');
+      expect(api.calls.single.params, {'pid': 'p1'});
+    });
+
+    test("liste my_proposals'tan okunur, kimliksiz satır atlanır", () async {
+      final api = _FakeApi()
+        ..onRpc = (_, _) => [
+          {
+            'id': 'p1',
+            'group_id': 'g1',
+            'from_user': 'u-veli',
+            'to_user': 'kullanici-1',
+            'state': 'pending',
+            'created_at': '2026-10-05T08:00:00Z',
+            'payload': {'title': 'Rapor', 'date': '2026-10-06', 'startHour': 9},
+          },
+          {'state': 'pending'},
+        ];
+      final list = await SupabaseGateway(api).fetchProposals();
+      expect(api.calls.single.fn, 'my_proposals');
+      expect(list.single.task.title, 'Rapor');
+    });
+
+    test('oturum yoksa liste boş, sunucuya gidilmez', () async {
+      final api = _FakeApi(userId: null);
+      expect(await SupabaseGateway(api).fetchProposals(), isEmpty);
       expect(api.calls, isEmpty);
     });
   });

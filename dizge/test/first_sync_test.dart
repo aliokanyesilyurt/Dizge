@@ -7,6 +7,7 @@ import 'package:dizge/data/sync/remote_gateway.dart';
 import 'package:dizge/models/group.dart';
 import 'package:dizge/models/profile.dart';
 import 'package:dizge/models/task.dart';
+import 'package:dizge/models/task_proposal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -68,6 +69,22 @@ class _FakeGateway implements RemoteGateway {
     DateTime from,
     DateTime to,
   ) async => const [];
+
+  @override
+  Future<List<TaskProposal>> fetchProposals() async => const [];
+
+  @override
+  Future<void> proposeTask(String groupId, String toUser, Task task) async {}
+
+  @override
+  Future<void> acceptProposal(
+    String proposalId, {
+    DateTime? date,
+    double? startHour,
+  }) async {}
+
+  @override
+  Future<void> declineProposal(String proposalId) async {}
 
   @override
   Future<List<GroupMember>> fetchGroupMembers(String groupId) async => const [];

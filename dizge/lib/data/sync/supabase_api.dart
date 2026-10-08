@@ -198,7 +198,7 @@ class LiveSupabaseApi implements SupabaseApi {
   StreamController<void>? _changes;
   RealtimeChannel? _channel;
 
-  /// Üç tabloyu da dinleyen tek bir Realtime kanalı.
+  /// Veri tablolarını ve öneri tablosunu (E3) dinleyen tek bir Realtime kanalı.
   ///
   /// Kanal **tembel** kuruluyor ve bir kez: motor akışı bir kez dinliyor,
   /// ikinci bir abone gelirse aynı kanalı paylaşır (`broadcast`). Her aboneye
@@ -219,7 +219,13 @@ class LiveSupabaseApi implements SupabaseApi {
     _changes = controller;
 
     var channel = _client.channel('dizge-sync');
-    for (final table in const ['nodes', 'habits', 'categories']) {
+    // `task_proposals` (E3): öneri ve kararlar da aynı sinyalle gelir.
+    for (final table in const [
+      'nodes',
+      'habits',
+      'categories',
+      'task_proposals',
+    ]) {
       channel = channel.onPostgresChanges(
         event: PostgresChangeEvent.all,
         schema: 'public',
