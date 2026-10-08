@@ -253,8 +253,8 @@ yazma, başkasının görevini düzenleme ve rol bazlı izinler.
 `MemberTask`, `core/member_calendar.dart` (sağlayıcı, önbellek, şerit
 yerleşimi) ve `screens/member_week_screen.dart`. Grup sayfasında bir
 üyeye dokununca onun haftası salt okunur açılıyor. Aynı sayfadaki
-**Görünürlük** bölümünde üç seçenek var: Gizli / Başlık / Açık. Testler
-790'dan 823'e çıktı; analiz temiz.
+**Görünürlük** bölümünde üç seçenek var: Gizli / Başlık / Açık.
+Toplam 823 test geçiyor, 21'i yeni; analiz temiz.
 
 **Plandan bilinçli sapmalar:**
 - Ayar Hesap → Gizlilik'te değil, **grup sayfasında**. Düzey grup başına
