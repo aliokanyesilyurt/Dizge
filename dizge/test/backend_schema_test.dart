@@ -221,6 +221,9 @@ void main() {
       // Grup işleri ve çağıranın kendi satırları bu kapıdan dönmez.
       expect(fn, contains('group_id is null'));
       expect(fn, contains('<> (select auth.uid())'));
+      // 03'ten beri sahiplik sütunu `owner_id`; `nodes.user_id` yok.
+      expect(fn, isNot(contains('n.user_id')));
+      expect(fn, contains('n.owner_id = gm.user_id'));
     });
 
     test('budama beyaz liste: ayrıntı anahtarları hiç anılmıyor', () {

@@ -104,7 +104,7 @@ security definer
 set search_path = public, pg_temp
 as $$
   select
-    n.user_id,
+    n.owner_id,
     n.id,
     gm.visibility_level,
     case gm.visibility_level
@@ -129,7 +129,7 @@ as $$
       ))
     end
   from public.group_members gm
-  join public.nodes n on n.user_id = gm.user_id
+  join public.nodes n on n.owner_id = gm.user_id
   where gm.group_id = gid
     and public.is_group_member(gid)
     and gm.user_id <> (select auth.uid())
