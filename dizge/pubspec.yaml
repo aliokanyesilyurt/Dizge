@@ -1,5 +1,5 @@
 name: dizge
-description: "Dizge Ã¢â‚¬â€ haftalÃ„Â±k planlama ve zaman yÃƒÂ¶netimi: takvim, rutinler, alÃ„Â±Ã…Å¸kanlÃ„Â±klar, notlar ve elle yazÃ„Â±lan ajanda tek yerde."
+description: "Dizge ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â haftalÃƒâ€Ã‚Â±k planlama ve zaman yÃƒÆ’Ã‚Â¶netimi: takvim, rutinler, alÃƒâ€Ã‚Â±Ãƒâ€¦Ã…Â¸kanlÃƒâ€Ã‚Â±klar, notlar ve elle yazÃƒâ€Ã‚Â±lan ajanda tek yerde."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.0+3
+version: 1.3.0+4
 
 environment:
   sdk: ^3.11.0
@@ -35,41 +35,41 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
 
-  # Merkezi, reaktif state yÃƒÂ¶netimi (mimari karar: Riverpod).
+  # Merkezi, reaktif state yÃƒÆ’Ã‚Â¶netimi (mimari karar: Riverpod).
   # Ekranlar statik repo + setState yerine store'u izler (watch).
   flutter_riverpod: ^2.6.1
 
-  # Not/gÃƒÂ¶rev node'larÃ„Â± iÃƒÂ§in gerÃƒÂ§ek benzersiz kimlik (Obsidian tarzÃ„Â± baÃ„Å¸lantÃ„Â±
-  # ve ileride senkronizasyon iÃƒÂ§in gerekli).
+  # Not/gÃƒÆ’Ã‚Â¶rev node'larÃƒâ€Ã‚Â± iÃƒÆ’Ã‚Â§in gerÃƒÆ’Ã‚Â§ek benzersiz kimlik (Obsidian tarzÃƒâ€Ã‚Â± baÃƒâ€Ã…Â¸lantÃƒâ€Ã‚Â±
+  # ve ileride senkronizasyon iÃƒÆ’Ã‚Â§in gerekli).
   uuid: ^4.5.1
 
-  # --- KalÃ„Â±cÃ„Â±lÃ„Â±k (offline-first) ---
-  # Hive CE: cihaz iÃƒÂ§i kutu deposu. Kutu AES-256 ile Ã…Å¸ifrelenir; anahtar
-  # kutunun yanÃ„Â±nda DEÃ„ÂÃ„Â°L, platformun gÃƒÂ¼venli kasasÃ„Â±nda (aÃ…Å¸aÃ„Å¸Ã„Â±da) tutulur.
+  # --- KalÃƒâ€Ã‚Â±cÃƒâ€Ã‚Â±lÃƒâ€Ã‚Â±k (offline-first) ---
+  # Hive CE: cihaz iÃƒÆ’Ã‚Â§i kutu deposu. Kutu AES-256 ile Ãƒâ€¦Ã…Â¸ifrelenir; anahtar
+  # kutunun yanÃƒâ€Ã‚Â±nda DEÃƒâ€Ã‚ÂÃƒâ€Ã‚Â°L, platformun gÃƒÆ’Ã‚Â¼venli kasasÃƒâ€Ã‚Â±nda (aÃƒâ€¦Ã…Â¸aÃƒâ€Ã…Â¸Ãƒâ€Ã‚Â±da) tutulur.
   hive_ce: ^2.19.3
   hive_ce_flutter: ^2.3.4
 
-  # Ã…Âifreleme anahtarÃ„Â±nÃ„Â±n kasasÃ„Â±: Android Keystore / iOS Keychain /
-  # Windows DPAPI. Anahtar hiÃƒÂ§bir zaman dÃƒÂ¼z dosyaya yazÃ„Â±lmaz.
+  # Ãƒâ€¦Ã‚Âifreleme anahtarÃƒâ€Ã‚Â±nÃƒâ€Ã‚Â±n kasasÃƒâ€Ã‚Â±: Android Keystore / iOS Keychain /
+  # Windows DPAPI. Anahtar hiÃƒÆ’Ã‚Â§bir zaman dÃƒÆ’Ã‚Â¼z dosyaya yazÃƒâ€Ã‚Â±lmaz.
   flutter_secure_storage: ^10.3.1
 
   # --- Telemetri ---
-  # PostHog: ÃƒÂ¼rÃƒÂ¼n analitiÃ„Å¸i. AppConfig'te anahtar yoksa hiÃƒÂ§ aÃƒÂ§Ã„Â±lmaz (no-op).
+  # PostHog: ÃƒÆ’Ã‚Â¼rÃƒÆ’Ã‚Â¼n analitiÃƒâ€Ã…Â¸i. AppConfig'te anahtar yoksa hiÃƒÆ’Ã‚Â§ aÃƒÆ’Ã‚Â§Ãƒâ€Ã‚Â±lmaz (no-op).
   posthog_flutter: ^5.34.2
 
-  # --- AÃ„Å¸ durumu ---
-  # Offline-first: baÃ„Å¸lantÃ„Â± geri geldiÃ„Å¸inde bekleyen mutasyonlar gÃƒÂ¶nderilir.
+  # --- AÃƒâ€Ã…Â¸ durumu ---
+  # Offline-first: baÃƒâ€Ã…Â¸lantÃƒâ€Ã‚Â± geri geldiÃƒâ€Ã…Â¸inde bekleyen mutasyonlar gÃƒÆ’Ã‚Â¶nderilir.
   connectivity_plus: ^7.3.1
 
   # --- Uzak sunucu ---
-  # Supabase: kimlik doÃ„Å¸rulama + Postgres. Paket yalnÃ„Â±zca ÃƒÂ¼ÃƒÂ§ dosyada tanÃ„Â±nÃ„Â±r
+  # Supabase: kimlik doÃƒâ€Ã…Â¸rulama + Postgres. Paket yalnÃƒâ€Ã‚Â±zca ÃƒÆ’Ã‚Â¼ÃƒÆ’Ã‚Â§ dosyada tanÃƒâ€Ã‚Â±nÃƒâ€Ã‚Â±r
   # (`data/sync/supabase_api.dart`, `data/supabase_auth_service.dart`,
-  # `bootstrap.dart`); uygulamanÃ„Â±n geri kalanÃ„Â± onu `RemoteGateway` ve
-  # `AuthService` soyutlamalarÃ„Â±nÃ„Â±n arkasÃ„Â±ndan gÃƒÂ¶rÃƒÂ¼r.
+  # `bootstrap.dart`); uygulamanÃƒâ€Ã‚Â±n geri kalanÃƒâ€Ã‚Â± onu `RemoteGateway` ve
+  # `AuthService` soyutlamalarÃƒâ€Ã‚Â±nÃƒâ€Ã‚Â±n arkasÃƒâ€Ã‚Â±ndan gÃƒÆ’Ã‚Â¶rÃƒÆ’Ã‚Â¼r.
   supabase_flutter: ^2.9.1
 
-  # --- YerelleÃ…Å¸tirme ---
-  # Tarih/saat seÃƒÂ§icileri ve Material metinleri TÃƒÂ¼rkÃƒÂ§e gelsin diye.
+  # --- YerelleÃƒâ€¦Ã…Â¸tirme ---
+  # Tarih/saat seÃƒÆ’Ã‚Â§icileri ve Material metinleri TÃƒÆ’Ã‚Â¼rkÃƒÆ’Ã‚Â§e gelsin diye.
   flutter_localizations:
     sdk: flutter
   shadcn_ui: ^0.56.0
@@ -81,12 +81,12 @@ dependencies:
   flutter_svg: 2.3.0
   url_launcher: ^6.3.2
 
-  # Yeni sÃƒÂ¼rÃƒÂ¼m denetimi: yayÃ„Â±ndaki `surum.json`u okumak iÃƒÂ§in. Supabase zaten
-  # getiriyor; doÃ„Å¸rudan kullanÃ„Â±ldÃ„Â±Ã„Å¸Ã„Â± iÃƒÂ§in burada da yazÃ„Â±lÃ„Â±.
+  # Yeni sÃƒÆ’Ã‚Â¼rÃƒÆ’Ã‚Â¼m denetimi: yayÃƒâ€Ã‚Â±ndaki `surum.json`u okumak iÃƒÆ’Ã‚Â§in. Supabase zaten
+  # getiriyor; doÃƒâ€Ã…Â¸rudan kullanÃƒâ€Ã‚Â±ldÃƒâ€Ã‚Â±Ãƒâ€Ã…Â¸Ãƒâ€Ã‚Â± iÃƒÆ’Ã‚Â§in burada da yazÃƒâ€Ã‚Â±lÃƒâ€Ã‚Â±.
   http: ^1.6.0
 
-  # Web sÃƒÂ¼rÃƒÂ¼mÃƒÂ¼ (W3): sekmeye ait `sessionStorage` ve `beforeunload`. YalnÃ„Â±z
-  # `core/browser_web.dart` tanÃ„Â±yor; baÃ…Å¸ka platformlarda derlenmiyor.
+  # Web sÃƒÆ’Ã‚Â¼rÃƒÆ’Ã‚Â¼mÃƒÆ’Ã‚Â¼ (W3): sekmeye ait `sessionStorage` ve `beforeunload`. YalnÃƒâ€Ã‚Â±z
+  # `core/browser_web.dart` tanÃƒâ€Ã‚Â±yor; baÃƒâ€¦Ã…Â¸ka platformlarda derlenmiyor.
   web: ^1.1.1
 
 dev_dependencies:
@@ -113,13 +113,13 @@ flutter:
   uses-material-design: true
 
   assets:
-    # Marka iÃ…Å¸areti. Yuvarlak ve saydam: kenar ÃƒÂ§ubuÃ„Å¸unda, karÃ…Å¸Ã„Â±lama ekranÃ„Â±nda
-    # ve aÃƒÂ§Ã„Â±lÃ„Â±Ã…Å¸ karesinde aynÃ„Â± gÃƒÂ¶rsel, her tema zemininde temiz oturuyor.
+    # Marka iÃƒâ€¦Ã…Â¸areti. Yuvarlak ve saydam: kenar ÃƒÆ’Ã‚Â§ubuÃƒâ€Ã…Â¸unda, karÃƒâ€¦Ã…Â¸Ãƒâ€Ã‚Â±lama ekranÃƒâ€Ã‚Â±nda
+    # ve aÃƒÆ’Ã‚Â§Ãƒâ€Ã‚Â±lÃƒâ€Ã‚Â±Ãƒâ€¦Ã…Â¸ karesinde aynÃƒâ€Ã‚Â± gÃƒÆ’Ã‚Â¶rsel, her tema zemininde temiz oturuyor.
     - assets/brand/
 
   fonts:
-    # GÃƒÂ¶vde yazÃ„Â± tipi. Statik aÃ„Å¸Ã„Â±rlÃ„Â±klar bilinÃƒÂ§li tercih: deÃ„Å¸iÃ…Å¸ken sÃƒÂ¼rÃƒÂ¼m
-    # (InterVariable.ttf) her `fontWeight` iÃƒÂ§in ayrÃ„Â±ca `FontVariation`
+    # GÃƒÆ’Ã‚Â¶vde yazÃƒâ€Ã‚Â± tipi. Statik aÃƒâ€Ã…Â¸Ãƒâ€Ã‚Â±rlÃƒâ€Ã‚Â±klar bilinÃƒÆ’Ã‚Â§li tercih: deÃƒâ€Ã…Â¸iÃƒâ€¦Ã…Â¸ken sÃƒÆ’Ã‚Â¼rÃƒÆ’Ã‚Â¼m
+    # (InterVariable.ttf) her `fontWeight` iÃƒÆ’Ã‚Â§in ayrÃƒâ€Ã‚Â±ca `FontVariation`
     # verilmesini gerektirirdi. Lisans: assets/fonts/Inter-LICENSE.txt (OFL).
     - family: Inter
       fonts:
@@ -131,9 +131,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
-    # PatrickHand ve PermanentMarker kaldÃ„Â±rÃ„Â±ldÃ„Â± (D7): paketleniyorlardÃ„Â± ama
-    # `lib/` iÃƒÂ§inde hiÃƒÂ§ kullanÃ„Â±lmÃ„Â±yorlardÃ„Â± Ã¢â‚¬â€ her kuruluma ~283 KB ÃƒÂ¶lÃƒÂ¼ yÃƒÂ¼k.
-    # El yazÃ„Â±sÃ„Â± notlar gerÃƒÂ§ekten gelirse `git show` ile geri dÃƒÂ¶nmek tek adÃ„Â±m.
+    # PatrickHand ve PermanentMarker kaldÃƒâ€Ã‚Â±rÃƒâ€Ã‚Â±ldÃƒâ€Ã‚Â± (D7): paketleniyorlardÃƒâ€Ã‚Â± ama
+    # `lib/` iÃƒÆ’Ã‚Â§inde hiÃƒÆ’Ã‚Â§ kullanÃƒâ€Ã‚Â±lmÃƒâ€Ã‚Â±yorlardÃƒâ€Ã‚Â± ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â her kuruluma ~283 KB ÃƒÆ’Ã‚Â¶lÃƒÆ’Ã‚Â¼ yÃƒÆ’Ã‚Â¼k.
+    # El yazÃƒâ€Ã‚Â±sÃƒâ€Ã‚Â± notlar gerÃƒÆ’Ã‚Â§ekten gelirse `git show` ile geri dÃƒÆ’Ã‚Â¶nmek tek adÃƒâ€Ã‚Â±m.
 
   # To add assets to your application, add an assets section, like this:
   # assets:
