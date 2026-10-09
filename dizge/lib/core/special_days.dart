@@ -7,8 +7,21 @@ import 'package:flutter/material.dart';
 import '../models/task.dart';
 import 'holidays.dart';
 
-/// Bayram şeridinin rengi: kırmızı kategoriyle aynı ton, bayrak kırmızısı.
+/// Milli bayramın rengi: kırmızı kategoriyle aynı ton, bayrak kırmızısı.
 const Color kHolidayColor = Color(0xFFFF5C5C);
+
+/// Diğer resmî tatillerin (yılbaşı, dini bayramlar…) rengi: kehribar.
+const Color kOfficialHolidayColor = Color(0xFFF5B841);
+
+/// Kullanıcının özel gününün (doğum günü) sütun rengi: gül.
+const Color kPersonalDayColor = Color(0xFFE895A6);
+
+/// İşaretin türü: haftalık ızgarada sütunu hangi renge boyayacağını seçer.
+enum DayMarkKind { national, official, personal }
+
+/// Sütun zemininin işaret rengini ne kadar taşıdığı: yazıyı ezmeyecek kadar
+/// hafif, günü bütün ızgarada "özel" okutacak kadar belirgin.
+const double kDayTintAlpha = 0.10;
 
 /// Takvimde bir günün başlığındaki tek işaret.
 class DayMark {
@@ -16,12 +29,14 @@ class DayMark {
     required this.title,
     required this.color,
     required this.icon,
+    required this.kind,
     this.task,
   });
 
   final String title;
   final Color color;
   final IconData icon;
+  final DayMarkKind kind;
 
   /// Kullanıcının özel günüyse kaydı (dokununca düzenlemek için); bayramsa null.
   final Task? task;
@@ -38,8 +53,9 @@ List<DayMark> dayMarksOn(
       if (holidays.shows(h))
         DayMark(
           title: h.title,
-          color: kHolidayColor,
+          color: h.national ? kHolidayColor : kOfficialHolidayColor,
           icon: h.religious ? Icons.nightlight_round : Icons.flag_rounded,
+          kind: h.national ? DayMarkKind.national : DayMarkKind.official,
         ),
     for (final t in tasks)
       if (t.occursAsSpecialOn(day))
@@ -47,9 +63,26 @@ List<DayMark> dayMarksOn(
           title: _specialTitle(t, day),
           color: t.color,
           icon: t.birthYear != null ? Icons.cake_rounded : Icons.star_rounded,
+          kind: DayMarkKind.personal,
           task: t,
         ),
   ];
+}
+
+/// Haftalık ızgarada günün sütun rengi; işaret yoksa null.
+///
+/// Aynı güne iki işaret düşerse (30 Ağustos'ta bir doğum günü) öncelik milli
+/// bayramda, sonra resmî tatilde: sütun tek renk taşıyabilir.
+Color? dayTintOf(List<DayMark> marks) {
+  if (marks.isEmpty) return null;
+  final kind = marks
+      .map((m) => m.kind)
+      .reduce((a, b) => a.index <= b.index ? a : b);
+  return switch (kind) {
+    DayMarkKind.national => kHolidayColor,
+    DayMarkKind.official => kOfficialHolidayColor,
+    DayMarkKind.personal => kPersonalDayColor,
+  };
 }
 
 String _specialTitle(Task t, DateTime day) {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/overlap.dart';
+import '../core/special_days.dart';
 import '../core/time_grid.dart';
 import '../models/task.dart';
 import '../models/task_proposal.dart';
@@ -53,6 +54,7 @@ class WeekTimeGrid extends StatefulWidget {
     this.freeSlots,
     this.proposals,
     this.onTapProposal,
+    this.dayTints,
   });
 
   /// Gösterilen haftanın pazartesisi (saat kırpılmış).
@@ -129,6 +131,10 @@ class WeekTimeGrid extends StatefulWidget {
   /// henüz benim işim değil. Dokununca [onTapProposal].
   final List<List<TaskProposal>>? proposals;
   final void Function(TaskProposal proposal)? onTapProposal;
+
+  /// Gün gün sütun rengi: milli bayram, resmî tatil ya da doğum günü
+  /// (`dayTintOf`). Null olan gün boyanmaz.
+  final List<Color?>? dayTints;
 
   @override
   State<WeekTimeGrid> createState() => _WeekTimeGridState();
@@ -482,6 +488,9 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         ),
       ),
 
+      // 1a) Bayram ve doğum günü sütunları: bütün gün boyunca hafif ton.
+      ..._buildDayTints(width),
+
       // 1b) Ortak boş saat bantları (E2). Dokunuş almaz: banda dokunmak,
       // altındaki boş alana dokunmakla aynı şey — o saatte iş açar.
       ..._buildFreeBands(width),
@@ -516,6 +525,28 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       widget.today.day,
     ).difference(widget.monday).inDays;
     return (diff >= 0 && diff < widget.tasksByDay.length) ? diff : null;
+  }
+
+  /// Özel günlerin sütun zemini. Dokunuş almaz: altındaki boş alana dokunmak
+  /// yine o güne iş açar.
+  List<Widget> _buildDayTints(double canvasWidth) {
+    final tints = widget.dayTints;
+    if (tints == null) return const [];
+    final columnWidth = _columnWidth(canvasWidth);
+    return [
+      for (var d = 0; d < tints.length && d < widget.tasksByDay.length; d++)
+        if (tints[d] case final tint?)
+          Positioned(
+            key: ValueKey('day-tint-$d'),
+            left: d * columnWidth,
+            top: 0,
+            bottom: 0,
+            width: columnWidth,
+            child: IgnorePointer(
+              child: ColoredBox(color: tint.withValues(alpha: kDayTintAlpha)),
+            ),
+          ),
+    ];
   }
 
   /// Herkesin boş olduğu saatlerin arkasındaki parlayan bantlar (E2).

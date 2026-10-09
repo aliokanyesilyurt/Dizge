@@ -581,6 +581,15 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                             .where((t) => t.groupId == activeGroupId)
                             .toList(),
               ];
+              // Başlıktaki simge ve ızgaradaki sütun tonu aynı listeden.
+              final marksByDay = [
+                for (var i = 0; i < visibleDays; i++)
+                  dayMarksOn(
+                    startDay.add(Duration(days: i)),
+                    tasks: store.tasks,
+                    holidays: ref.watch(holidaysProvider),
+                  ),
+              ];
               final currentLabels = [
                 for (var i = 0; i < visibleDays; i++)
                   _weekDays[(startDay.add(Duration(days: i)).weekday - 1) % 7],
@@ -603,14 +612,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                             for (var i = 0; i < visibleDays; i++)
                               store.tasksDueOn(startDay.add(Duration(days: i))),
                           ],
-                          marksByDay: [
-                            for (var i = 0; i < visibleDays; i++)
-                              dayMarksOn(
-                                startDay.add(Duration(days: i)),
-                                tasks: store.tasks,
-                                holidays: ref.watch(holidaysProvider),
-                              ),
-                          ],
+                          marksByDay: marksByDay,
                         ),
                         UntimedRow(
                           monday: startDay,
@@ -662,6 +664,9 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                             proposals: _proposals(store, startDay, visibleDays),
                             onTapProposal: (p) =>
                                 showProposalDecisionSheet(context, p),
+                            dayTints: [
+                              for (final marks in marksByDay) dayTintOf(marks),
+                            ],
                           ),
                           // Boş hafta artık ızgaranın üstünde hiçbir şey
                           // çizmiyor (T2): bilgi başlık çubuğundaki bağlam

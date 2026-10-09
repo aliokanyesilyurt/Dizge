@@ -11,7 +11,12 @@ import '../data/persistence_providers.dart';
 
 /// Takvimde bir günün başlığına yazılan bayram ya da anma günü.
 class Holiday {
-  const Holiday(this.title, {required this.key, this.religious = false});
+  const Holiday(
+    this.title, {
+    required this.key,
+    this.religious = false,
+    this.national = false,
+  });
 
   final String title;
 
@@ -21,7 +26,19 @@ class Holiday {
 
   /// Dini bayram mı (tarihi her yıl kayıyor).
   final bool religious;
+
+  /// Milli bayram mı ([kNationalHolidays]). Haftalık ızgarada diğer resmî
+  /// tatillerden ayrı renge boyanır.
+  final bool national;
 }
+
+/// Milli bayramlar; geri kalan sabit günler ve dini bayramlar resmî tatil.
+const Set<String> kNationalHolidays = {
+  'Ulusal Egemenlik ve Çocuk Bayramı',
+  "Atatürk'ü Anma, Gençlik ve Spor Bayramı",
+  'Zafer Bayramı',
+  'Cumhuriyet Bayramı',
+};
 
 /// Sabit tarihli resmî günler: (ay, gün) → ad.
 const Map<(int, int), String> kFixedHolidays = {
@@ -74,7 +91,11 @@ List<Holiday> holidaysOn(DateTime day) {
   final d = DateTime(day.year, day.month, day.day);
   final out = <Holiday>[];
   final fixed = kFixedHolidays[(d.month, d.day)];
-  if (fixed != null) out.add(Holiday(fixed, key: fixed));
+  if (fixed != null) {
+    out.add(
+      Holiday(fixed, key: fixed, national: kNationalHolidays.contains(fixed)),
+    );
+  }
 
   void religious(String name, List<DateTime> arifes, int days) {
     for (final arife in arifes) {

@@ -156,6 +156,7 @@ class _DayHeaderCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final tint = dayTintOf(marks);
 
     return Semantics(
       button: true,
@@ -170,7 +171,12 @@ class _DayHeaderCell extends StatelessWidget {
           // Hafta sonu ayrımı yalnız zeminde ve çok hafif. Yazıyı soluklaştırıp
           // renkle bağırmak, cumartesiyi okunmaz yapıp hiçbir şey kazandırmaz.
           decoration: BoxDecoration(
-            color: isWeekend ? c.gridWeekend : Colors.transparent,
+            // Bayram ya da doğum günü: sütunun ızgaradaki tonuyla aynı.
+            color: tint != null
+                ? tint.withValues(alpha: kDayTintAlpha)
+                : isWeekend
+                ? c.gridWeekend
+                : Colors.transparent,
             borderRadius: R.radiusSm,
           ),
           child: Padding(

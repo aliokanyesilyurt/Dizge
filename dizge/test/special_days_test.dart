@@ -263,6 +263,47 @@ void main() {
     });
   });
 
+  group('Sütun tonu — milli bayram, resmî tatil, doğum günü', () {
+    Task arda() => Task(
+      title: "Arda'nın doğum günü",
+      date: DateTime(2000, 8, 30),
+      color: const Color(0xFF7FB2E5),
+      repeat: const Repeat(RepeatType.yearly),
+      special: true,
+    );
+
+    Color? tintOn(DateTime day, {List<Task> tasks = const []}) => dayTintOf(
+      dayMarksOn(day, tasks: tasks, holidays: const HolidayPrefs()),
+    );
+
+    test('üç tür üç ayrı renk', () {
+      expect(tintOn(DateTime(2026, 10, 29)), kHolidayColor);
+      expect(tintOn(DateTime(2026, 1, 1)), kOfficialHolidayColor);
+      expect(tintOn(DateTime(2026, 3, 20)), kOfficialHolidayColor);
+      expect(
+        tintOn(
+          DateTime(2026, 8, 31),
+          tasks: [arda()..date = DateTime(2000, 8, 31)],
+        ),
+        kPersonalDayColor,
+      );
+      expect(tintOn(DateTime(2026, 10, 14)), isNull);
+    });
+
+    test('doğum günü milli bayrama denk gelirse sütun bayram renginde', () {
+      expect(tintOn(DateTime(2026, 8, 30), tasks: [arda()]), kHolidayColor);
+    });
+
+    test('yalnız dört bayram milli', () {
+      final national = [
+        for (final k in kFixedHolidays.values)
+          if (kNationalHolidays.contains(k)) k,
+      ];
+      expect(national, hasLength(4));
+      expect(kNationalHolidays.contains('Yılbaşı'), isFalse);
+    });
+  });
+
   testWidgets('telefon genişliğinde Özel Gün düzenleyicisi taşmaz', (
     tester,
   ) async {
