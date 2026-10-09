@@ -68,3 +68,21 @@ Seçenekler (karar K1):
 - Aynı gün iki işaret: ikisi de erişilebilir (`+1`, dokununca liste).
 - Telefon genişliğinde taşma yok (mevcut düzen testlerine eklenir).
 - Pasta simgesi: yılı olmayan doğum günü (K1'e göre).
+
+---
+
+## 6. O4 — Özel günün türü (9 Ekim, kullanıcı onayladı)
+
+"Özel gün yerinde 3'lüyü alt alta ekleme olabilir, tek buton üçe bölünür."
+
+- Düzenleyicinin **Tür** satırında "Özel Gün" kutusu alt alta üç ince düğmeye
+  bölünür: **Doğum günü · Milli bayram · Resmî tatil**. Kutunun yüksekliği
+  ötekilerle aynı kalır.
+- Model: `SpecialKind` (`birthday`, `national`, `official`), payload anahtarı
+  `specialKind`. Anahtar yoksa (eski kayıtlar, bugün eklenen doğum günleri)
+  `birthday` — bugünkü gül rengi değişmez. Göç gerekmez.
+- Haftalık sütun tonu türü izler: milli kırmızı, resmî kehribar, doğum günü
+  gül — hazır bayramlarla aynı üç renk. Böylece başka ülkenin bayramı da
+  kendi rengiyle eklenebilir.
+- Simge türü izler: doğum günü pasta (yıl girilmese de), milli bayram bayrak,
+  resmî tatil takvim. Doğum yılı satırı yalnız doğum gününde görünür.

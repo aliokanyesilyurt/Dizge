@@ -87,6 +87,24 @@ enum RepeatType {
   yearly, // her yıl aynı gün ve ay (doğum günü, yıldönümü)
 }
 
+/// Özel günün türü (O4): haftalık sütunun rengini ve simgeyi seçer.
+///
+/// Kayıtta anahtar yoksa doğum günü: türden önceki bütün özel günler gül
+/// renginde görünüyordu, öyle kalıyor.
+enum SpecialKind {
+  birthday('Doğum günü'),
+  national('Milli bayram'),
+  official('Resmî tatil');
+
+  const SpecialKind(this.label);
+  final String label;
+
+  static SpecialKind byName(String? name) => SpecialKind.values.firstWhere(
+    (k) => k.name == name,
+    orElse: () => SpecialKind.birthday,
+  );
+}
+
 /// Özel gün hatırlatması (G2): ne zaman haber verilsin.
 enum SpecialRemind {
   none('Yok'),
@@ -329,6 +347,9 @@ class Task implements Node {
   /// kayıt türü yerine iş kaydı + bayrak: sunucuda göç gerekmiyor.
   bool special;
 
+  /// Özel günün türü (O4); yalnız [special] iken anlamlı.
+  SpecialKind specialKind;
+
   /// Doğum yılı (isteğe bağlı): "30 yaşında" yazabilmek için.
   int? birthYear;
 
@@ -372,6 +393,7 @@ class Task implements Node {
     this.groupId,
     this.ownerId,
     this.special = false,
+    this.specialKind = SpecialKind.birthday,
     this.birthYear,
     this.specialRemind = SpecialRemind.none,
   }) : id = id ?? newNodeId(),
@@ -615,6 +637,7 @@ class Task implements Node {
     groupId: groupId,
     ownerId: ownerId,
     special: special,
+    specialKind: specialKind,
     birthYear: birthYear,
     specialRemind: specialRemind,
   );
@@ -698,6 +721,8 @@ class Task implements Node {
     ...groupFields(groupId, ownerId),
     // Yalnız özel günde yazılır: işlerin JSON'u büyümesin.
     if (special) 'special': true,
+    if (special && specialKind != SpecialKind.birthday)
+      'specialKind': specialKind.name,
     if (birthYear != null) 'birthYear': birthYear,
     if (specialRemind != SpecialRemind.none) 'remind': specialRemind.name,
   };
@@ -752,6 +777,7 @@ class Task implements Node {
     groupId: j['groupId'] as String?,
     ownerId: j['ownerId'] as String?,
     special: j['special'] == true,
+    specialKind: SpecialKind.byName(j['specialKind'] as String?),
     birthYear: (j['birthYear'] as num?)?.toInt(),
     specialRemind: SpecialRemind.byName(j['remind'] as String?),
   );

@@ -115,7 +115,7 @@ void main() {
       }
 
       await tap(find.text('Tür'));
-      await tap(find.text('Özel Gün'));
+      await tap(find.byKey(const ValueKey('ozel-gun-birthday')));
       expect(find.text('Saat'), findsNothing);
       await tap(find.text('Doğum yılı'));
       await tester.enterText(find.byKey(const ValueKey('dogum-yili')), '1970');
@@ -126,6 +126,46 @@ void main() {
       expect(t.birthYear, 1970);
       expect(t.repeat.type, RepeatType.yearly);
       expect(t.startHour, isNull);
+    });
+
+    testWidgets('düzenleyicide "Milli bayram" seçilir, doğum yılı sorulmaz', (
+      tester,
+    ) async {
+      TaskRepository.all.clear();
+      addTearDown(TaskRepository.all.clear);
+      tester.view.physicalSize = const Size(900, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      late BuildContext ctx;
+      await pumpApp(
+        tester,
+        Builder(
+          builder: (context) {
+            ctx = context;
+            return const Scaffold(body: SizedBox.shrink());
+          },
+        ),
+      );
+      unawaited(showTaskEditor(ctx, date: DateTime(2026, 7, 4)));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, 'Bağımsızlık Günü');
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.text('Tür'));
+      await tap(find.byKey(const ValueKey('ozel-gun-national')));
+      expect(find.text('Doğum yılı'), findsNothing);
+      await tap(find.text('Ekle'));
+
+      final t = TaskRepository.all.single;
+      expect(t.special, isTrue);
+      expect(t.specialKind, SpecialKind.national);
+      expect(t.birthYear, isNull);
     });
   });
 
@@ -292,6 +332,35 @@ void main() {
 
     test('doğum günü milli bayrama denk gelirse sütun bayram renginde', () {
       expect(tintOn(DateTime(2026, 8, 30), tasks: [arda()]), kHolidayColor);
+    });
+
+    test('kullanıcının milli bayramı ve resmî tatili kendi renginde', () {
+      Task own(SpecialKind kind) => Task(
+        title: 'Bağımsızlık Günü',
+        date: DateTime(2000, 7, 4),
+        color: const Color(0xFF7FB2E5),
+        repeat: const Repeat(RepeatType.yearly),
+        special: true,
+        specialKind: kind,
+      );
+      final day = DateTime(2026, 7, 4);
+      expect(tintOn(day, tasks: [own(SpecialKind.national)]), kHolidayColor);
+      expect(
+        tintOn(day, tasks: [own(SpecialKind.official)]),
+        kOfficialHolidayColor,
+      );
+      expect(
+        tintOn(day, tasks: [own(SpecialKind.birthday)]),
+        kPersonalDayColor,
+      );
+    });
+
+    test('tür kayda yazılır; anahtarı olmayan eski kayıt doğum günü', () {
+      final t = arda()..specialKind = SpecialKind.national;
+      expect(Task.fromJson(t.toJson()).specialKind, SpecialKind.national);
+      final old = arda().toJson()..remove('specialKind');
+      expect(Task.fromJson(old).specialKind, SpecialKind.birthday);
+      expect(arda().toJson().containsKey('specialKind'), isFalse);
     });
 
     test('yalnız dört bayram milli', () {

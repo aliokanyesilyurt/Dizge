@@ -79,6 +79,88 @@ class BigChoice extends StatelessWidget {
   }
 }
 
+/// [SplitChoice]'ın bir dilimi.
+class SplitOption {
+  const SplitOption({
+    this.key,
+    required this.icon,
+    required this.title,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Key? key;
+  final IconData icon;
+  final String title;
+  final bool selected;
+  final VoidCallback onTap;
+}
+
+/// [BigChoice] boyunda, alt alta ince dilimlere bölünmüş bir seçim kutusu:
+/// tek bir seçeneğin türleri (Özel Gün → doğum günü, milli bayram, resmî
+/// tatil). Satırdaki öteki kutularla aynı yükseklikte durur.
+class SplitChoice extends StatelessWidget {
+  const SplitChoice({super.key, required this.options});
+
+  final List<SplitOption> options;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      children: [
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(height: S.hair),
+          Expanded(child: _slice(c, options[i])),
+        ],
+      ],
+    );
+  }
+
+  Widget _slice(AppPalette c, SplitOption o) => GestureDetector(
+    key: o.key,
+    onTap: o.onTap,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: AnimatedContainer(
+        duration: Motion.base,
+        curve: Motion.curve,
+        padding: const EdgeInsets.symmetric(horizontal: S.sm),
+        decoration: BoxDecoration(
+          color: o.selected ? c.accentSoft : c.surface,
+          borderRadius: R.radiusSm,
+          border: Border.all(
+            color: o.selected ? c.accent : c.line,
+            width: o.selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              o.icon,
+              size: I.sm,
+              color: o.selected ? c.navActiveInk : c.inkDim,
+            ),
+            const SizedBox(width: S.xs),
+            Expanded(
+              child: Text(
+                o.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: o.selected ? c.navActiveInk : c.ink,
+                  fontSize: T.caption,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class ChoiceChipTile extends StatelessWidget {
   final String text;
   final bool selected;

@@ -13,7 +13,7 @@ const Color kHolidayColor = Color(0xFFFF5C5C);
 /// Diğer resmî tatillerin (yılbaşı, dini bayramlar…) rengi: kehribar.
 const Color kOfficialHolidayColor = Color(0xFFF5B841);
 
-/// Kullanıcının özel gününün (doğum günü) sütun rengi: gül.
+/// Doğum gününün sütun rengi: gül.
 const Color kPersonalDayColor = Color(0xFFE895A6);
 
 /// İşaretin türü: haftalık ızgarada sütunu hangi renge boyayacağını seçer.
@@ -62,12 +62,23 @@ List<DayMark> dayMarksOn(
         DayMark(
           title: _specialTitle(t, day),
           color: t.color,
-          icon: t.birthYear != null ? Icons.cake_rounded : Icons.star_rounded,
-          kind: DayMarkKind.personal,
+          icon: specialKindIcon(t.specialKind),
+          kind: switch (t.specialKind) {
+            SpecialKind.birthday => DayMarkKind.personal,
+            SpecialKind.national => DayMarkKind.national,
+            SpecialKind.official => DayMarkKind.official,
+          },
           task: t,
         ),
   ];
 }
+
+/// Özel günün türünün simgesi: başlıkta da düzenleyicide de aynı.
+IconData specialKindIcon(SpecialKind kind) => switch (kind) {
+  SpecialKind.birthday => Icons.cake_rounded,
+  SpecialKind.national => Icons.flag_rounded,
+  SpecialKind.official => Icons.event_available_rounded,
+};
 
 /// Haftalık ızgarada günün sütun rengi; işaret yoksa null.
 ///

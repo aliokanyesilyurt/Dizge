@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/due_labels.dart';
+import '../core/special_days.dart';
 import '../core/telemetry.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
@@ -90,6 +91,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   /// Özel gün (G2): saatsiz, yıllık, yapılacaklara girmez.
   late bool _special;
+  late SpecialKind _specialKind;
   late SpecialRemind _specialRemind;
 
   /// Aynı anda tek bir özellik satırı açık kalır (sade tutmak için).
@@ -131,6 +133,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     _due = e?.dueDate;
     _drawMode = e?.sketch != null && !e!.sketch!.isEmpty;
     _special = e?.special ?? widget.special;
+    _specialKind = e?.specialKind ?? SpecialKind.birthday;
     _specialRemind = e?.specialRemind ?? SpecialRemind.none;
     _birthYear = TextEditingController(text: e?.birthYear?.toString() ?? '');
 
@@ -204,8 +207,12 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ..repeat = repeat
       ..date = _date
       ..special = special
+      ..specialKind = special ? _specialKind : SpecialKind.birthday
       ..specialRemind = special ? _specialRemind : SpecialRemind.none
-      ..birthYear = special ? int.tryParse(_birthYear.text.trim()) : null;
+      // Doğum yılı yalnız doğum gününde: bayramın "yaşı" olmaz.
+      ..birthYear = special && _specialKind == SpecialKind.birthday
+          ? int.tryParse(_birthYear.text.trim())
+          : null;
     // Özel gün bir işaret, iş değil: saat, süre, son gün taşımaz.
     if (special) {
       task
@@ -311,7 +318,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                       }),
                     ),
                   _dateRow(),
-                  if (_special) _birthYearRow(),
+                  if (_special && _specialKind == SpecialKind.birthday)
+                    _birthYearRow(),
                   if (_special) _specialRemindRow(),
                   if (!_isRoutine && !_special) _dueRow(),
                   if (!_special) ...[
@@ -479,13 +487,13 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   Widget _kindRow(AppPalette c) {
     final kind = _special
-        ? 'Özel Gün'
+        ? _specialKind.label
         : _isRoutine
         ? 'Rutin'
         : 'Tek Günlük';
     return PropertyRow(
       icon: _special
-          ? Icons.cake_rounded
+          ? specialKindIcon(_specialKind)
           : _isRoutine
           ? Icons.repeat_rounded
           : Icons.today_rounded,
@@ -494,50 +502,61 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       valueColor: _isRoutine || _special ? c.accent : c.ink,
       open: _open == 'kind',
       onTap: () => _toggle('kind'),
-      child: Row(
-        children: [
-          Expanded(
-            child: BigChoice(
-              icon: Icons.today_rounded,
-              title: 'Tek Günlük',
-              subtitle: 'Sadece seçilen günde',
-              selected: !_isRoutine && !_special,
-              onTap: () => setState(() {
-                _special = false;
-                _repeatType = RepeatType.once;
-              }),
-            ),
-          ),
-          const SizedBox(width: S.sm),
-          Expanded(
-            child: BigChoice(
-              icon: Icons.repeat_rounded,
-              title: 'Rutin',
-              subtitle: 'Tekrar ederek gelir',
-              selected: _isRoutine && !_special,
-              onTap: () => setState(() {
-                if (!_isRoutine || _special) {
+      // Özel Gün kutusu üçe bölünüyor (O4); yüksekliği yanındakilerle aynı
+      // kalsın diye satır en yüksek kutuya göre geriliyor.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: BigChoice(
+                icon: Icons.today_rounded,
+                title: 'Tek Günlük',
+                subtitle: 'Sadece seçilen günde',
+                selected: !_isRoutine && !_special,
+                onTap: () => setState(() {
                   _special = false;
-                  _repeatType = RepeatType.daily;
-                  _open = 'repeat';
-                }
-              }),
+                  _repeatType = RepeatType.once;
+                }),
+              ),
             ),
-          ),
-          const SizedBox(width: S.sm),
-          Expanded(
-            child: BigChoice(
-              icon: Icons.cake_rounded,
-              title: 'Özel Gün',
-              subtitle: 'Her yıl takvimde',
-              selected: _special,
-              onTap: () => setState(() {
-                _special = true;
-                _repeatType = RepeatType.yearly;
-              }),
+            const SizedBox(width: S.sm),
+            Expanded(
+              child: BigChoice(
+                icon: Icons.repeat_rounded,
+                title: 'Rutin',
+                subtitle: 'Tekrar ederek gelir',
+                selected: _isRoutine && !_special,
+                onTap: () => setState(() {
+                  if (!_isRoutine || _special) {
+                    _special = false;
+                    _repeatType = RepeatType.daily;
+                    _open = 'repeat';
+                  }
+                }),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: S.sm),
+            Expanded(
+              child: SplitChoice(
+                options: [
+                  for (final k in SpecialKind.values)
+                    SplitOption(
+                      key: ValueKey('ozel-gun-${k.name}'),
+                      icon: specialKindIcon(k),
+                      title: k.label,
+                      selected: _special && _specialKind == k,
+                      onTap: () => setState(() {
+                        _special = true;
+                        _specialKind = k;
+                        _repeatType = RepeatType.yearly;
+                      }),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
