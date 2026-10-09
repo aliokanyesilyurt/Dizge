@@ -21,7 +21,7 @@ enum DayMarkKind { national, official, personal }
 
 /// Sütun zemininin işaret rengini ne kadar taşıdığı: yazıyı ezmeyecek kadar
 /// hafif, günü bütün ızgarada "özel" okutacak kadar belirgin.
-const double kDayTintAlpha = 0.10;
+const double kDayTintAlpha = 0.14;
 
 /// Takvimde bir günün başlığındaki tek işaret.
 class DayMark {

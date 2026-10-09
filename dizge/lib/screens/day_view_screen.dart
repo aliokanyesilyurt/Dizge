@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/due_labels.dart';
+import '../core/holidays.dart';
+import '../core/special_days.dart';
 import '../core/time_grid.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
@@ -114,9 +116,19 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
     final done = tasks.where((t) => t.isDoneOn(d)).length;
     final today = Task.dayKey(DateTime.now());
     final isToday = d == today;
+    final tint = dayTintOf(
+      dayMarksOn(
+        d,
+        tasks: ref.watch(appStoreProvider).tasks,
+        holidays: ref.watch(holidaysProvider),
+      ),
+    );
 
     return Scaffold(
-      backgroundColor: c.bg,
+      // Bayram ya da doğum günü: bütün sayfa o günün tonunda.
+      backgroundColor: tint == null
+          ? c.bg
+          : Color.alphaBlend(tint.withValues(alpha: kDayTintAlpha), c.bg),
       body: SafeArea(
         child: Column(
           children: [

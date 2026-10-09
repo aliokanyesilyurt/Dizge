@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/due_labels.dart';
+import '../core/holidays.dart';
 import '../core/navigation_controller.dart';
 import '../core/pool_panel_controller.dart';
+import '../core/special_days.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
 import '../theme.dart';
@@ -236,6 +238,7 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
 
   Widget _monthColumn(AppPalette c, DateTime today, AppStore store) {
     final split = _split;
+    final holidays = ref.watch(holidaysProvider);
     // Sayfa sayısı yok: takvimin ne sonu var ne başı. Sayfalar tembel
     // kurulduğu için sınırsızlığın bedeli de sıfır.
     final pages = PageView.builder(
@@ -261,6 +264,9 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
             selectedDay: _shownSelection,
             store: store,
             compact: split,
+            tintOf: (day) => dayTintOf(
+              dayMarksOn(day, tasks: store.tasks, holidays: holidays),
+            ),
             onTapDay: _tapDay,
             onToggleTask: _toggleTask,
             onCancelTask: _cancelTask,
@@ -446,6 +452,9 @@ class _Grid extends StatelessWidget {
 
   /// Bölünmüş (telefon) düzen: hücrede ad yok, yalnız renk çizgileri.
   final bool compact;
+
+  /// Günün bayram / doğum günü tonu (`dayTintOf`); yoksa null.
+  final Color? Function(DateTime day) tintOf;
   final void Function(DateTime date) onTapDay;
 
   /// Hucredeki bir is satirina dokunuldu: o gunu tamamla / geri al.
@@ -467,6 +476,7 @@ class _Grid extends StatelessWidget {
     required this.selectedDay,
     required this.store,
     this.compact = false,
+    required this.tintOf,
     required this.onTapDay,
     required this.onToggleTask,
     required this.onCancelTask,
@@ -489,6 +499,7 @@ class _Grid extends StatelessWidget {
                   date: date,
                   store: store,
                   compact: compact,
+                  tint: date == null ? null : tintOf(date),
                   isWeekend: dow >= 5,
                   isToday: date != null && DateUtils.isSameDay(date, today),
                   isSelected:
@@ -514,6 +525,9 @@ class _Cell extends StatelessWidget {
   final DateTime? date;
   final AppStore store;
   final bool compact;
+
+  /// Bayram ya da doğum günü tonu; hücre zemini bu renge çalar.
+  final Color? tint;
   final bool isWeekend;
   final bool isToday;
 
@@ -534,6 +548,7 @@ class _Cell extends StatelessWidget {
     required this.date,
     required this.store,
     this.compact = false,
+    this.tint,
     required this.isWeekend,
     required this.isToday,
     required this.isSelected,
@@ -564,10 +579,13 @@ class _Cell extends StatelessWidget {
     final c = context.colors;
     final tasks = _tasksOn(store, date!);
 
-    // Seçili gün en baskın; sonra bugün; sonra hafta içi/sonu tonu.
+    // Seçili gün en baskın; sonra bayram / doğum günü; sonra hafta içi/sonu.
+    final base = isWeekend ? c.gridWeekend : c.gridDay;
     final Color fill = isSelected
         ? c.accentSoft
-        : (isWeekend ? c.gridWeekend : c.gridDay);
+        : tint != null
+        ? Color.alphaBlend(tint!.withValues(alpha: kDayTintAlpha), base)
+        : base;
 
     final Color borderColor = isSelected
         ? c.accent

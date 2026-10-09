@@ -86,3 +86,13 @@ Seçenekler (karar K1):
   kendi rengiyle eklenebilir.
 - Simge türü izler: doğum günü pasta (yıl girilmese de), milli bayram bayrak,
   resmî tatil takvim. Doğum yılı satırı yalnız doğum gününde görünür.
+
+## 7. Bütün görünümlerde ton (9 Ekim, kullanıcı)
+
+"Rengi niye tüm ekranlarda yapmıyorsun… aylıkta da değişsin."
+
+- Aylık: hücre zemini tona çalar (seçili gün yine baskın).
+- Günlük: bütün sayfa zemini o günün tonunda.
+- Yıllık: gün kutusu tonlu (küçük kutuda iki kat koyu).
+- Ton %10'dan %14'e çıktı: koyu temada fark edilmiyordu.
+- Sürüm numarası değişmedi (1.3.2), kullanıcı henüz indirmemişti.

@@ -211,7 +211,11 @@ class _MiniMonthState extends State<_MiniMonth> {
         padding: const EdgeInsets.all(S.hair),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: isToday ? c.accent : Colors.transparent,
+            color: isToday
+                ? c.accent
+                : special != null
+                ? dayTintOf(special)!.withValues(alpha: kDayTintAlpha * 2)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(5),
           ),
           child: Column(
