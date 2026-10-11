@@ -14,7 +14,7 @@ const String kUsageModeKey = 'settings.usageMode';
 /// belirler. Ekranların hiçbiri kaybolmaz.
 enum UsageMode {
   /// Bugünkü davranış: klavye. Ajanda sekmesi görünmez.
-  klasik('Klasik', 'Klavyeyle yaz — bugünkü davranış'),
+  klasik('Klasik', 'Klavyeyle yaz, bugünkü gibi'),
 
   /// Kalem önde: yeni iş eklemek önce ajanda sayfasını açar, klavye bir tık
   /// uzakta kalır.

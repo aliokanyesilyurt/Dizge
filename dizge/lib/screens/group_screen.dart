@@ -7,6 +7,7 @@ import '../core/group_context.dart';
 import '../core/profile_directory.dart';
 import '../models/group.dart';
 import '../theme.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/user_avatar.dart';
 import 'member_week_screen.dart';
 
@@ -106,10 +107,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
             if (_error != null)
               Text(_error!, style: TextStyle(color: c.danger))
             else if (_members == null)
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: CircularProgressIndicator(),
-              )
+              const SkeletonList()
             else
               ..._members!.map(
                 (m) => _MemberTile(
@@ -225,7 +223,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         title: const Text('Gruptan çık'),
         content: Text(
           '"${_group.name}" grubunun işleri bu cihazdan kaldırılacak. '
-          'Gruptaki diğer kişilerde durmaya devam eder — silinmiyorlar, '
+          'Gruptaki diğer kişilerde durmaya devam eder. Silinmiyorlar, '
           'yalnız senin görüşünden çıkıyorlar.',
         ),
         actions: [
@@ -531,9 +529,7 @@ class VisibilityPicker extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    level == value
-                        ? Ic.radioButtonFill
-                        : Ic.circle,
+                    level == value ? Ic.radioButtonFill : Ic.circle,
                     size: I.sm,
                     color: level == value ? c.accent : c.inkFaint,
                   ),

@@ -64,10 +64,7 @@ class _PasswordFieldState extends State<PasswordField> {
         hintText: widget.hint,
         suffixIcon: IconButton(
           tooltip: _visible ? 'Parolayı gizle' : 'Parolayı göster',
-          icon: Icon(
-            _visible ? Ic.eyeSlash : Ic.eye,
-            size: I.sm,
-          ),
+          icon: Icon(_visible ? Ic.eyeSlash : Ic.eye, size: I.sm),
           onPressed: () => setState(() => _visible = !_visible),
         ),
       ),
@@ -190,11 +187,7 @@ class _Check extends StatelessWidget {
         excludeSemantics: true,
         child: Row(
           children: [
-            Icon(
-              ok ? Ic.checkCircleFill : Ic.circle,
-              size: I.xs,
-              color: color,
-            ),
+            Icon(ok ? Ic.checkCircleFill : Ic.circle, size: I.xs, color: color),
             const SizedBox(width: S.sm),
             Text(
               text,

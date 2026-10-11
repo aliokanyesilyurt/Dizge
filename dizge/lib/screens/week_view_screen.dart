@@ -345,9 +345,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                 child: Row(
                   children: [
                     Icon(
-                      task.isRoutine
-                          ? Ic.repeat
-                          : Ic.tray,
+                      task.isRoutine ? Ic.repeat : Ic.tray,
                       size: I.xs,
                       color: context.colors.inkFaint,
                     ),

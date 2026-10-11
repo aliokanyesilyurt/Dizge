@@ -86,11 +86,7 @@ class PropertyRow extends StatelessWidget {
                       turns: open ? 0.25 : 0,
                       duration: Motion.base,
                       curve: Motion.curve,
-                      child: Icon(
-                        Ic.caretRight,
-                        size: I.md,
-                        color: c.inkFaint,
-                      ),
+                      child: Icon(Ic.caretRight, size: I.md, color: c.inkFaint),
                     ),
                   ],
                 ),

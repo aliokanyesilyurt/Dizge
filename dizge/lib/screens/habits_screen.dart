@@ -7,6 +7,7 @@ import '../models/task.dart' show kTaskColors;
 import '../theme.dart';
 import '../widgets/content_column.dart';
 import '../widgets/habit_heatmap.dart';
+import '../widgets/pressable.dart';
 import 'section_header.dart';
 import 'task_list_scaffold.dart' show EmptyState;
 
@@ -24,9 +25,11 @@ class HabitsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: c.bg,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAddHabit(context, store),
-        child: const Icon(Ic.plus, size: I.lg),
+      floatingActionButton: Pressable(
+        child: FloatingActionButton(
+          onPressed: () => _showAddHabit(context, store),
+          child: const Icon(Ic.plus, size: I.lg),
+        ),
       ),
       body: SafeArea(
         child: ContentColumn(
@@ -141,11 +144,7 @@ class _HabitCard extends ConsumerWidget {
               const SizedBox(width: S.hair),
               IconButton(
                 onPressed: () => _confirmDelete(context, store, habit),
-                icon: Icon(
-                  Ic.dotsThree,
-                  size: I.md,
-                  color: c.inkFaint,
-                ),
+                icon: Icon(Ic.dotsThree, size: I.md, color: c.inkFaint),
               ),
             ],
           ),

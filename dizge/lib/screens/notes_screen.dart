@@ -6,6 +6,7 @@ import '../models/node.dart';
 import '../services/link_index.dart';
 import '../theme.dart';
 import '../widgets/owner_avatar.dart';
+import '../widgets/pressable.dart';
 import 'section_header.dart';
 import 'task_list_scaffold.dart' show EmptyState;
 
@@ -59,13 +60,15 @@ class _NoteList extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: c.bg,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          final note = Note(title: 'Yeni not');
-          store.addNote(note);
-          onOpen(note.id);
-        },
-        child: const Icon(Ic.plus, size: I.lg),
+      floatingActionButton: Pressable(
+        child: FloatingActionButton(
+          onPressed: () {
+            final note = Note(title: 'Yeni not');
+            store.addNote(note);
+            onOpen(note.id);
+          },
+          child: const Icon(Ic.plus, size: I.lg),
+        ),
       ),
       body: SafeArea(
         child: Column(
@@ -335,11 +338,7 @@ class _NoteDetailState extends ConsumerState<_NoteDetail> {
                   IconButton(
                     onPressed: _back,
                     tooltip: 'Geri',
-                    icon: Icon(
-                      Ic.arrowLeft,
-                      size: I.md,
-                      color: c.inkDim,
-                    ),
+                    icon: Icon(Ic.arrowLeft, size: I.md, color: c.inkDim),
                   ),
                   const Spacer(),
                   TextButton.icon(
@@ -530,9 +529,7 @@ class _LinkChip extends StatelessWidget {
               Icon(
                 broken
                     ? Ic.linkBreak
-                    : (isNote
-                          ? Ic.fileText
-                          : Ic.checkCircleFill),
+                    : (isNote ? Ic.fileText : Ic.checkCircleFill),
                 size: I.xs,
                 color: color,
               ),
@@ -581,7 +578,7 @@ class _BacklinkRow extends StatelessWidget {
               Icon(
                 isTask ? Ic.checkCircleFill : Ic.fileText,
                 size: I.sm,
-                color: isTask ? c.secondary : c.accent,
+                color: isTask ? c.accent : c.inkDim,
               ),
               const SizedBox(width: S.md),
               Expanded(
@@ -697,7 +694,7 @@ class _LinkPickerState extends State<_LinkPicker> {
                             ? Ic.checkCircleFill
                             : Ic.fileText,
                         size: I.md,
-                        color: n.kind == NodeKind.task ? c.secondary : c.accent,
+                        color: n.kind == NodeKind.task ? c.accent : c.inkDim,
                       ),
                       title: Text(
                         n.title.isEmpty ? 'Başlıksız' : n.title,

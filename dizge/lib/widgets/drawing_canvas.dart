@@ -113,11 +113,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
             IconButton(
               tooltip: 'Temizle',
               visualDensity: VisualDensity.compact,
-              icon: Icon(
-                Ic.trash,
-                size: I.md,
-                color: c.inkDim,
-              ),
+              icon: Icon(Ic.trash, size: I.md, color: c.inkDim),
               onPressed: _clear,
             ),
           ],

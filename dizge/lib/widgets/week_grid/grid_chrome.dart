@@ -37,9 +37,10 @@ class HourGutter extends StatelessWidget {
                 // saat sütunu dekorasyon değil, saati oradan okuyorsun.
                 // `inkDim` hâlâ ikincil ama AA'yı iki temada da geçiyor.
                 color: c.inkDim,
+                fontFamily: kMonoFamily,
+                fontFamilyFallback: kFontFallback,
                 fontSize: T.dense,
                 fontWeight: FontWeight.w500,
-                letterSpacing: 0.2,
               ),
             ),
           ),

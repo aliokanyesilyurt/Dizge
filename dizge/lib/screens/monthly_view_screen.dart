@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/cancel_action.dart';
 import '../widgets/due_badge.dart';
 import '../widgets/owner_avatar.dart';
+import '../widgets/pressable.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
@@ -198,13 +199,15 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => showQuickAdd(
-          context,
-          date: _selectedDay ?? Task.dayKey(DateTime.now()),
+      floatingActionButton: Pressable(
+        child: FloatingActionButton(
+          onPressed: () => showQuickAdd(
+            context,
+            date: _selectedDay ?? Task.dayKey(DateTime.now()),
+          ),
+          tooltip: 'Hızlı ekle',
+          child: const Icon(Ic.plus, size: I.lg),
         ),
-        tooltip: 'Hızlı ekle',
-        child: const Icon(Ic.plus, size: I.lg),
       ),
     );
   }
@@ -351,11 +354,7 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
             ),
           ),
           IconButton(
-            icon: Icon(
-              Ic.caretRight,
-              color: c.inkDim,
-              size: I.md,
-            ),
+            icon: Icon(Ic.caretRight, color: c.inkDim, size: I.md),
             tooltip: 'Sonraki ay',
             onPressed: () => _shift(1),
           ),
@@ -719,8 +718,7 @@ class _Cell extends StatelessWidget {
             const Spacer(),
             if (extra > 0)
               Flexible(child: _MoreLabel(count: extra, bare: true)),
-            if (hasDue)
-              Icon(Ic.flagFill, size: T.dense, color: c.accent),
+            if (hasDue) Icon(Ic.flagFill, size: T.dense, color: c.accent),
           ],
         ),
         const SizedBox(height: S.hair),
@@ -938,9 +936,7 @@ class _TaskBoxState extends State<_TaskBox> {
                           ? Ic.checkCircleFill
                           // İptal edilen gün ✓ değil ↷: "yapıldı" ile
                           // "bugünlük geçildi" aynı işaretle anlatılamaz.
-                          : (cancelled
-                                ? cancelIcon(false)
-                                : Ic.circle),
+                          : (cancelled ? cancelIcon(false) : Ic.circle),
                       size: roomy ? I.sm : I.xs,
                       color: done
                           ? c.inkFaint
@@ -1365,11 +1361,7 @@ class _RoutinesSheet extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                            Icon(
-                              Ic.caretRight,
-                              size: I.md,
-                              color: c.inkFaint,
-                            ),
+                            Icon(Ic.caretRight, size: I.md, color: c.inkFaint),
                           ],
                         ),
                       ),

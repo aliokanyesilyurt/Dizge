@@ -12,6 +12,7 @@ import '../models/group.dart';
 import '../models/task.dart';
 import '../theme.dart';
 import '../widgets/proposal_sheets.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/user_avatar.dart';
 
 /// Bir grup üyesinin kişisel haftası, salt okunur (E1).
@@ -153,7 +154,7 @@ class _MemberWeekScreenState extends ConsumerState<MemberWeekScreen> {
                 onDropTask: (task, day, hour) =>
                     _propose(day, hour, template: task),
               ),
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const SkeletonWeek(),
               error: (_, _) => _ErrorNote(onRetry: _refresh),
             ),
           ),

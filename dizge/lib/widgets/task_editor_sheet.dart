@@ -422,10 +422,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     width: 36,
     height: 4,
     margin: const EdgeInsets.only(top: S.md, bottom: S.sm),
-    decoration: BoxDecoration(
-      color: c.line,
-      borderRadius: R.radiusHair,
-    ),
+    decoration: BoxDecoration(color: c.line, borderRadius: R.radiusHair),
   );
 
   Widget _titleField(AppPalette c) => Padding(
@@ -435,10 +432,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
         Container(
           width: 4,
           height: 28,
-          decoration: BoxDecoration(
-            color: _color,
-            borderRadius: R.radiusHair,
-          ),
+          decoration: BoxDecoration(color: _color, borderRadius: R.radiusHair),
         ),
         const SizedBox(width: S.md),
         Expanded(
@@ -472,11 +466,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
         if (widget.existing != null)
           IconButton(
             tooltip: 'Sil',
-            icon: Icon(
-              Ic.trash,
-              size: I.md,
-              color: c.inkDim,
-            ),
+            icon: Icon(Ic.trash, size: I.md, color: c.inkDim),
             onPressed: _delete,
           ),
       ],
@@ -599,7 +589,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
         keyboardType: TextInputType.number,
         maxLength: 4,
         decoration: const InputDecoration(
-          hintText: 'Örn. 1996 — doğum günü değilse boş bırak',
+          hintText: 'Örn. 1996. Doğum günü değilse boş bırak',
           counterText: '',
         ),
         onChanged: (_) => setState(() {}),

@@ -45,11 +45,8 @@ class BrandMark extends StatelessWidget {
         filterQuality: FilterQuality.high,
         // Görsel yüklenemezse marka yerine boşluk bırakmak, kenar çubuğunun
         // tepesinde açıklanamayan bir delik olurdu.
-        errorBuilder: (context, _, _) => Icon(
-          Ic.sparkle,
-          size: size * 8 / 15,
-          color: c.accent,
-        ),
+        errorBuilder: (context, _, _) =>
+            Icon(Ic.sparkle, size: size * 8 / 15, color: c.accent),
       ),
     );
   }

@@ -78,15 +78,12 @@ class _RingPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Değere göre vurgu→ikincil renk geçişli yay.
+    // Düz vurgu rengi: eskiden camgöbeği→pembe geçişliydi, Taste S3 ile
+    // tek vurgu kaldı. Geçiş bir şey anlatmıyordu, yalnız süslüyordu.
     final rect = Rect.fromCircle(center: center, radius: radius);
     final sweep = 2 * pi * value;
     final paint = Paint()
-      ..shader = SweepGradient(
-        startAngle: -pi / 2,
-        endAngle: 3 * pi / 2,
-        colors: [palette.accent, palette.secondary, palette.accent],
-      ).createShader(rect)
+      ..color = palette.accent
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round;
@@ -402,7 +399,7 @@ class VBarChart extends StatelessWidget {
                             curve: Motion.curve,
                             decoration: BoxDecoration(
                               color: i == highlightIndex
-                                  ? c.secondary
+                                  ? c.ink
                                   : color.withValues(
                                       alpha: values[i] < 0 ? 0.15 : 0.8,
                                     ),
@@ -416,7 +413,7 @@ class VBarChart extends StatelessWidget {
                     Text(
                       labels[i],
                       style: TextStyle(
-                        color: i == highlightIndex ? c.secondary : c.inkFaint,
+                        color: i == highlightIndex ? c.ink : c.inkFaint,
                         fontSize: T.dense,
                         fontWeight: FontWeight.w600,
                       ),

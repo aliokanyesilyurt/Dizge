@@ -200,7 +200,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final nav = ref.watch(navigationProvider);
 
     final content = AnimatedSwitcher(
-      duration: Motion.slow,
+      duration: Motion.of(context, Motion.base),
       switchInCurve: Motion.curve,
       switchOutCurve: Curves.easeIn,
       transitionBuilder: (child, animation) => FadeTransition(
@@ -359,7 +359,7 @@ class _OfflineBanner extends ConsumerWidget {
                   Icon(Ic.cloudSlash, size: I.xs, color: c.inkFaint),
                   const SizedBox(width: S.sm),
                   Text(
-                    'Çevrimdışı — değişiklikler cihazda saklanıyor',
+                    'Çevrimdışı. Değişiklikler cihazda saklanıyor',
                     style: TextStyle(
                       color: c.inkFaint,
                       fontSize: T.micro,

@@ -70,7 +70,7 @@ class AccountSection extends ConsumerWidget {
           icon: Ic.userSwitch,
           iconColor: c.inkDim,
           title: 'Hesap değiştir',
-          subtitle: 'Çıkıp başka hesapla gir — bu cihazdaki planlar silinir',
+          subtitle: 'Çıkıp başka hesapla gir. Bu cihazdaki planlar silinir',
           onTap: () => _signOut(context, ref, switchAccount: true),
         ),
         ActionTile(

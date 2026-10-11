@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/content_column.dart';
 import '../widgets/due_badge.dart';
 import '../widgets/owner_avatar.dart';
+import '../widgets/pressable.dart';
 import '../widgets/task_check.dart';
 import 'section_header.dart';
 
@@ -100,7 +101,12 @@ class TaskListScaffold extends StatelessWidget {
               SectionHeader(title: title, subtitle: subtitle),
               Expanded(
                 child: tasks.isEmpty
-                    ? EmptyState(icon: emptyIcon, text: emptyText)
+                    ? EmptyState(
+                        icon: emptyIcon,
+                        text: emptyText,
+                        actionLabel: 'Ekle',
+                        onAction: onAdd,
+                      )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(
                           S.gutter,
@@ -128,9 +134,11 @@ class TaskListScaffold extends StatelessWidget {
       ),
       floatingActionButton: onAdd == null
           ? null
-          : FloatingActionButton(
-              onPressed: onAdd,
-              child: const Icon(Ic.plus, size: I.lg),
+          : Pressable(
+              child: FloatingActionButton(
+                onPressed: onAdd,
+                child: const Icon(Ic.plus, size: I.lg),
+              ),
             ),
     );
   }
@@ -146,52 +154,60 @@ class EmptyState extends StatelessWidget {
   final String? title;
   final String text;
 
+  /// Boş durumdan çıkışın yolu: "ilk işi ekle" gibi tek bir eylem (Taste T6).
+  /// Boş ekran yalnız "burada bir şey yok" dememeli, nasıl dolacağını da
+  /// göstermeli.
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
   const EmptyState({
     super.key,
     required this.icon,
     required this.text,
     this.title,
+    this.actionLabel,
+    this.onAction,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: S.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              // Sayfada tek başına duran simge: daire [I.hero], içindeki ikon
-              // [I.lg]. İkisi de ölçekten okunur ki boş durum, dolu hâlin
-              // ritminden kopmasın.
-              width: I.hero,
-              height: I.hero,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: c.surface,
-                shape: BoxShape.circle,
-                border: Border.all(color: c.lineSoft),
-              ),
-              child: Icon(icon, size: I.lg, color: c.inkFaint),
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: S.xxl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            // Sayfada tek başına duran simge. Daire değil, uygulamanın köşe
+            // dilindeki bir kare (Taste T9).
+            width: I.hero,
+            height: I.hero,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: R.radiusMd,
+              border: Border.all(color: c.lineSoft),
             ),
-            const SizedBox(height: S.lg),
-            if (title != null) ...[
-              Text(
-                title!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: c.inkDim,
-                  fontSize: T.strong,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.1,
-                ),
-              ),
-              const SizedBox(height: S.xs),
-            ],
+            child: Icon(icon, size: I.lg, color: c.inkFaint),
+          ),
+          const SizedBox(height: S.lg),
+          if (title != null) ...[
             Text(
+              title!,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: c.inkDim,
+                fontSize: T.strong,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.1,
+              ),
+            ),
+            const SizedBox(height: S.xs),
+          ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Text(
               text,
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -201,8 +217,35 @@ class EmptyState extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
             ),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: S.lg),
+            OutlinedButton.icon(
+              onPressed: onAction,
+              icon: const Icon(Ic.plus, size: I.sm),
+              label: Text(actionLabel!),
+            ),
           ],
+        ],
+      ),
+    );
+
+    // Boş durum bir anda belirmez, aşağıdan kısa bir mesafe kayarak gelir:
+    // liste boşaldığında (son iş tamamlandı, filtre değişti) değişim fark
+    // edilsin.
+    return Center(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Motion.of(context, Motion.slow),
+        curve: Motion.curve,
+        builder: (context, t, child) => Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, Motion.shift * (1 - t)),
+            child: child,
+          ),
         ),
+        child: body,
       ),
     );
   }

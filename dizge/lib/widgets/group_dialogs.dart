@@ -127,11 +127,7 @@ class _OfflineNote extends StatelessWidget {
     padding: const EdgeInsets.only(top: S.md),
     child: Row(
       children: [
-        Icon(
-          Ic.cloudSlash,
-          size: I.xs,
-          color: context.colors.inkFaint,
-        ),
+        Icon(Ic.cloudSlash, size: I.xs, color: context.colors.inkFaint),
         const SizedBox(width: S.sm),
         Expanded(
           child: Text(

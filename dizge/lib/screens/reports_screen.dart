@@ -81,7 +81,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                           _Card(
                             title: 'Günlük gidişat',
                             subtitle:
-                                'Boş günlerde çizgi kopuyor — o gün hiç iş '
+                                'Boş günlerde çizgi kopuyor: o gün hiç iş '
                                 'yoktu, sıfır yapılmadı.',
                             child: TrendChart(
                               values: report.dailyCompletion,
@@ -164,7 +164,7 @@ class _OverviewCard extends StatelessWidget {
                 _Metric(
                   value: '${report.planned - report.completed}',
                   label: 'açık / kaçan',
-                  color: c.secondary,
+                  color: c.inkDim,
                 ),
                 const SizedBox(height: S.md),
                 _Metric(

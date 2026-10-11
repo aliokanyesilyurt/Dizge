@@ -69,7 +69,7 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard>
           .showNow(title: 'Dizge', body: 'Hatırlatmalar çalışıyor.');
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Gönderildi — birkaç saniye içinde görünmeli.'),
+          content: Text('Gönderildi. Birkaç saniye içinde görünmeli.'),
         ),
       );
     } catch (_) {
@@ -94,9 +94,7 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard>
           Row(
             children: [
               Icon(
-                settings.enabled
-                    ? Ic.bellRinging
-                    : Ic.bellSlash,
+                settings.enabled ? Ic.bellRinging : Ic.bellSlash,
                 size: I.md,
                 color: c.inkDim,
               ),
@@ -213,7 +211,7 @@ class _PermissionRow extends StatelessWidget {
       ReminderPermission.denied => (
         Ic.warning,
         c.warning,
-        'Bildirim izni kapalı — hatırlatmalar görünmez.',
+        'Bildirim izni kapalı. Hatırlatmalar görünmez.',
       ),
       // Masaüstünde izin ayrı bir adım değil; sistem ayarından kapatılabilir.
       ReminderPermission.unknown => (

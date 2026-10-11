@@ -218,11 +218,7 @@ class _StreakBadge extends StatelessWidget {
           if (isDaily) ...[
             // Alev yalnız günlük seride: haftalık ilerleme "2/3" zaten kendi
             // kendini anlatıyor, ikinci bir sembol gürültü olurdu.
-            Icon(
-              Ic.flameFill,
-              size: I.xs,
-              color: c.warning,
-            ),
+            Icon(Ic.flameFill, size: I.xs, color: c.warning),
             const SizedBox(width: S.hair),
           ],
           Text(

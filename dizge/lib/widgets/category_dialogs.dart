@@ -246,9 +246,7 @@ class CategoryColorDots extends StatelessWidget {
                 width: 2.5,
               ),
             ),
-            child: sel
-                ? Icon(Ic.check, size: I.sm, color: inkOn(color))
-                : null,
+            child: sel ? Icon(Ic.check, size: I.sm, color: inkOn(color)) : null,
           ),
         );
       }).toList(),

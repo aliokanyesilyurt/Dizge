@@ -137,10 +137,7 @@ class _Legend extends StatelessWidget {
       width: 11,
       height: 11,
       margin: const EdgeInsets.symmetric(horizontal: S.hair),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: R.radiusXs,
-      ),
+      decoration: BoxDecoration(color: fill, borderRadius: R.radiusXs),
     );
 
     final label = TextStyle(color: c.inkFaint, fontSize: T.dense);

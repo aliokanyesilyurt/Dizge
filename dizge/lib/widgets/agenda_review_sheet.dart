@@ -278,9 +278,9 @@ class _AgendaReviewSheetState extends ConsumerState<_AgendaReviewSheet> {
 
     return switch (_state) {
       RecognizerState.unavailable =>
-        '$count Tanıma bu cihazda kapalı — başlıkları yazarak ekleyebilirsin.',
+        '$count Tanıma bu cihazda kapalı. Başlıkları yazarak ekleyebilirsin.',
       RecognizerState.preparing =>
-        '$count Tanıma modeli indiriliyor — bu bir kereliğine. '
+        '$count Tanıma modeli indiriliyor, bu bir kereliğine. '
             'Beklemeden başlıkları yazabilirsin.',
       RecognizerState.ready when _recognizing => '$count Yazı okunuyor…',
       RecognizerState.ready =>

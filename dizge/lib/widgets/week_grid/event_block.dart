@@ -1,6 +1,7 @@
 /// Izgaradaki tek bir işi çizen blok ve süre tutamağının jest tanıyıcısı.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,7 @@ import '../../theme.dart';
 import '../cancel_action.dart';
 import '../due_badge.dart';
 import '../owner_avatar.dart';
+import '../pressable.dart';
 import 'block_preview.dart';
 
 class EventBlock extends StatefulWidget {
@@ -98,6 +100,19 @@ class _EventBlockState extends State<EventBlock> {
   );
 
   bool _focused = false;
+
+  /// Fare bloğun üstünde mi? Süre tutamacı masaüstünde yalnız o zaman
+  /// görünür (Taste: her blokta duran çizgi gürültüydü).
+  bool _hovered = false;
+
+  /// Dokunmatik cihazda üzerine gelme yok; tutamaç orada hep görünür kalır,
+  /// yoksa süreyi değiştirmenin yolu kaybolur.
+  static bool get _pointerIsMouse => switch (defaultTargetPlatform) {
+    TargetPlatform.windows ||
+    TargetPlatform.macOS ||
+    TargetPlatform.linux => true,
+    _ => false,
+  };
 
   @override
   void dispose() {
@@ -185,6 +200,9 @@ class _EventBlockState extends State<EventBlock> {
     );
     final timeStyle = TextStyle(
       color: style.ink.withValues(alpha: 0.82),
+      fontFamily: kMonoFamily,
+      fontFamilyFallback: kFontFallback,
+      letterSpacing: -0.3,
       fontSize: T.dense,
       height: 1.2,
       fontWeight: FontWeight.w500,
@@ -286,144 +304,158 @@ class _EventBlockState extends State<EventBlock> {
             ),
     );
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          // Sahip adı cümlenin içine `Consumer` üzerinden giriyor: bloğun geri
-          // kalanı bir provider'a bağlı değil ve öyle kalsın — burada uyanan
-          // tek şey etiket.
-          child: Consumer(
-            builder: (context, ref, child) => Semantics(
-              button: true,
-              label: _semanticLabelWith(ownerNameFor(ref, task.ownerId)),
-              excludeSemantics: true,
-              onTap: widget.onEdit,
-              child: child,
-            ),
-            child: Focus(
-              key: ValueKey('focus-${task.id}'),
-              focusNode: _focusNode,
-              onKeyEvent: _onKey,
-              onFocusChange: (has) => setState(() => _focused = has),
-              child: DecoratedBox(
-                // Odak halkası bloğun *dışına* çiziliyor: içeri çizilseydi
-                // 15 dakikalık bir blokta yazının üstüne binerdi.
-                decoration: BoxDecoration(
-                  borderRadius: R.radiusSm,
-                  border: Border.all(
-                    color: _focused ? c.accent : Colors.transparent,
-                    width: 2,
-                  ),
+    final showHandle = !_pointerIsMouse || _hovered || _focused;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Pressable(
+        scale: 0.98,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              // Sahip adı cümlenin içine `Consumer` üzerinden giriyor: bloğun geri
+              // kalanı bir provider'a bağlı değil ve öyle kalsın — burada uyanan
+              // tek şey etiket.
+              child: Consumer(
+                builder: (context, ref, child) => Semantics(
+                  button: true,
+                  label: _semanticLabelWith(ownerNameFor(ref, task.ownerId)),
+                  excludeSemantics: true,
+                  onTap: widget.onEdit,
+                  child: child,
                 ),
-                position: DecorationPosition.foreground,
-                // Önizleme burada: bloğun tamamına çapalanır, böylece açılan
-                // kart bloğun kenarından çıkar, içindeki bir metnin yanından
-                // değil.
-                child: ShadPopover(
-                  controller: _preview,
-                  popover: (context) => Preview(
-                    task: task,
-                    day: widget.day,
-                    done: done,
-                    onEdit: () {
-                      _preview.hide();
-                      widget.onEdit();
-                    },
-                    // Kart kapanmıyor: bir işi işaretledikten sonra kartın
-                    // kaybolması, "oldu mu" sorusunu cevapsız bırakırdı.
-                    // Kutunun kendisi cevabı gösteriyor.
-                    onToggleDone: widget.onToggleDone,
-                    cancelled: widget.skipped,
-                    onCancel: widget.onCancel == null
-                        ? null
-                        : () {
-                            _preview.hide();
-                            widget.onCancel!();
-                          },
-                  ),
-                  // Sağ tık menüsü: içerideki uzun basma sürükleme başlatıyor ve
-                  // `longPressEnabled` açık olsaydı taşımaya çalışan her el hareketi
-                  // menüyü açardı. Menü yalnız sağ tıkla gelir.
-                  child: ShadContextMenuRegion(
-                    longPressEnabled: false,
-                    items: [
-                      // En üstte: menünün en sık istenen satırı bu. Sağ tık
-                      // menüsü fare kullanıcısının kestirmesi, önizlemedeki
-                      // kutuyu açmayı beklemesin.
-                      ShadContextMenuItem(
-                        leading: Icon(
-                          done
-                              ? Ic.xCircle
-                              : Ic.check,
-                          size: I.sm,
-                        ),
-                        onPressed: widget.onToggleDone,
-                        child: Text(done ? 'Geri al' : 'Yaptım'),
+                child: Focus(
+                  key: ValueKey('focus-${task.id}'),
+                  focusNode: _focusNode,
+                  onKeyEvent: _onKey,
+                  onFocusChange: (has) => setState(() => _focused = has),
+                  child: DecoratedBox(
+                    // Odak halkası bloğun *dışına* çiziliyor: içeri çizilseydi
+                    // 15 dakikalık bir blokta yazının üstüne binerdi.
+                    decoration: BoxDecoration(
+                      borderRadius: R.radiusSm,
+                      border: Border.all(
+                        color: _focused ? c.accent : Colors.transparent,
+                        width: 2,
                       ),
-                      ShadContextMenuItem(
-                        leading: const Icon(Ic.pencilSimple, size: I.sm),
-                        onPressed: widget.onEdit,
-                        child: const Text('Düzenle'),
+                    ),
+                    position: DecorationPosition.foreground,
+                    // Önizleme burada: bloğun tamamına çapalanır, böylece açılan
+                    // kart bloğun kenarından çıkar, içindeki bir metnin yanından
+                    // değil.
+                    child: ShadPopover(
+                      controller: _preview,
+                      popover: (context) => Preview(
+                        task: task,
+                        day: widget.day,
+                        done: done,
+                        onEdit: () {
+                          _preview.hide();
+                          widget.onEdit();
+                        },
+                        // Kart kapanmıyor: bir işi işaretledikten sonra kartın
+                        // kaybolması, "oldu mu" sorusunu cevapsız bırakırdı.
+                        // Kutunun kendisi cevabı gösteriyor.
+                        onToggleDone: widget.onToggleDone,
+                        cancelled: widget.skipped,
+                        onCancel: widget.onCancel == null
+                            ? null
+                            : () {
+                                _preview.hide();
+                                widget.onCancel!();
+                              },
                       ),
-                      ShadContextMenuItem(
-                        leading: const Icon(Ic.copy, size: I.sm),
-                        onPressed: widget.onDuplicate,
-                        child: const Text('Kopyala'),
-                      ),
-                      // Tek satır: rutin de tek günlük iş de aynı etiketi
-                      // görüyor. Ne olduğu (gün atlandı / kenara alındı)
-                      // bildirimde yazıyor — kullanıcıya seçtirilmiyor,
-                      // yalnız söyleniyor (plan K3).
-                      if (widget.onCancel != null)
-                        ShadContextMenuItem(
-                          leading: Icon(cancelIcon(widget.skipped), size: I.sm),
-                          onPressed: widget.onCancel,
-                          child: Text(cancelLabel(widget.skipped)),
-                        ),
-                      ShadContextMenuItem(
-                        leading: const Icon(Ic.trash, size: I.sm),
-                        onPressed: widget.onDelete,
-                        child: const Text('Sil'),
-                      ),
-                    ],
-                    child: GestureDetector(
-                      onTap: _preview.toggle,
-                      onLongPressStart: widget.onLongPressStart,
-                      onLongPressMoveUpdate: widget.onLongPressMoveUpdate,
-                      onLongPressEnd: widget.onLongPressEnd,
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: style.fill,
-                            borderRadius: R.radiusXs,
-                            // Yan yana aynı renkli iki blok birbirine karışmasın.
-                            border: Border.all(color: style.edge, width: 0.8),
+                      // Sağ tık menüsü: içerideki uzun basma sürükleme başlatıyor ve
+                      // `longPressEnabled` açık olsaydı taşımaya çalışan her el hareketi
+                      // menüyü açardı. Menü yalnız sağ tıkla gelir.
+                      child: ShadContextMenuRegion(
+                        longPressEnabled: false,
+                        items: [
+                          // En üstte: menünün en sık istenen satırı bu. Sağ tık
+                          // menüsü fare kullanıcısının kestirmesi, önizlemedeki
+                          // kutuyu açmayı beklemesin.
+                          ShadContextMenuItem(
+                            leading: Icon(
+                              done ? Ic.xCircle : Ic.check,
+                              size: I.sm,
+                            ),
+                            onPressed: widget.onToggleDone,
+                            child: Text(done ? 'Geri al' : 'Yaptım'),
                           ),
-                          child: ClipRRect(
-                            borderRadius: R.radiusXs,
-                            child: Row(
-                              // Şerit bloğun tam boyunca inmeli; stretch olmazsa
-                              // içeriğin yüksekliği kadar kalıp yarım şerit gibi durur.
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                SizedBox(
-                                  width: 3,
-                                  child: ColoredBox(color: style.stripe),
+                          ShadContextMenuItem(
+                            leading: const Icon(Ic.pencilSimple, size: I.sm),
+                            onPressed: widget.onEdit,
+                            child: const Text('Düzenle'),
+                          ),
+                          ShadContextMenuItem(
+                            leading: const Icon(Ic.copy, size: I.sm),
+                            onPressed: widget.onDuplicate,
+                            child: const Text('Kopyala'),
+                          ),
+                          // Tek satır: rutin de tek günlük iş de aynı etiketi
+                          // görüyor. Ne olduğu (gün atlandı / kenara alındı)
+                          // bildirimde yazıyor — kullanıcıya seçtirilmiyor,
+                          // yalnız söyleniyor (plan K3).
+                          if (widget.onCancel != null)
+                            ShadContextMenuItem(
+                              leading: Icon(
+                                cancelIcon(widget.skipped),
+                                size: I.sm,
+                              ),
+                              onPressed: widget.onCancel,
+                              child: Text(cancelLabel(widget.skipped)),
+                            ),
+                          ShadContextMenuItem(
+                            leading: const Icon(Ic.trash, size: I.sm),
+                            onPressed: widget.onDelete,
+                            child: const Text('Sil'),
+                          ),
+                        ],
+                        child: GestureDetector(
+                          onTap: _preview.toggle,
+                          onLongPressStart: widget.onLongPressStart,
+                          onLongPressMoveUpdate: widget.onLongPressMoveUpdate,
+                          onLongPressEnd: widget.onLongPressEnd,
+                          child: MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: style.fill,
+                                borderRadius: R.radiusXs,
+                                // Yan yana aynı renkli iki blok birbirine karışmasın.
+                                border: Border.all(
+                                  color: style.edge,
+                                  width: 0.8,
                                 ),
-                                Expanded(
-                                  child: compact
-                                      // Kısa blokta başlık kırpılıyor; tam adı yalnız
-                                      // burada tooltip veriyor. Uzun blokta zaten
-                                      // görünüyor, orada tooltip gürültü olurdu.
-                                      ? ShadTooltip(
-                                          builder: (context) => Text(title),
-                                          child: body,
-                                        )
-                                      : body,
+                              ),
+                              child: ClipRRect(
+                                borderRadius: R.radiusXs,
+                                child: Row(
+                                  // Şerit bloğun tam boyunca inmeli; stretch olmazsa
+                                  // içeriğin yüksekliği kadar kalıp yarım şerit gibi durur.
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    SizedBox(
+                                      width: 3,
+                                      child: ColoredBox(color: style.stripe),
+                                    ),
+                                    Expanded(
+                                      child: compact
+                                          // Kısa blokta başlık kırpılıyor; tam adı yalnız
+                                          // burada tooltip veriyor. Uzun blokta zaten
+                                          // görünüyor, orada tooltip gürültü olurdu.
+                                          ? ShadTooltip(
+                                              builder: (context) => Text(title),
+                                              child: body,
+                                            )
+                                          : body,
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -433,52 +465,56 @@ class _EventBlockState extends State<EventBlock> {
                 ),
               ),
             ),
-          ),
-        ),
 
-        // Alt kenardaki süre tutamacı. Dikey sürükleme bu çocukta başladığı
-        // için jest arenasında bloğun uzun basmasından önce gelir.
-        //
-        // Şerit bloğun İÇİNDE kalır: Stack sınırının dışına taşan piksel
-        // dokunuş almaz, yani "bottom: -2" gibi bir taşma tutamağı sessizce
-        // küçültürdü.
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 12,
-          child: RawGestureDetector(
-            key: ValueKey('resize-${task.id}'),
-            behavior: HitTestBehavior.translucent,
-            gestures: {
-              _EagerVerticalDragRecognizer:
-                  GestureRecognizerFactoryWithHandlers<
-                    _EagerVerticalDragRecognizer
-                  >(_EagerVerticalDragRecognizer.new, (recognizer) {
-                    // Not: burada cascade (`..`) kullanılamaz — ok gövdeli
-                    // lambda içinde cascade geri çağırıma bağlanır.
-                    recognizer.onStart = (_) => widget.onResizeStart();
-                    recognizer.onUpdate = widget.onResizeUpdate;
-                    recognizer.onEnd = (_) => widget.onResizeEnd();
-                    recognizer.onCancel = widget.onResizeEnd;
-                  }),
-            },
-            child: MouseRegion(
-              cursor: SystemMouseCursors.resizeUpDown,
-              child: Center(
-                child: Container(
-                  width: 20,
-                  height: 2.5,
-                  decoration: BoxDecoration(
-                    color: style.ink.withValues(alpha: 0.35),
-                    borderRadius: R.radiusHair,
+            // Alt kenardaki süre tutamacı. Dikey sürükleme bu çocukta başladığı
+            // için jest arenasında bloğun uzun basmasından önce gelir.
+            //
+            // Şerit bloğun İÇİNDE kalır: Stack sınırının dışına taşan piksel
+            // dokunuş almaz, yani "bottom: -2" gibi bir taşma tutamağı sessizce
+            // küçültürdü.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 12,
+              child: RawGestureDetector(
+                key: ValueKey('resize-${task.id}'),
+                behavior: HitTestBehavior.translucent,
+                gestures: {
+                  _EagerVerticalDragRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        _EagerVerticalDragRecognizer
+                      >(_EagerVerticalDragRecognizer.new, (recognizer) {
+                        // Not: burada cascade (`..`) kullanılamaz — ok gövdeli
+                        // lambda içinde cascade geri çağırıma bağlanır.
+                        recognizer.onStart = (_) => widget.onResizeStart();
+                        recognizer.onUpdate = widget.onResizeUpdate;
+                        recognizer.onEnd = (_) => widget.onResizeEnd();
+                        recognizer.onCancel = widget.onResizeEnd;
+                      }),
+                },
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.resizeUpDown,
+                  child: Center(
+                    child: AnimatedOpacity(
+                      opacity: showHandle ? 1 : 0,
+                      duration: Motion.of(context, Motion.fast),
+                      child: Container(
+                        width: 20,
+                        height: 2.5,
+                        decoration: BoxDecoration(
+                          color: style.ink.withValues(alpha: 0.35),
+                          borderRadius: R.radiusHair,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

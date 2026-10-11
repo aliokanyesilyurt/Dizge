@@ -83,9 +83,7 @@ class AccountScreen extends ConsumerWidget {
                   )
                 else
                   StatusTile(
-                    icon: encrypted
-                        ? Ic.lock
-                        : Ic.lockOpen,
+                    icon: encrypted ? Ic.lock : Ic.lockOpen,
                     iconColor: encrypted ? c.accent : c.warning,
                     title: encrypted
                         ? 'Veriler şifreli'

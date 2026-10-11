@@ -121,7 +121,7 @@ class RepeatRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   repeat.until == null
-                      ? 'Bitiş yok — süresiz tekrar eder'
+                      ? 'Bitiş yok, süresiz tekrar eder'
                       : 'Bitiş: ${fmtDate(repeat.until!)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

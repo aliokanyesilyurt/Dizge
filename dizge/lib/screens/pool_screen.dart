@@ -53,7 +53,7 @@ class PoolScreen extends ConsumerWidget {
       // geldiğini öğrenmek için de girer.
       emptyText:
           'Havuz boş.\nBir işi "Bugün iptal" ile takvimden '
-          'çekince burada birikir — silinmez, unutulmaz.',
+          'çekince burada birikir. Silinmez, unutulmaz.',
       tasks: pooled,
       // Havuzdaki iş hangi günden çekildiyse o gün yazıyor: geri koyarken
       // "ne zamandı bu" sorusunun cevabı satırda dursun.

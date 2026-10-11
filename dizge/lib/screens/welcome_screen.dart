@@ -586,11 +586,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            Ic.warningCircle,
-                            size: I.sm,
-                            color: c.danger,
-                          ),
+                          Icon(Ic.warningCircle, size: I.sm, color: c.danger),
                           const SizedBox(width: S.sm),
                           Expanded(
                             child: Text(
@@ -700,10 +696,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         OutlinedButton(
                           onPressed: _locked ? null : _continueAsGuest,
                           child: const IconLabel(
-                            icon: Icon(
-                              Ic.user,
-                              size: I.sm,
-                            ),
+                            icon: Icon(Ic.user, size: I.sm),
                             text: 'Misafir olarak devam et',
                           ),
                         ),

@@ -49,9 +49,9 @@ class ProfileHeader extends ConsumerWidget {
                 // Ad bilinmiyorsa başlık zaten e-posta oldu; onu bir de altına
                 // yazmak aynı şeyi iki kez söylemek olurdu.
                 switch ((user, title == user?.email)) {
-                  (null, _) => 'Oturum açılmadı — veriler bu cihazda',
+                  (null, _) => 'Oturum açılmadı, veriler bu cihazda',
                   (final u?, false) => u.email,
-                  _ => 'Oturum açık — değişiklikler hesabına eşitleniyor',
+                  _ => 'Oturum açık, değişiklikler hesabına eşitleniyor',
                 },
                 style: TextStyle(
                   color: c.inkFaint,

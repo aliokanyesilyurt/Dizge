@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import '../pressable.dart';
 
 /// Tür seçimindeki büyük kart (Tek günlük / Rutin).
 class BigChoice extends StatelessWidget {
@@ -29,49 +30,55 @@ class BigChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: AnimatedContainer(
-          duration: Motion.base,
-          curve: Motion.curve,
-          padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.md),
-          decoration: BoxDecoration(
-            color: selected ? c.accentSoft : c.surface,
-            borderRadius: R.radiusSm,
-            border: Border.all(
-              color: selected ? c.accent : c.line,
-              width: selected ? 1.5 : 1,
+    return Pressable(
+      scale: 0.98,
+      child: GestureDetector(
+        onTap: onTap,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: AnimatedContainer(
+            duration: Motion.base,
+            curve: Motion.curve,
+            padding: const EdgeInsets.symmetric(
+              horizontal: S.md,
+              vertical: S.md,
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                icon,
-                size: I.md,
-                color: selected ? c.navActiveInk : c.inkDim,
+            decoration: BoxDecoration(
+              color: selected ? c.accentSoft : c.surface,
+              borderRadius: R.radiusSm,
+              border: Border.all(
+                color: selected ? c.accent : c.line,
+                width: selected ? 1.5 : 1,
               ),
-              const SizedBox(height: S.sm),
-              Text(
-                title,
-                style: TextStyle(
-                  color: selected ? c.navActiveInk : c.ink,
-                  fontSize: T.strong,
-                  fontWeight: FontWeight.w600,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  icon,
+                  size: I.md,
+                  color: selected ? c.navActiveInk : c.inkDim,
                 ),
-              ),
-              const SizedBox(height: S.hair),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  color: c.inkFaint,
-                  fontSize: T.micro,
-                  height: 1.25,
+                const SizedBox(height: S.sm),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: selected ? c.navActiveInk : c.ink,
+                    fontSize: T.strong,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: S.hair),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: c.inkFaint,
+                    fontSize: T.micro,
+                    height: 1.25,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -117,44 +124,47 @@ class SplitChoice extends StatelessWidget {
     );
   }
 
-  Widget _slice(AppPalette c, SplitOption o) => GestureDetector(
-    key: o.key,
-    onTap: o.onTap,
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: AnimatedContainer(
-        duration: Motion.base,
-        curve: Motion.curve,
-        padding: const EdgeInsets.symmetric(horizontal: S.sm),
-        decoration: BoxDecoration(
-          color: o.selected ? c.accentSoft : c.surface,
-          borderRadius: R.radiusSm,
-          border: Border.all(
-            color: o.selected ? c.accent : c.line,
-            width: o.selected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              o.icon,
-              size: I.sm,
-              color: o.selected ? c.navActiveInk : c.inkDim,
+  Widget _slice(AppPalette c, SplitOption o) => Pressable(
+    scale: 0.98,
+    child: GestureDetector(
+      key: o.key,
+      onTap: o.onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: AnimatedContainer(
+          duration: Motion.base,
+          curve: Motion.curve,
+          padding: const EdgeInsets.symmetric(horizontal: S.sm),
+          decoration: BoxDecoration(
+            color: o.selected ? c.accentSoft : c.surface,
+            borderRadius: R.radiusSm,
+            border: Border.all(
+              color: o.selected ? c.accent : c.line,
+              width: o.selected ? 1.5 : 1,
             ),
-            const SizedBox(width: S.xs),
-            Expanded(
-              child: Text(
-                o.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: o.selected ? c.navActiveInk : c.ink,
-                  fontSize: T.caption,
-                  fontWeight: FontWeight.w600,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                o.icon,
+                size: I.sm,
+                color: o.selected ? c.navActiveInk : c.inkDim,
+              ),
+              const SizedBox(width: S.xs),
+              Expanded(
+                child: Text(
+                  o.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: o.selected ? c.navActiveInk : c.ink,
+                    fontSize: T.caption,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

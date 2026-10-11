@@ -9,6 +9,7 @@ import '../models/task.dart';
 import '../theme.dart';
 import '../widgets/agenda_review_sheet.dart';
 import '../widgets/ink_canvas.dart';
+import '../widgets/pressable.dart';
 import 'section_header.dart';
 
 /// Ajanda: bir güne bir yaprak, üstüne elle yazılır (A4).
@@ -160,10 +161,12 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       backgroundColor: c.bg,
       floatingActionButton: page.strokes.isEmpty
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _review(page),
-              icon: const Icon(Ic.listPlus, size: I.lg),
-              label: const Text('Görevlere çevir'),
+          : Pressable(
+              child: FloatingActionButton.extended(
+                onPressed: () => _review(page),
+                icon: const Icon(Ic.listPlus, size: I.lg),
+                label: const Text('Görevlere çevir'),
+              ),
             ),
       body: SafeArea(
         child: Column(

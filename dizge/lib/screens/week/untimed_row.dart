@@ -161,9 +161,7 @@ class _UntimedChip extends StatelessWidget {
                       Icon(
                         done
                             ? Ic.checkCircleFill
-                            : (skipped
-                                  ? Ic.arrowUUpRight
-                                  : Ic.circle),
+                            : (skipped ? Ic.arrowUUpRight : Ic.circle),
                         size: I.xs,
                         color: style.text.withValues(alpha: 0.85),
                       ),

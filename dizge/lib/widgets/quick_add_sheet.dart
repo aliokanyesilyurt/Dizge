@@ -421,10 +421,7 @@ class _Grabber extends StatelessWidget {
       width: 36,
       height: 4,
       margin: const EdgeInsets.only(top: S.md, bottom: S.md),
-      decoration: BoxDecoration(
-        color: c.line,
-        borderRadius: R.radiusHair,
-      ),
+      decoration: BoxDecoration(color: c.line, borderRadius: R.radiusHair),
     );
   }
 }

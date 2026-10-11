@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/day_pie_chart.dart';
 import '../widgets/drawing_canvas.dart';
 import '../widgets/due_badge.dart';
+import '../widgets/pressable.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/special_day_strip.dart';
 import '../widgets/task_editor_sheet.dart';
@@ -167,11 +168,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                       IconButton(
                         onPressed: () => _go(-1),
                         tooltip: 'Önceki gün',
-                        icon: Icon(
-                          Ic.caretLeft,
-                          size: I.lg,
-                          color: c.inkDim,
-                        ),
+                        icon: Icon(Ic.caretLeft, size: I.lg, color: c.inkDim),
                       ),
                       TextButton(
                         onPressed: isToday
@@ -189,11 +186,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                       IconButton(
                         onPressed: () => _go(1),
                         tooltip: 'Sonraki gün',
-                        icon: Icon(
-                          Ic.caretRight,
-                          size: I.lg,
-                          color: c.inkDim,
-                        ),
+                        icon: Icon(Ic.caretRight, size: I.lg, color: c.inkDim),
                       ),
                     ],
                   ),
@@ -278,10 +271,12 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openEditor,
-        icon: const Icon(Ic.plus, size: I.md),
-        label: const Text('Yeni iş'),
+      floatingActionButton: Pressable(
+        child: FloatingActionButton.extended(
+          onPressed: _openEditor,
+          icon: const Icon(Ic.plus, size: I.md),
+          label: const Text('Yeni iş'),
+        ),
       ),
     );
   }
@@ -496,11 +491,7 @@ class _TaskCard extends StatelessWidget {
                         ],
                         if (task.isRoutine) ...[
                           const SizedBox(width: S.xs),
-                          Icon(
-                            Ic.repeat,
-                            size: I.xs,
-                            color: c.inkFaint,
-                          ),
+                          Icon(Ic.repeat, size: I.xs, color: c.inkFaint),
                         ],
                       ],
                     ),
@@ -513,11 +504,7 @@ class _TaskCard extends StatelessWidget {
                         ),
                         if (task.place.isNotEmpty) ...[
                           const SizedBox(width: S.sm),
-                          Icon(
-                            Ic.mapPin,
-                            size: I.xs,
-                            color: c.inkFaint,
-                          ),
+                          Icon(Ic.mapPin, size: I.xs, color: c.inkFaint),
                           const SizedBox(width: S.hair),
                           Flexible(
                             child: Text(
@@ -557,11 +544,7 @@ class _TaskCard extends StatelessWidget {
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  Ic.dotsThree,
-                  size: I.md,
-                  color: c.inkFaint,
-                ),
+                icon: Icon(Ic.dotsThree, size: I.md, color: c.inkFaint),
                 onPressed: onEdit,
               ),
             ],

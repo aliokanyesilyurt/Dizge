@@ -186,7 +186,7 @@ Future<FirstSyncPlan?> _askWhichWins(BuildContext context, WidgetRef ref) {
       title: const Text('Hangisi kalsın?'),
       content: Text(
         'Bu cihazda $localCount kayıt var, hesabında da planların duruyor. '
-        'İkisini birleştiremiyoruz — hangisinin kalacağını seçmen gerek.',
+        'İkisini birleştiremiyoruz. Hangisinin kalacağını seçmen gerek.',
       ),
       actions: [
         TextButton(
@@ -224,12 +224,17 @@ class _Splash extends StatelessWidget {
           children: [
             const BrandMark(size: I.hero),
             const SizedBox(height: S.xl),
+            // Dönen daire yerine ince bir çizgi: açılışın beklediği şey
+            // bir "iş" değil, kısa bir geçiş.
             SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: c.inkFaint,
+              width: I.hero,
+              child: ClipRRect(
+                borderRadius: R.radiusHair,
+                child: LinearProgressIndicator(
+                  minHeight: R.hair,
+                  color: c.accent,
+                  backgroundColor: c.lineSoft,
+                ),
               ),
             ),
           ],

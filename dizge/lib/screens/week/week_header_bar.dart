@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../core/screen_shape.dart';
 import '../../models/task.dart' show Energy;
 import '../../theme.dart';
+import '../../widgets/pressable.dart';
 
 /// Haftalık görünümün başlık çubuğu.
 ///
@@ -156,10 +157,12 @@ class WeekHeaderBar extends StatelessWidget {
                             label: 'Bugün',
                             onPressed: onToday,
                           )
-                        : ShadButton.outline(
-                            size: ShadButtonSize.sm,
-                            onPressed: onToday,
-                            child: const Text('Bugün'),
+                        : Pressable(
+                            child: ShadButton.outline(
+                              size: ShadButtonSize.sm,
+                              onPressed: onToday,
+                              child: const Text('Bugün'),
+                            ),
                           )),
             ),
           ),
@@ -249,11 +252,13 @@ class WeekHeaderBar extends StatelessWidget {
             SizedBox(width: tight ? 4 : 8),
           ],
 
-          ShadButton(
-            size: ShadButtonSize.sm,
-            onPressed: onCreate,
-            leading: const Icon(Ic.plus, size: I.sm),
-            child: tight ? null : const Text('Yeni'),
+          Pressable(
+            child: ShadButton(
+              size: ShadButtonSize.sm,
+              onPressed: onCreate,
+              leading: const Icon(Ic.plus, size: I.sm),
+              child: tight ? null : const Text('Yeni'),
+            ),
           ),
         ],
       ),
@@ -286,13 +291,15 @@ class _RescueButton extends StatelessWidget {
     // olmaması, sebebi yazmaktan çok daha sinir bozucu.
     return Tooltip(
       message: enabled
-          ? 'Günü kurtar — bugünün kalan $count esnek işini havuza alır'
+          ? 'Günü kurtar: bugünün kalan $count esnek işini havuza alır'
           : 'Kurtarılacak iş yok',
-      child: ShadButton.outline(
-        size: ShadButtonSize.sm,
-        onPressed: enabled ? onPressed : null,
-        leading: const Icon(Ic.broom, size: I.sm),
-        child: iconOnly ? null : const Text('Günü kurtar'),
+      child: Pressable(
+        child: ShadButton.outline(
+          size: ShadButtonSize.sm,
+          onPressed: enabled ? onPressed : null,
+          leading: const Icon(Ic.broom, size: I.sm),
+          child: iconOnly ? null : const Text('Günü kurtar'),
+        ),
       ),
     );
   }
@@ -326,17 +333,21 @@ class _FreeTimeToggle extends StatelessWidget {
       child: Semantics(
         toggled: on,
         child: on
-            ? ShadButton.secondary(
-                size: ShadButtonSize.sm,
-                onPressed: toggle,
-                leading: icon,
-                child: iconOnly ? null : const Text(label),
+            ? Pressable(
+                child: ShadButton.secondary(
+                  size: ShadButtonSize.sm,
+                  onPressed: toggle,
+                  leading: icon,
+                  child: iconOnly ? null : const Text(label),
+                ),
               )
-            : ShadButton.outline(
-                size: ShadButtonSize.sm,
-                onPressed: toggle,
-                leading: icon,
-                child: iconOnly ? null : const Text(label),
+            : Pressable(
+                child: ShadButton.outline(
+                  size: ShadButtonSize.sm,
+                  onPressed: toggle,
+                  leading: icon,
+                  child: iconOnly ? null : const Text(label),
+                ),
               ),
       ),
     );
@@ -363,12 +374,14 @@ class _IconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: label,
-      child: ShadButton.ghost(
-        width: 36,
-        height: 36,
-        padding: EdgeInsets.zero,
-        onPressed: onPressed,
-        child: Icon(icon, size: I.md, semanticLabel: label),
+      child: Pressable(
+        child: ShadButton.ghost(
+          width: 36,
+          height: 36,
+          padding: EdgeInsets.zero,
+          onPressed: onPressed,
+          child: Icon(icon, size: I.md, semanticLabel: label),
+        ),
       ),
     );
   }
@@ -414,12 +427,7 @@ class _EnergySelect extends StatelessWidget {
         selectedOptionBuilder: (context, selected) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              selected == null
-                  ? Ic.batteryFull
-                  : Ic.lightning,
-              size: I.sm,
-            ),
+            Icon(selected == null ? Ic.batteryFull : Ic.lightning, size: I.sm),
             if (!iconOnly) ...[
               const SizedBox(width: S.sm),
               Text(selected?.label ?? _allLabel),

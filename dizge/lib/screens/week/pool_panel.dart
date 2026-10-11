@@ -7,6 +7,7 @@ import '../../core/pool_labels.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import '../../widgets/due_badge.dart';
+import '../../widgets/pressable.dart';
 
 /// "Kenarda Bekleyenler" — havuz paneli.
 ///
@@ -146,28 +147,9 @@ class PoolRail extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const SizedBox(height: S.sm),
-                  // Dikey başlık: 44px'e yatay yazı sığmıyor, ikon tek başına
-                  // da "burası ne" sorusunu cevaplamıyor.
-                  Expanded(
-                    child: RotatedBox(
-                      quarterTurns: 3,
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: Text(
-                          'KENARDA BEKLEYENLER',
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
-                            color: c.inkFaint,
-                            fontSize: T.dense,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  // Eskiden burada dikey döndürülmüş bir başlık vardı. Taste
+                  // T12: döndürülmüş yazı okunmuyor ve şablon gibi duruyor.
+                  // Ad ipucunda, sayı rozette; ikon gerisini söylüyor.
                 ],
               ),
             ),
@@ -223,15 +205,17 @@ class _Header extends StatelessWidget {
           ],
           Tooltip(
             message: 'Paneli daralt',
-            child: ShadButton.ghost(
-              width: 30,
-              height: 30,
-              padding: EdgeInsets.zero,
-              onPressed: onCollapse,
-              child: const Icon(
-                Ic.caretRight,
-                size: I.md,
-                semanticLabel: 'Paneli daralt',
+            child: Pressable(
+              child: ShadButton.ghost(
+                width: 30,
+                height: 30,
+                padding: EdgeInsets.zero,
+                onPressed: onCollapse,
+                child: const Icon(
+                  Ic.caretRight,
+                  size: I.md,
+                  semanticLabel: 'Paneli daralt',
+                ),
               ),
             ),
           ),
@@ -586,9 +570,7 @@ class PoolDrawer extends StatelessWidget {
                       ),
                     ),
                     Icon(
-                      open
-                          ? Ic.caretDown
-                          : Ic.caretUp,
+                      open ? Ic.caretDown : Ic.caretUp,
                       size: I.md,
                       color: c.inkDim,
                       semanticLabel: open ? 'Havuzu kapat' : 'Havuzu aç',
@@ -604,7 +586,7 @@ class PoolDrawer extends StatelessWidget {
               child: tasks.isEmpty
                   ? Center(
                       child: Text(
-                        'Havuz boş — + ile yaz, sonra günlere sürükle.',
+                        'Havuz boş. + ile yaz, sonra günlere sürükle.',
                         style: TextStyle(color: c.inkFaint, fontSize: T.micro),
                       ),
                     )

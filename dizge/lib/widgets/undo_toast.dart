@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'pressable.dart';
 
 /// Yapılan işi duyurur ve beş saniye boyunca geri alma kapısı açık tutar.
 ///
@@ -27,14 +28,16 @@ void offerUndo(
       id: id,
       title: Text(label),
       duration: duration,
-      action: ShadButton.ghost(
-        child: const Text('Geri al'),
-        onPressed: () {
-          undo();
-          // Bildirim kendini kapatmıyor; geri alındıktan sonra ekranda
-          // kalması "hâlâ geri alınabilir" izlenimi verirdi.
-          sonner.hide(id);
-        },
+      action: Pressable(
+        child: ShadButton.ghost(
+          child: const Text('Geri al'),
+          onPressed: () {
+            undo();
+            // Bildirim kendini kapatmıyor; geri alındıktan sonra ekranda
+            // kalması "hâlâ geri alınabilir" izlenimi verirdi.
+            sonner.hide(id);
+          },
+        ),
       ),
     ),
   );

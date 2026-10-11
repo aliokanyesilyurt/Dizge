@@ -8,6 +8,7 @@ import '../../models/task.dart';
 import '../../theme.dart';
 import '../cancel_action.dart';
 import '../owner_avatar.dart';
+import '../pressable.dart';
 import '../task_check.dart';
 
 /// Bloğa tıklayınca açılan hafif önizleme.
@@ -59,8 +60,7 @@ class Preview extends StatelessWidget {
       (Ic.clock, task.timeString),
       if (task.repeat.type != RepeatType.once)
         (Ic.repeat, task.repeat.describe(task.date)),
-      if (task.categoryName.isNotEmpty)
-        (Ic.tag, task.categoryName),
+      if (task.categoryName.isNotEmpty) (Ic.tag, task.categoryName),
       if (task.place.isNotEmpty) (Ic.mapPin, task.place),
       if (task.note.isNotEmpty) (Ic.notepad, task.note),
     ];
@@ -170,15 +170,19 @@ class Preview extends StatelessWidget {
               // İkonsuz: iki kelimelik etiketin yanında ikon, sıranın
               // kırılma eşiğini boş yere aşağı çekiyordu.
               if (onCancel != null)
-                ShadButton.ghost(
-                  size: ShadButtonSize.sm,
-                  onPressed: onCancel,
-                  child: Text(cancelLabel(cancelled)),
+                Pressable(
+                  child: ShadButton.ghost(
+                    size: ShadButtonSize.sm,
+                    onPressed: onCancel,
+                    child: Text(cancelLabel(cancelled)),
+                  ),
                 ),
-              ShadButton.outline(
-                size: ShadButtonSize.sm,
-                onPressed: onEdit,
-                child: const Text('Düzenle'),
+              Pressable(
+                child: ShadButton.outline(
+                  size: ShadButtonSize.sm,
+                  onPressed: onEdit,
+                  child: const Text('Düzenle'),
+                ),
               ),
             ],
           ),
@@ -229,9 +233,10 @@ class DragPreview extends StatelessWidget {
                         label,
                         style: TextStyle(
                           color: style.ink,
+                          fontFamily: kMonoFamily,
+                          fontFamilyFallback: kFontFallback,
                           fontSize: T.micro,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: S.hair),

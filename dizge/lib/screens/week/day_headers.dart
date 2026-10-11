@@ -215,9 +215,12 @@ class _DayHeaderCell extends StatelessWidget {
                       width: compact ? _circleCompact : _circle,
                       height: compact ? _circleCompact : _circle,
                       alignment: Alignment.center,
+                      // Daire değil, köşesi yumuşatılmış kare: bugünü
+                      // işaretleyen şey de uygulamanın köşe dilini konuşsun
+                      // (Taste T9).
                       decoration: BoxDecoration(
                         color: isToday ? c.accent : Colors.transparent,
-                        shape: BoxShape.circle,
+                        borderRadius: R.radiusSm,
                       ),
                       child: Text(
                         '${day.day}',

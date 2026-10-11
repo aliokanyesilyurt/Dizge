@@ -435,11 +435,7 @@ class _CategoryRow extends ConsumerWidget {
               if (category.isPreset)
                 Padding(
                   padding: const EdgeInsets.only(right: S.sm),
-                  child: Icon(
-                    Ic.lock,
-                    size: I.xs,
-                    color: c.inkFaint,
-                  ),
+                  child: Icon(Ic.lock, size: I.xs, color: c.inkFaint),
                 ),
               Icon(Ic.pencilSimple, size: I.sm, color: c.inkFaint),
             ],

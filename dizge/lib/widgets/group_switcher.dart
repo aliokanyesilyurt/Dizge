@@ -97,12 +97,7 @@ class GroupSwitcher extends ConsumerWidget {
             active: g.id == ctx.activeId,
           ),
         const PopupMenuDivider(),
-        _action(
-          context,
-          value: _yeni,
-          icon: Ic.plus,
-          label: 'Yeni grup…',
-        ),
+        _action(context, value: _yeni, icon: Ic.plus, label: 'Yeni grup…'),
         _action(
           context,
           value: _katil,
@@ -151,11 +146,7 @@ class GroupSwitcher extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  Icon(
-                    Ic.caretUpDown,
-                    size: I.sm,
-                    color: c.inkFaint,
-                  ),
+                  Icon(Ic.caretUpDown, size: I.sm, color: c.inkFaint),
                 ],
               ),
       ),
@@ -203,8 +194,7 @@ class GroupSwitcher extends ConsumerWidget {
               ),
             ),
           ),
-          if (active)
-            Icon(Ic.check, size: I.sm, color: c.navActiveInk),
+          if (active) Icon(Ic.check, size: I.sm, color: c.navActiveInk),
         ],
       ),
     );
