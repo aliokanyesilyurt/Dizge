@@ -92,6 +92,12 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   /// Özel gün (G2): saatsiz, yıllık, yapılacaklara girmez.
   late bool _special;
   late SpecialKind _specialKind;
+
+  /// Yeni kayıt iş değil alışkanlık olarak açılacak. Yalnız yeni kayıtta
+  /// seçilebiliyor: var olan bir işi alışkanlığa çevirmek onu takvimden
+  /// silmek mi, kopyalamak mı sorusunu açardı.
+  bool _habit = false;
+  int _habitTarget = 7;
   late bool _showPresetCategories = AppData.categories.any(
     (x) => x.isPreset && x.name == _categoryName,
   );
@@ -171,6 +177,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ).showSnackBar(const SnackBar(content: Text('İşin bir başlığı olmalı.')));
       return;
     }
+    if (_habit) return _saveHabit(title);
     final special = _special;
     final repeat = special
         ? const Repeat(RepeatType.yearly)
@@ -305,93 +312,98 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                 children: [
                   _ownerRow(c),
                   _kindRow(c),
-                  if (_isRoutine && !_special)
-                    RepeatRow(
-                      date: _date,
-                      repeat: Repeat(
-                        _repeatType,
-                        weekdays: _weekdays,
-                        until: _until,
-                      ),
-                      open: _open == 'repeat',
-                      onTap: () => _toggle('repeat'),
-                      onChanged: (r) => setState(() {
-                        _repeatType = r.type;
-                        _weekdays = {...r.weekdays};
-                        _until = r.until;
-                      }),
-                    ),
-                  _dateRow(),
-                  if (_special && _specialKind == SpecialKind.birthday)
-                    _birthYearRow(),
-                  if (_special) _specialRemindRow(),
-                  if (!_isRoutine && !_special) _dueRow(),
-                  if (!_special) ...[
-                    TimeRow(
-                      start: _start,
-                      open: _open == 'time',
-                      onTap: () => _toggle('time'),
-                      onChanged: (v) => setState(() {
-                        _start = v;
-                        _fitWindowToTask();
-                      }),
-                    ),
-                    DurationRow(
-                      duration: _duration,
-                      start: _start,
-                      open: _open == 'duration',
-                      onTap: () => _toggle('duration'),
-                      onChanged: (v) => setState(() {
-                        _duration = v;
-                        _fitWindowToTask();
-                      }),
-                    ),
-                    // Çoklu saat yalnız saatli işte anlamlı: saatsiz bir işin
-                    // "birkaç kez"i tutunacak bir yer bulamaz.
-                    if (_start != null)
-                      TimesRow(
-                        times: _times,
-                        start: _start,
-                        open: _open == 'times',
-                        onTap: () => _toggle('times'),
-                        onChanged: (v) => setState(() => _times = [...v]),
-                      ),
-                  ],
-                  if (!_special) ...[
+                  if (_habit) ...[
+                    _habitTargetRow(),
                     _categoryRow(c),
-                    _energyRow(c),
-                    _fixedRow(c),
-                    // Pencere yalnız esnek işte var: kımıldatılamaz işin zaten
-                    // çivili bir saati vardır, orada aralık sormak anlamsız
-                    // (plan §Zb).
-                    if (!_isFixed)
-                      WindowRow(
-                        window: _windowStart != null && _windowEnd != null
-                            ? (_windowStart!, _windowEnd!)
-                            : null,
-                        duration: _duration,
-                        open: _open == 'window',
-                        onTap: () => _toggle('window'),
-                        onChanged: (w) => setState(() {
-                          _windowStart = w?.$1;
-                          _windowEnd = w?.$2;
-                          if (_start != null &&
-                              _windowStart != null &&
-                              _windowEnd != null) {
-                            if (_start! < _windowStart!) {
-                              _start = _windowStart;
-                            } else if (_start! + _duration > _windowEnd!) {
-                              _start = (_windowEnd! - _duration).clamp(
-                                0.0,
-                                24.0,
-                              );
-                            }
-                          }
+                  ] else ...[
+                    if (_isRoutine && !_special)
+                      RepeatRow(
+                        date: _date,
+                        repeat: Repeat(
+                          _repeatType,
+                          weekdays: _weekdays,
+                          until: _until,
+                        ),
+                        open: _open == 'repeat',
+                        onTap: () => _toggle('repeat'),
+                        onChanged: (r) => setState(() {
+                          _repeatType = r.type;
+                          _weekdays = {...r.weekdays};
+                          _until = r.until;
                         }),
                       ),
-                    _placeRow(),
+                    _dateRow(),
+                    if (_special && _specialKind == SpecialKind.birthday)
+                      _birthYearRow(),
+                    if (_special) _specialRemindRow(),
+                    if (!_isRoutine && !_special) _dueRow(),
+                    if (!_special) ...[
+                      TimeRow(
+                        start: _start,
+                        open: _open == 'time',
+                        onTap: () => _toggle('time'),
+                        onChanged: (v) => setState(() {
+                          _start = v;
+                          _fitWindowToTask();
+                        }),
+                      ),
+                      DurationRow(
+                        duration: _duration,
+                        start: _start,
+                        open: _open == 'duration',
+                        onTap: () => _toggle('duration'),
+                        onChanged: (v) => setState(() {
+                          _duration = v;
+                          _fitWindowToTask();
+                        }),
+                      ),
+                      // Çoklu saat yalnız saatli işte anlamlı: saatsiz bir işin
+                      // "birkaç kez"i tutunacak bir yer bulamaz.
+                      if (_start != null)
+                        TimesRow(
+                          times: _times,
+                          start: _start,
+                          open: _open == 'times',
+                          onTap: () => _toggle('times'),
+                          onChanged: (v) => setState(() => _times = [...v]),
+                        ),
+                    ],
+                    if (!_special) ...[
+                      _categoryRow(c),
+                      _energyRow(c),
+                      _fixedRow(c),
+                      // Pencere yalnız esnek işte var: kımıldatılamaz işin zaten
+                      // çivili bir saati vardır, orada aralık sormak anlamsız
+                      // (plan §Zb).
+                      if (!_isFixed)
+                        WindowRow(
+                          window: _windowStart != null && _windowEnd != null
+                              ? (_windowStart!, _windowEnd!)
+                              : null,
+                          duration: _duration,
+                          open: _open == 'window',
+                          onTap: () => _toggle('window'),
+                          onChanged: (w) => setState(() {
+                            _windowStart = w?.$1;
+                            _windowEnd = w?.$2;
+                            if (_start != null &&
+                                _windowStart != null &&
+                                _windowEnd != null) {
+                              if (_start! < _windowStart!) {
+                                _start = _windowStart;
+                              } else if (_start! + _duration > _windowEnd!) {
+                                _start = (_windowEnd! - _duration).clamp(
+                                  0.0,
+                                  24.0,
+                                );
+                              }
+                            }
+                          }),
+                        ),
+                      _placeRow(),
+                    ],
+                    _noteRow(c),
                   ],
-                  _noteRow(c),
                 ],
               ),
             ),
@@ -480,20 +492,24 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   // ---- Özellik satırları ---------------------------------------------------
 
   Widget _kindRow(AppPalette c) {
-    final kind = _special
+    final kind = _habit
+        ? 'Alışkanlık'
+        : _special
         ? _specialKind.label
         : _isRoutine
         ? 'Rutin'
         : 'Tek Günlük';
     return PropertyRow(
-      icon: _special
+      icon: _habit
+          ? Ic.flameFill
+          : _special
           ? specialKindIcon(_specialKind)
           : _isRoutine
           ? Ic.repeat
           : Ic.calendarDot,
       label: 'Tür',
       value: kind,
-      valueColor: _isRoutine || _special ? c.accent : c.ink,
+      valueColor: _isRoutine || _special || _habit ? c.accent : c.ink,
       open: _open == 'kind',
       onTap: () => _toggle('kind'),
       // Özel Gün kutusu üçe bölünüyor (O4); yüksekliği yanındakilerle aynı
@@ -507,28 +523,49 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                 icon: Ic.calendarDot,
                 title: 'Tek Günlük',
                 subtitle: 'Sadece seçilen günde',
-                selected: !_isRoutine && !_special,
+                selected: !_isRoutine && !_special && !_habit,
                 onTap: () => setState(() {
                   _special = false;
+                  _habit = false;
                   _repeatType = RepeatType.once;
                 }),
               ),
             ),
             const SizedBox(width: S.sm),
             Expanded(
-              child: BigChoice(
-                icon: Ic.repeat,
-                title: 'Rutin',
-                subtitle: 'Tekrar ederek gelir',
-                selected: _isRoutine && !_special,
-                onTap: () => setState(() {
-                  if (!_isRoutine || _special) {
-                    _special = false;
-                    _repeatType = RepeatType.daily;
-                    _open = 'repeat';
-                  }
-                }),
-              ),
+              // Yeni kayıtta Rutin kutusu ikiye bölünüyor: tekrar eden iş ya
+              // da alışkanlık. İkisi de "sürekli yaptığım şey"; fark takvimde
+              // saati olup olmaması.
+              child: widget.existing != null
+                  ? BigChoice(
+                      icon: Ic.repeat,
+                      title: 'Rutin',
+                      subtitle: 'Tekrar ederek gelir',
+                      selected: _isRoutine && !_special,
+                      onTap: _chooseRoutine,
+                    )
+                  : SplitChoice(
+                      options: [
+                        SplitOption(
+                          key: const ValueKey('tur-rutin'),
+                          icon: Ic.repeat,
+                          title: 'Rutin',
+                          selected: _isRoutine && !_special && !_habit,
+                          onTap: _chooseRoutine,
+                        ),
+                        SplitOption(
+                          key: const ValueKey('tur-aliskanlik'),
+                          icon: Ic.flameFill,
+                          title: 'Alışkanlık',
+                          selected: _habit,
+                          onTap: () => setState(() {
+                            _habit = true;
+                            _special = false;
+                            _open = 'habitTarget';
+                          }),
+                        ),
+                      ],
+                    ),
             ),
             const SizedBox(width: S.sm),
             Expanded(
@@ -541,6 +578,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                       title: k.label,
                       selected: _special && _specialKind == k,
                       onTap: () => setState(() {
+                        _habit = false;
                         _special = true;
                         _specialKind = k;
                         _repeatType = RepeatType.yearly;
@@ -553,6 +591,47 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
         ),
       ),
     );
+  }
+
+  void _chooseRoutine() => setState(() {
+    if (!_isRoutine || _special || _habit) {
+      _special = false;
+      _habit = false;
+      _repeatType = RepeatType.daily;
+      _open = 'repeat';
+    }
+  });
+
+  /// Alışkanlığın haftalık hedefi: 1–7, 7 "her gün".
+  Widget _habitTargetRow() => PropertyRow(
+    icon: Ic.target,
+    label: 'Hedef',
+    value: _habitTarget >= 7 ? 'Her gün' : 'Haftada $_habitTarget',
+    open: _open == 'habitTarget',
+    onTap: () => _toggle('habitTarget'),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var n = 1; n <= 7; n++)
+          _chip(
+            n == 7 ? 'Her gün' : '$n',
+            _habitTarget == n,
+            () => setState(() => _habitTarget = n),
+          ),
+      ],
+    ),
+  );
+
+  /// Alışkanlık olarak kaydet: aynı adlı işlerin geçmiş tikleri de taşınır.
+  void _saveHabit(String title) {
+    final store = ref.read(appStoreProvider);
+    store.addHabitFromHistory(
+      title: title,
+      color: _color,
+      targetPerWeek: _habitTarget,
+    );
+    Navigator.pop(context, true);
   }
 
   /// Özel günün hatırlatması: yok, o gün sabah ya da bir gün önce akşam.

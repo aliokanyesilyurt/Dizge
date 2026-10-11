@@ -139,6 +139,40 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     Navigator.pop(context, true);
   }
 
+  /// Bu sayfada "alışkanlık yap" önerisi kapatıldı mı?
+  bool _habitHintClosed = false;
+
+  /// Aynı ad en az bu kadar kez iş olarak eklendiyse öneri çıkar.
+  static const int _habitHintMin = 3;
+
+  /// Aynı başlığı tekrar tekrar iş olarak ekleyen kullanıcıya önerilir:
+  /// alışkanlık, geçmiş tikleriyle birlikte açılır; işler yerinde kalır.
+  int get _habitHintCount {
+    if (_habitHintClosed || _toPool) return 0;
+    final title = _title.text.trim();
+    if (title.isEmpty) return 0;
+    final store = ref.read(appStoreProvider);
+    if (store.hasHabitTitled(title)) return 0;
+    final n = store.countTasksTitled(title);
+    return n >= _habitHintMin ? n : 0;
+  }
+
+  void _makeHabit() {
+    final title = _title.text.trim();
+    final store = ref.read(appStoreProvider);
+    store.addHabitFromHistory(
+      title: title,
+      color: _category.color,
+      targetPerWeek: store.suggestedHabitTarget(title),
+    );
+    HapticFeedback.lightImpact();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    Navigator.pop(context, true);
+    messenger?.showSnackBar(
+      SnackBar(content: Text('$title alışkanlıklara eklendi.')),
+    );
+  }
+
   /// Girilenleri kaybetmeden tam editöre geç.
   Future<void> _openFullEditor() async {
     final draft = Task(
@@ -209,6 +243,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               ],
             ),
           ),
+
+          if (_habitHintCount > 0) _habitHint(c, _habitHintCount),
 
           // --- Hızlı özellikler ---
           SizedBox(
@@ -297,6 +333,33 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       ),
     );
   }
+
+  Widget _habitHint(AppPalette c, int count) => Padding(
+    padding: const EdgeInsets.fromLTRB(S.lg, 0, S.sm, S.xs),
+    child: Row(
+      children: [
+        Icon(Ic.flameFill, size: I.sm, color: c.accent),
+        const SizedBox(width: S.sm),
+        Expanded(
+          child: Text(
+            'Bunu $count kez ekledin. Alışkanlık yapalım mı?',
+            style: TextStyle(color: c.inkDim, fontSize: T.body),
+          ),
+        ),
+        TextButton(
+          key: const ValueKey('aliskanlik-yap'),
+          onPressed: _makeHabit,
+          child: const Text('Alışkanlık yap'),
+        ),
+        IconButton(
+          tooltip: 'Kapat',
+          visualDensity: VisualDensity.compact,
+          icon: Icon(Ic.x, size: I.sm, color: c.inkFaint),
+          onPressed: () => setState(() => _habitHintClosed = true),
+        ),
+      ],
+    ),
+  );
 
   // --- Özellik seçiciler -----------------------------------------------------
 

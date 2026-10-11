@@ -1,35 +1,35 @@
-# Alışkanlık Bağlama Planı
+# Alışkanlık Planı
 
-**Durum:** onay bekliyor (11 Ekim 2026). Onaysız kodlama yok.
+**Durum:** H1 ve H2 indi (11 Ekim 2026). H3 (bağlı iş) kararsız, beklemede.
 
 ## Sorun
 
 Alışkanlıklar (`Habit`) işlerden (`Task`) ayrı bir dünya. Kullanıcı "Kitap Okuma",
-"Gitar Çalma" gibi alışkanlıklarını takvime **iş** olarak ekliyor; her ekleme yeni
-bir iş, alışkanlık ekranı bunlardan habersiz. Sonuç: alışkanlık modu kullanılamıyor,
-iki yerde ayrı ayrı tik atmak gerekiyor.
+"Gitar Çalma" gibi alışkanlıklarını takvime **iş** olarak ekliyordu; alışkanlık
+ekranı bunlardan habersizdi.
 
-## Öneri: işi alışkanlığa bağla (tek kaynak, iki görünüm)
+## Karar (kullanıcı, 11 Ekim)
 
-**H1. `Task.habitId` alanı.** İş bir alışkanlığa bağlanabilir. İş o gün
-tamamlanınca alışkanlığın o günü de yapılmış sayılır; geri alınınca geri alınır.
-Alışkanlık ekranında tik atılırsa o günkü bağlı iş de tamamlanır. Tek yazma
-kapısı `AppStore.setTaskDone` / `setHabitDone`: biri ötekini çağırır, döngü
-yok (yalnız değer değişirse yayılır).
+Bağlı iş yerine: iş oluştururken **Rutin kutusu ikiye bölünür** — Rutin ve
+Alışkanlık. Ayrıca sık eklenen iş için "alışkanlık yap" teşviki.
 
-**H2. Düzenleyicide "Alışkanlık" satırı.** Kategori satırının altında: "Yok" ya
-da mevcut alışkanlıklardan biri, artı "Yeni alışkanlık olarak kaydet" (işin adı
-ve rengiyle bir `Habit` açar, haftalık hedef rutinin gün sayısından gelir).
+## H1 — Tür seçiminde Alışkanlık (indi)
 
-**H3. Tekrarlanan başlık önerisi.** Aynı başlık son 14 günde 3+ kez ayrı iş
-olarak eklendiyse hızlı eklemede tek satırlık öneri: "Kitap Okuma'yı alışkanlık
-yap?" Kabul edilirse eski işler de alışkanlığa bağlanır (geçmiş tikler
-alışkanlığın geçmişine dolar). Reddedilirse o başlık için bir daha sorulmaz.
+Düzenleyicide yeni kayıtta Rutin kutusu `SplitChoice` ile ikiye bölünüyor.
+Alışkanlık seçilince iş satırları gizlenir; yalnız "Hedef" (haftada 1–7, 7 = her
+gün) ve kategori (renk) kalır. Kaydet `AppStore.addHabitFromHistory`'e gider:
+aynı adlı işlerin tamamlandığı günler alışkanlığın geçmişine dolar, işler
+takvimde yerinde kalır. Var olan bir işi düzenlerken seçenek yok (çevirmek
+"işi sil mi, kopyala mı" sorusunu açardı).
 
-**H4. Senkron.** `habitId` iş JSON'una eklenir; sunucuda satırın `payload` JSON'u içinde
-gezdiği için **migration gerekmez**. Eski istemci alanı yok sayar.
+## H2 — "Alışkanlık yap" önerisi (indi)
 
-## Sorular
+Hızlı eklemede yazılan başlık 3+ kez iş olarak eklenmişse ve o adda alışkanlık
+yoksa tek satırlık öneri: "Bunu N kez ekledin. Alışkanlık yapalım mı?" Hedef son
+dört haftadaki sıklıktan tahmin edilir. Kapatılırsa o sayfada bir daha çıkmaz.
 
-- **S1:** Bağlı iş silinirse alışkanlık kalsın mı? (Önerim: kalsın, bağ kopar.)
-- **S2:** H3 önerisi istenir mi, yoksa yalnız H1+H2 yeterli mi?
+## H3 — Bağlı iş (beklemede)
+
+İş tamamlanınca alışkanlığın da işaretlenmesi (`Task.habitId`). Kullanıcı
+"belki" dedi; H1/H2 kullanıldıktan sonra yeniden sorulacak. Migration gerekmez:
+alan satırın `payload` JSON'unda gezer.

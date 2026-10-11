@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -754,6 +755,59 @@ class AppStore extends ChangeNotifier {
     );
     _touched();
   }
+
+  /// [title] ile aynı adı taşıyan işleri sayar (büyük/küçük harf ve
+  /// kenar boşlukları yok sayılır). Hızlı eklemenin "alışkanlık yap" önerisi
+  /// buna bakıyor.
+  int countTasksTitled(String title) {
+    final key = _titleKey(title);
+    if (key.isEmpty) return 0;
+    return TaskRepository.all.where((t) => _titleKey(t.title) == key).length;
+  }
+
+  /// Aynı adlı işlerin son dört haftadaki sıklığından haftalık hedef tahmini
+  /// (1–7). Öneriden açılan alışkanlık kullanıcının gerçek ritmiyle doğsun.
+  int suggestedHabitTarget(String title) {
+    final key = _titleKey(title);
+    final since = dayOnly(DateTime.now()).subtract(const Duration(days: 28));
+    final days = {
+      for (final t in TaskRepository.all)
+        if (_titleKey(t.title) == key && !t.date.isBefore(since))
+          dayOnly(t.date),
+    };
+    return (days.length / 4).round().clamp(1, 7);
+  }
+
+  /// Bu adda bir alışkanlık zaten var mı?
+  bool hasHabitTitled(String title) {
+    final key = _titleKey(title);
+    return _habits.any((h) => _titleKey(h.title) == key);
+  }
+
+  /// Yeni bir alışkanlık açar; aynı adla eklenmiş işlerin tamamlandığı günler
+  /// alışkanlığın geçmişine dolar. Kullanıcı "Kitap Okuma"yı haftalardır iş
+  /// olarak ekliyorsa alışkanlık sıfırdan değil, o geçmişle doğar. İşlere
+  /// dokunulmaz: takvimde oldukları gibi kalırlar.
+  Habit addHabitFromHistory({
+    required String title,
+    required Color color,
+    required int targetPerWeek,
+  }) {
+    final key = _titleKey(title);
+    final habit = Habit(
+      title: title.trim(),
+      color: color,
+      targetPerWeek: targetPerWeek,
+      doneDates: {
+        for (final t in TaskRepository.all)
+          if (_titleKey(t.title) == key) ...t.completedOn.map(dayOnly),
+      },
+    );
+    addHabit(habit);
+    return habit;
+  }
+
+  static String _titleKey(String s) => s.trim().toLowerCase();
 
   void removeHabit(Habit habit) {
     _habits.removeWhere((h) => h.id == habit.id);
