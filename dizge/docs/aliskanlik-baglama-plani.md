@@ -1,6 +1,6 @@
 # Alışkanlık Planı
 
-**Durum:** H1 ve H2 indi (11 Ekim 2026). H3 (bağlı iş) kararsız, beklemede.
+**Durum:** H1, H2, H3 indi (11 Ekim 2026).
 
 ## Sorun
 
@@ -28,8 +28,8 @@ Hızlı eklemede yazılan başlık 3+ kez iş olarak eklenmişse ve o adda alı�
 yoksa tek satırlık öneri: "Bunu N kez ekledin. Alışkanlık yapalım mı?" Hedef son
 dört haftadaki sıklıktan tahmin edilir. Kapatılırsa o sayfada bir daha çıkmaz.
 
-## H3 — Bağlı iş (beklemede)
+## H3 — Bağlı iş (indi)
 
-İş tamamlanınca alışkanlığın da işaretlenmesi (`Task.habitId`). Kullanıcı
-"belki" dedi; H1/H2 kullanıldıktan sonra yeniden sorulacak. Migration gerekmez:
-alan satırın `payload` JSON'unda gezer.
+İş tamamlanınca aynı adlı alışkanlık o gün işaretlenir; tik kaldırılınca, o gün
+aynı adlı başka bitmiş iş yoksa geri alınır. Bağ ad üzerinden (`habitId` yok),
+migration gerekmez.

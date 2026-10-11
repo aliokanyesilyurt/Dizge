@@ -70,6 +70,26 @@ void main() {
     expect(store.countTasksTitled('Kitap Okuma'), 3);
   });
 
+  test('iş tamamlanınca aynı adlı alışkanlık da o gün işaretlenir', () {
+    final store = AppStore();
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
+    final t = reading(day);
+    store.addTask(t);
+    final h = store.addHabitFromHistory(
+      title: 'kitap okuma',
+      color: Colors.amber,
+      targetPerWeek: 4,
+    );
+    expect(h.isDoneOn(day), isFalse);
+
+    store.setTaskDone(t, day, true);
+    expect(h.isDoneOn(day), isTrue);
+
+    store.setTaskDone(t, day, false);
+    expect(h.isDoneOn(day), isFalse);
+  });
+
   testWidgets('düzenleyicide Alışkanlık seçilince alışkanlık açılır, güne de '
       'saatiyle eklenir', (tester) async {
     useScreenSize(tester, const Size(1400, 1000));

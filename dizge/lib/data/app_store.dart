@@ -331,6 +331,7 @@ class AppStore extends ChangeNotifier {
       done ? Ev.taskCompleted : Ev.taskUncompleted,
       props: {'routine': task.isRoutine, 'slot': true},
     );
+    _syncHabitWithTask(task, day);
     _touched();
   }
 
@@ -348,7 +349,25 @@ class AppStore extends ChangeNotifier {
         ).difference(Task.dayKey(day)).inDays,
       },
     );
+    _syncHabitWithTask(task, day);
     _touched();
+  }
+
+  /// Aynı adlı alışkanlığı işin o günkü durumuna eşitler (H3). Bağ ad
+  /// üzerinden: [addHabitFromHistory] geçmişi de aynı anahtarla dolduruyor.
+  /// Tik kaldırılınca alışkanlık ancak o gün aynı adlı başka bitmiş iş
+  /// yoksa geri alınır.
+  void _syncHabitWithTask(Task task, DateTime day) {
+    final key = _titleKey(task.title);
+    final done = TaskRepository.all.any(
+      (t) => _titleKey(t.title) == key && t.isDoneOn(day),
+    );
+    for (final h in _habits) {
+      if (_titleKey(h.title) != key || h.isDoneOn(day) == done) continue;
+      h.setDone(day, done);
+      h.touch();
+      _record(EntityKind.habit, MutationOp.upsert, h.id, h.toJson());
+    }
   }
 
   // --- Havuz ("Kenarda Bekleyenler") ----------------------------------------
