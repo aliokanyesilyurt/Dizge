@@ -223,13 +223,16 @@ Future<(RemoteGateway, AuthService)> _initBackend(
 }
 
 /// Webde oturum tarayıcıda süreli duruyor (K4, beni-hatirla-plani.md):
-/// sayfa "Beni hatırla" ile 72, onsuz 12 saat kapalı kalırsa yeniden giriş
-/// gerekir. Sayfadan ayrılırken süre tazelenir. Google dönüşünün PKCE
+/// sayfa "Beni hatırla" ile 30 gün, onsuz 24 saat kapalı kalırsa yeniden
+/// giriş gerekir. Sayfa açıkken ve ayrılırken süre tazelenir. Google dönüşünün PKCE
 /// doğrulayıcısı yalnız bu sekmeye ait, o yüzden [TabPkceStorage]'da.
 @visibleForTesting
 sb.FlutterAuthClientOptions webAuthOptions() {
   final sessions = RememberedSessionStorage();
   onPageHide(sessions.touch);
+  // Sayfa açıkken de son görülme tazelensin: sekme hiç "ayrılıyorum"
+  // demeden öldürülse bile süre kapanış anına yakın sayılır.
+  Timer.periodic(const Duration(minutes: 5), (_) => sessions.touch());
   return sb.FlutterAuthClientOptions(
     autoRefreshToken: true,
     localStorage: sessions,

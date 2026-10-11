@@ -35,6 +35,14 @@ void localRemove(String key) => web.window.localStorage.removeItem(key);
 /// `beforeunload`'dan farkı: telefonda sekme arka plana atılınca da geliyor.
 void onPageHide(void Function() callback) {
   web.window.addEventListener('pagehide', ((web.Event _) => callback()).toJS);
+  // Telefon tarayıcıları sekmeyi kapatırken `pagehide`'ı çoğu zaman hiç
+  // göndermiyor; arka plana düşüş ise güvenilir geliyor.
+  web.document.addEventListener(
+    'visibilitychange',
+    ((web.Event _) {
+      if (web.document.visibilityState == 'hidden') callback();
+    }).toJS,
+  );
 }
 
 /// Sayfayı yeniden yükler: yeni sürüm yayındayken eskisini bırakmak için.

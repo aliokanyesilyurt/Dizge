@@ -499,17 +499,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         enabled: !_locked,
                         onSubmitted: (_) => _locked ? null : _submit(),
                       ),
-                      // Masaüstünde ve telefonda oturum zaten kalıcı.
-                      if (ref.watch(webModeProvider))
-                        _RememberBox(
-                          value: _remember,
-                          onChanged: _locked
-                              ? null
-                              : (v) {
-                                  RememberedSessionStorage.remember = v;
-                                  setState(() => _remember = v);
-                                },
-                        ),
                     ],
 
                     // Kayıtta parola iki kez ve kural gözünün önünde (P1/P2).
@@ -676,6 +665,21 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                           text: 'Google ile devam et',
                         ),
                       ),
+                      // Kutu iki yolun da altında: e-postayla da Google ile
+                      // de girişte geçerli. Masaüstünde ve telefonda oturum
+                      // zaten kalıcı.
+                      if (ref.watch(webModeProvider)) ...[
+                        const SizedBox(height: S.sm),
+                        _RememberBox(
+                          value: _remember,
+                          onChanged: _locked
+                              ? null
+                              : (v) {
+                                  RememberedSessionStorage.remember = v;
+                                  setState(() => _remember = v);
+                                },
+                        ),
+                      ],
                       if (offline) ...[
                         const SizedBox(height: S.sm),
                         Text(

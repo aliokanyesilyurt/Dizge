@@ -18,16 +18,17 @@ void main() {
     storage = RememberedSessionStorage(clock: () => now);
   });
 
-  test('ilk açılışta oturum da kutu da yok', () async {
+  test('ilk açılışta oturum yok, kutu işaretli', () async {
     expect(await storage.hasAccessToken(), isFalse);
     expect(await storage.accessToken(), isNull);
-    expect(RememberedSessionStorage.remember, isFalse);
+    expect(RememberedSessionStorage.remember, isTrue);
   });
 
-  test('işaretsiz: 11 saat sonra oturum var, 13 saat sonra yok', () async {
+  test('işaretsiz: 23 saat sonra oturum var, 25 saat sonra yok', () async {
+    RememberedSessionStorage.remember = false;
     await storage.persistSession('jeton');
 
-    now = now.add(const Duration(hours: 11));
+    now = now.add(const Duration(hours: 23));
     expect(await storage.hasAccessToken(), isTrue);
     expect(await storage.accessToken(), 'jeton');
 
@@ -39,33 +40,35 @@ void main() {
   });
 
   test(
-    'işaretli: 71 saat sonra var, 73 saat sonra yok ve kutu boşalır',
+    'işaretli: 29 gün sonra var, 31 gün sonra yok, kutu işaretli kalır',
     () async {
       RememberedSessionStorage.remember = true;
       await storage.persistSession('jeton');
 
-      now = now.add(const Duration(hours: 71));
+      now = now.add(const Duration(days: 29));
       expect(await storage.accessToken(), 'jeton');
 
-      now = now.add(const Duration(hours: 2));
+      now = now.add(const Duration(days: 2));
       expect(await storage.accessToken(), isNull);
-      expect(RememberedSessionStorage.remember, isFalse);
+      expect(RememberedSessionStorage.remember, isTrue);
     },
   );
 
   test('jeton yenilenince süre baştan sayılır', () async {
+    RememberedSessionStorage.remember = false;
     await storage.persistSession('eski');
-    now = now.add(const Duration(hours: 10));
+    now = now.add(const Duration(hours: 20));
     await storage.persistSession('yeni');
-    now = now.add(const Duration(hours: 10));
+    now = now.add(const Duration(hours: 20));
     expect(await storage.accessToken(), 'yeni');
   });
 
   test('sayfadan ayrılınca süre baştan sayılır', () async {
+    RememberedSessionStorage.remember = false;
     await storage.persistSession('jeton');
-    now = now.add(const Duration(hours: 10));
+    now = now.add(const Duration(hours: 20));
     storage.touch();
-    now = now.add(const Duration(hours: 10));
+    now = now.add(const Duration(hours: 20));
     expect(await storage.accessToken(), 'jeton');
   });
 

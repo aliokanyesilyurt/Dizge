@@ -7,6 +7,7 @@ library;
 
 import 'package:dizge/bootstrap.dart';
 import 'package:dizge/core/auth_service.dart';
+import 'package:dizge/core/browser.dart';
 import 'package:dizge/core/leave_guard.dart';
 import 'package:dizge/core/web_mode.dart';
 import 'package:dizge/data/local_store.dart';
@@ -76,17 +77,20 @@ void main() {
     Checkbox box(WidgetTester tester) =>
         tester.widget<Checkbox>(find.byType(Checkbox));
 
-    testWidgets('webde girişte kutu var ve ilk açılışta boş', (tester) async {
+    testWidgets('webde girişte kutu var, ilk açılışta işaretli', (
+      tester,
+    ) async {
+      localRemove(RememberedSessionStorage.rememberKey);
       await openSignIn(tester, web: true);
       expect(find.text('Beni hatırla'), findsOneWidget);
-      expect(box(tester).value, isFalse);
+      expect(box(tester).value, isTrue);
     });
 
-    testWidgets('kayıtta kutu yok', (tester) async {
+    testWidgets('kayıtta da kutu var: Google yolu ikisinde de', (tester) async {
       await openSignIn(tester, web: true);
       await tester.tap(find.text('Hesabım yok, oluşturayım'));
       await tester.pumpAndSettle();
-      expect(find.text('Beni hatırla'), findsNothing);
+      expect(find.text('Beni hatırla'), findsOneWidget);
     });
 
     testWidgets('masaüstünde kutu yok', (tester) async {

@@ -10,7 +10,8 @@ import '../core/browser.dart';
 /// "Beni hatırla" işaretliyse [rememberFor], değilse [forgetAfter] kadar
 /// kapalı kalırsa sonraki açılışta jeton silinir ve giriş ekranı gelir.
 /// Sekme açıkken Supabase jetonu saatte bir yeniliyor ([persistSession]),
-/// sayfadan ayrılırken de [touch] çağrılıyor; süre böylece sayfanın kapalı
+/// sayfa arka plana düşerken ve açıkken birkaç dakikada bir de [touch]
+/// çağrılıyor; süre böylece sayfanın kapalı
 /// kaldığı andan sayılıyor. İş verisi webde yine yalnız bellekte (W3).
 ///
 /// Ortak bilgisayarda gizli sekme yeterli: gizli pencere kapanınca tarayıcı
@@ -21,16 +22,17 @@ class RememberedSessionStorage extends LocalStorage {
 
   static const sessionKey = 'dizge.oturum';
   static const rememberKey = 'dizge.hatirla';
-  static const rememberFor = Duration(hours: 72);
-  static const forgetAfter = Duration(hours: 12);
+  static const rememberFor = Duration(days: 30);
+  static const forgetAfter = Duration(hours: 24);
 
   final DateTime Function() _clock;
 
-  /// "Beni hatırla" kutusunun son hali. Süre dolunca boşalır, "Çıkış"
-  /// dokunmaz: bir sonraki girişte kutu son seçimle gelir.
-  static bool get remember => localGet(rememberKey) == '1';
+  /// "Beni hatırla" kutusunun son hali. **Varsayılan işaretli**: kişisel
+  /// cihazda her gün yeniden giriş istemek, kullanıcının şikâyeti oldu.
+  /// Yalnız elle kaldırılınca `'0'` yazılır; "Çıkış" dokunmaz.
+  static bool get remember => localGet(rememberKey) != '0';
   static set remember(bool value) =>
-      value ? localSet(rememberKey, '1') : localRemove(rememberKey);
+      value ? localRemove(rememberKey) : localSet(rememberKey, '0');
 
   @override
   Future<void> initialize() async {}
@@ -78,7 +80,6 @@ class RememberedSessionStorage extends LocalStorage {
     final limit = remember ? rememberFor : forgetAfter;
     if (_clock().difference(seenAt) > limit) {
       localRemove(sessionKey);
-      remember = false;
       return null;
     }
     return session;
