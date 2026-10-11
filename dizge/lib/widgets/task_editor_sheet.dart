@@ -314,6 +314,22 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   _kindRow(c),
                   if (_habit) ...[
                     _habitTargetRow(),
+                    // Alışkanlık da bir güne, istenirse bir saate oturur.
+                    _dateRow(),
+                    TimeRow(
+                      start: _start,
+                      open: _open == 'time',
+                      onTap: () => _toggle('time'),
+                      onChanged: (v) => setState(() => _start = v),
+                    ),
+                    if (_start != null)
+                      DurationRow(
+                        duration: _duration,
+                        start: _start,
+                        open: _open == 'duration',
+                        onTap: () => _toggle('duration'),
+                        onChanged: (v) => setState(() => _duration = v),
+                      ),
                     _categoryRow(c),
                   ] else ...[
                     if (_isRoutine && !_special)
@@ -623,13 +639,23 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     ),
   );
 
-  /// Alışkanlık olarak kaydet: aynı adlı işlerin geçmiş tikleri de taşınır.
+  /// Alışkanlık olarak kaydet: aynı adlı işlerin geçmiş tikleri de taşınır,
+  /// seçilen güne (ve saate) de bir iş olarak yazılır. O adda alışkanlık zaten
+  /// varsa ikincisi açılmaz; yalnız güne eklenir.
   void _saveHabit(String title) {
     final store = ref.read(appStoreProvider);
-    store.addHabitFromHistory(
-      title: title,
-      color: _color,
-      targetPerWeek: _habitTarget,
+    if (!store.hasHabitTitled(title)) {
+      store.addHabitFromHistory(
+        title: title,
+        color: _color,
+        targetPerWeek: _habitTarget,
+      );
+    }
+    store.addTask(
+      Task(title: title, color: _color, date: _date)
+        ..startHour = _start
+        ..durationHours = _duration
+        ..categoryName = _categoryName,
     );
     Navigator.pop(context, true);
   }

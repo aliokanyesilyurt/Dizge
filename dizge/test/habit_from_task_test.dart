@@ -70,12 +70,17 @@ void main() {
     expect(store.countTasksTitled('Kitap Okuma'), 3);
   });
 
-  testWidgets('düzenleyicide Alışkanlık seçilince iş değil alışkanlık açılır', (
-    tester,
-  ) async {
+  testWidgets('düzenleyicide Alışkanlık seçilince alışkanlık açılır, güne de '
+      'saatiyle eklenir', (tester) async {
     useScreenSize(tester, const Size(1400, 1000));
     final (container, ctx) = await pumpBlank(tester);
-    unawaited(showTaskEditor(ctx, date: DateTime(2026, 10, 11)));
+    unawaited(
+      showTaskEditor(
+        ctx,
+        date: DateTime(2026, 10, 11),
+        presetStart: const TimeOfDay(hour: 19, minute: 30),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, 'Gitar Çalma');
@@ -83,17 +88,49 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('tur-aliskanlik')));
     await tester.pumpAndSettle();
-    // Saat, süre gibi iş satırları gizlenir; hedef satırı açılır.
+    // Hedef satırı açılır; gün ve saat seçilebilir kalır.
     expect(find.text('Hedef'), findsOneWidget);
+    expect(find.text('Saat'), findsOneWidget);
     await tester.tap(find.text('3'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ekle'));
     await tester.pumpAndSettle();
 
     final store = container.read(appStoreProvider);
-    expect(store.tasks, isEmpty);
     expect(store.habits.single.title, 'Gitar Çalma');
     expect(store.habits.single.targetPerWeek, 3);
+    final task = store.tasks.single;
+    expect(task.title, 'Gitar Çalma');
+    expect(task.date, DateTime(2026, 10, 11));
+    expect(task.startHour, 19.5);
+  });
+
+  testWidgets('var olan alışkanlık yeniden eklenince ikincisi açılmaz', (
+    tester,
+  ) async {
+    useScreenSize(tester, const Size(1400, 1000));
+    final (container, ctx) = await pumpBlank(
+      tester,
+      seed: (s) => s.addHabitFromHistory(
+        title: 'Gitar Çalma',
+        color: Colors.amber,
+        targetPerWeek: 3,
+      ),
+    );
+    unawaited(showTaskEditor(ctx, date: DateTime(2026, 10, 12)));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'gitar çalma');
+    await tester.tap(find.text('Tür'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tur-aliskanlik')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ekle'));
+    await tester.pumpAndSettle();
+
+    final store = container.read(appStoreProvider);
+    expect(store.habits, hasLength(1));
+    expect(store.tasks.single.date, DateTime(2026, 10, 12));
   });
 
   testWidgets('aynı işi sık ekleyene hızlı eklemede alışkanlık önerilir', (
