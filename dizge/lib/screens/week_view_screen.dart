@@ -152,8 +152,8 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
 
   // --- Etkileşimler ----------------------------------------------------------
 
-  Future<void> _openEditor(DateTime day, {Task? existing}) =>
-      showTaskEditor(context, date: day, existing: existing);
+  Future<void> _openEditor(DateTime day, {Task? existing, bool copy = false}) =>
+      showTaskEditor(context, date: day, existing: existing, copy: copy);
 
   Future<void> _quickAdd(DateTime day, double? hour) =>
       showQuickAdd(context, date: day, startHour: hour);
@@ -183,7 +183,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     ref.read(appStoreProvider).addTask(copy);
     // Kopya doğrudan düzenleyiciye açılıyor: birebir aynı iki blok yan yana
     // durursa hangisinin kopya olduğu anlaşılmaz.
-    await _openEditor(day, existing: copy);
+    await _openEditor(day, existing: copy, copy: true);
   }
 
   /// Bir görevin ızgarada değişebilen alanlarının anlık kopyası; geri çağrıldığında

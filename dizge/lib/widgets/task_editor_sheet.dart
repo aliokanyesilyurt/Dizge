@@ -22,6 +22,9 @@ import 'owner_avatar.dart';
 /// [draft]: hızlı ekleme sayfasından devralınan, **henüz depoya yazılmamış**
 /// taslak. Kullanıcı "Ayrıntılar"a bastığında yazdıkları kaybolmasın diye
 /// başlangıç değerleri buradan okunur; vazgeçerse hiçbir kayıt oluşmaz.
+///
+/// [copy]: [existing] az önce kopyalanarak doğdu. Depoda duruyor ama
+/// kullanıcı için yeni bir kayıt; bu yüzden Alışkanlık seçeneği de açık.
 Future<bool?> showTaskEditor(
   BuildContext context, {
   required DateTime date,
@@ -29,6 +32,7 @@ Future<bool?> showTaskEditor(
   TimeOfDay? presetStart,
   Task? draft,
   bool special = false,
+  bool copy = false,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -40,6 +44,7 @@ Future<bool?> showTaskEditor(
       presetStart: presetStart,
       draft: draft,
       special: special,
+      copy: copy,
     ),
   );
 }
@@ -53,6 +58,9 @@ class TaskEditorSheet extends ConsumerStatefulWidget {
   /// Yeni kayıt özel gün olarak mı açılsın (G2).
   final bool special;
 
+  /// [existing] taze bir kopya mı (bkz. [showTaskEditor]).
+  final bool copy;
+
   const TaskEditorSheet({
     super.key,
     required this.date,
@@ -60,6 +68,7 @@ class TaskEditorSheet extends ConsumerStatefulWidget {
     this.presetStart,
     this.draft,
     this.special = false,
+    this.copy = false,
   });
 
   @override
@@ -177,11 +186,14 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ).showSnackBar(const SnackBar(content: Text('İşin bir başlığı olmalı.')));
       return;
     }
-    if (_habit) return _saveHabit(title);
+    // Taze kopya zaten depoda: alışkanlık açılır, kopya da aşağıda tek
+    // günlük iş olarak güncellenir (ikinci bir iş yazılmaz).
+    if (_habit && !widget.copy) return _saveHabit(title);
+    if (_habit) _addHabitIfMissing(title);
     final special = _special;
     final repeat = special
         ? const Repeat(RepeatType.yearly)
-        : _repeatType == RepeatType.once
+        : _habit || _repeatType == RepeatType.once
         ? const Repeat.once()
         : Repeat(
             _repeatType,
@@ -552,7 +564,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               // Yeni kayıtta Rutin kutusu ikiye bölünüyor: tekrar eden iş ya
               // da alışkanlık. İkisi de "sürekli yaptığım şey"; fark takvimde
               // saati olup olmaması.
-              child: widget.existing != null
+              child: widget.existing != null && !widget.copy
                   ? BigChoice(
                       icon: Ic.repeat,
                       title: 'Rutin',
@@ -643,21 +655,26 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   /// seçilen güne (ve saate) de bir iş olarak yazılır. O adda alışkanlık zaten
   /// varsa ikincisi açılmaz; yalnız güne eklenir.
   void _saveHabit(String title) {
-    final store = ref.read(appStoreProvider);
-    if (!store.hasHabitTitled(title)) {
-      store.addHabitFromHistory(
-        title: title,
-        color: _color,
-        targetPerWeek: _habitTarget,
-      );
-    }
-    store.addTask(
-      Task(title: title, color: _color, date: _date)
-        ..startHour = _start
-        ..durationHours = _duration
-        ..categoryName = _categoryName,
-    );
+    _addHabitIfMissing(title);
+    ref
+        .read(appStoreProvider)
+        .addTask(
+          Task(title: title, color: _color, date: _date)
+            ..startHour = _start
+            ..durationHours = _duration
+            ..categoryName = _categoryName,
+        );
     Navigator.pop(context, true);
+  }
+
+  void _addHabitIfMissing(String title) {
+    final store = ref.read(appStoreProvider);
+    if (store.hasHabitTitled(title)) return;
+    store.addHabitFromHistory(
+      title: title,
+      color: _color,
+      targetPerWeek: _habitTarget,
+    );
   }
 
   /// Özel günün hatırlatması: yok, o gün sabah ya da bir gün önce akşam.

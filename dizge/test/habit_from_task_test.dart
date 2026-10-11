@@ -125,6 +125,48 @@ void main() {
     expect(task.startHour, 19.5);
   });
 
+  testWidgets('kopyalanan iş düzenleyicide alışkanlık yapılabilir, '
+      'ikinci iş yazılmaz', (tester) async {
+    useScreenSize(tester, const Size(1400, 1000));
+    late Task copy;
+    final (container, ctx) = await pumpBlank(
+      tester,
+      seed: (s) {
+        final src = Task(
+          title: 'Gitar Çalma',
+          color: Colors.amber,
+          date: DateTime(2026, 10, 10),
+          startHour: 19,
+        );
+        s.addTask(src);
+        copy = src.duplicateTo(DateTime(2026, 10, 11));
+        s.addTask(copy);
+      },
+    );
+    unawaited(
+      showTaskEditor(
+        ctx,
+        date: DateTime(2026, 10, 11),
+        existing: copy,
+        copy: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tür'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tur-aliskanlik')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+
+    final store = container.read(appStoreProvider);
+    expect(store.habits.single.title, 'Gitar Çalma');
+    expect(store.countTasksTitled('Gitar Çalma'), 2);
+    expect(copy.date, DateTime(2026, 10, 11));
+    expect(copy.startHour, 19);
+  });
+
   testWidgets('var olan alışkanlık yeniden eklenince ikincisi açılmaz', (
     tester,
   ) async {
