@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../core/special_days.dart';
 import '../models/task.dart';
 import '../theme.dart';
 
@@ -24,7 +25,11 @@ class DayPieChart extends StatelessWidget {
     this.selected,
     this.onHourTap,
     this.onDropTask,
+    this.tint,
   });
+
+  /// Bayram ya da doğum günü tonu: yalnız kadran boyanır, sayfa değil.
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +56,7 @@ class DayPieChart extends StatelessWidget {
               date: date,
               selected: selected,
               palette: palette,
+              tint: tint,
             ),
             size: size,
           ),
@@ -93,12 +99,14 @@ class ClockPiePainter extends CustomPainter {
   final DateTime date;
   final Task? selected;
   final AppPalette palette;
+  final Color? tint;
 
   ClockPiePainter({
     required this.tasks,
     required this.date,
     required this.palette,
     this.selected,
+    this.tint,
   });
 
   @override
@@ -118,13 +126,19 @@ class ClockPiePainter extends CustomPainter {
       palette.isDark ? 10 : 6,
       false,
     );
-    canvas.drawCircle(center, radius, Paint()..color = palette.clockFace);
+    final face = tint == null
+        ? palette.clockFace
+        : Color.alphaBlend(
+            tint!.withValues(alpha: kDayTintAlpha * 1.6),
+            palette.clockFace,
+          );
+    canvas.drawCircle(center, radius, Paint()..color = face);
 
     for (final task in scheduled) {
       final isSel = identical(task, selected);
       final fade = hasSelection && !isSel;
       final done = task.isDoneOn(date);
-      final alpha = fade ? 0.16 : (done ? 0.40 : 0.88);
+      final alpha = fade ? 0.16 : (done ? 0.28 : 0.88);
 
       final startAngle = (task.startHour! / 24) * 2 * pi - (pi / 2);
       final duration = task.endHour! - task.startHour!;
@@ -145,9 +159,7 @@ class ClockPiePainter extends CustomPainter {
         sweepAngle,
         true,
         Paint()
-          ..color = isSel
-              ? palette.accent
-              : palette.clockFace.withValues(alpha: 0.75)
+          ..color = isSel ? palette.accent : face.withValues(alpha: 0.75)
           ..style = PaintingStyle.stroke
           ..strokeWidth = isSel ? 2.5 : 1,
       );
@@ -180,18 +192,20 @@ class ClockPiePainter extends CustomPainter {
       if (duration >= 1) {
         final sliceFill = Color.alphaBlend(
           task.color.withValues(alpha: alpha),
-          palette.clockFace,
+          face,
         );
         final labelColor = fade
             ? palette.inkFaint.withValues(alpha: 0.5)
             : inkOn(sliceFill);
 
+        // Etiket dilimin ekseni boyunca yazılır: yatay yazı dar dilimden
+        // taşıp komşu dilimlerin üstüne biniyordu.
         final mid = startAngle + sweepAngle / 2;
-        final lr = radius * 0.62;
-        final lp = Offset(center.dx + cos(mid) * lr, center.dy + sin(mid) * lr);
+        final inner = radius * 0.24;
+        final outer = radius * 0.94;
         final tp = TextPainter(
           text: TextSpan(
-            text: task.title,
+            text: done ? '✓ ${task.title}' : task.title,
             style: TextStyle(
               color: labelColor,
               fontSize: T.dense,
@@ -199,12 +213,26 @@ class ClockPiePainter extends CustomPainter {
               decoration: done ? TextDecoration.lineThrough : null,
             ),
           ),
-          textAlign: TextAlign.center,
-          maxLines: 2,
+          maxLines: 1,
           ellipsis: '…',
           textDirection: TextDirection.ltr,
-        )..layout(maxWidth: radius * 0.7);
-        tp.paint(canvas, Offset(lp.dx - tp.width / 2, lp.dy - tp.height / 2));
+        )..layout(maxWidth: outer - inner);
+        // Dilimin yazının ortasındaki genişliği satır yüksekliğini
+        // taşımıyorsa etiket hiç çizilmez; yarım yazı, yazısızlıktan kötü.
+        final lr = inner + tp.width / 2;
+        final chord = 2 * lr * sin(min(sweepAngle, pi) / 2);
+        if (chord >= tp.height * 1.05) {
+          // Sol yarıda yazı baş aşağı dönmesin diye 180° çevrilir.
+          final leftHalf = cos(mid) < 0;
+          canvas.save();
+          canvas.translate(
+            center.dx + cos(mid) * lr,
+            center.dy + sin(mid) * lr,
+          );
+          canvas.rotate(leftHalf ? mid + pi : mid);
+          tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+          canvas.restore();
+        }
       }
     }
 

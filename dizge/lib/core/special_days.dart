@@ -62,7 +62,9 @@ List<DayMark> dayMarksOn(
       if (t.occursAsSpecialOn(day))
         DayMark(
           title: _specialTitle(t, day),
-          color: t.color,
+          // Kaydın kategori rengi değil, türün rengi: doğum günü hobi
+          // kategorisinde açılsa bile gül okunsun.
+          color: specialKindColor(t.specialKind),
           icon: specialKindIcon(t.specialKind),
           kind: switch (t.specialKind) {
             SpecialKind.birthday => DayMarkKind.personal,
@@ -79,6 +81,13 @@ IconData specialKindIcon(SpecialKind kind) => switch (kind) {
   SpecialKind.birthday => Ic.cakeFill,
   SpecialKind.national => Ic.flagFill,
   SpecialKind.official => Ic.calendarCheck,
+};
+
+/// Özel günün türünün rengi: sütun tonu, başlık rozeti ve kaydın kendisi.
+Color specialKindColor(SpecialKind kind) => switch (kind) {
+  SpecialKind.birthday => kPersonalDayColor,
+  SpecialKind.national => kHolidayColor,
+  SpecialKind.official => kOfficialHolidayColor,
 };
 
 /// Haftalık ızgarada günün sütun rengi; işaret yoksa null.

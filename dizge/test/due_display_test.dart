@@ -101,7 +101,17 @@ void main() {
 
     // Havuz paneli kapalı; görünen tek "Kira" hücredeki ⚑ satırı.
     expect(find.text('Kira'), findsOneWidget);
-    expect(find.byIcon(Ic.flagFill), findsOneWidget);
+    // Bayrak simgesi bayram işaretinde de var (aylık hücre artık bayramı
+    // simge + adla gösteriyor); son gün bayrağı "Kira" satırının içinde.
+    expect(
+      find.descendant(
+        of: find
+            .ancestor(of: find.text('Kira'), matching: find.byType(Row))
+            .first,
+        matching: find.byIcon(Ic.flagFill),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('haftalık başlık son günü olan günde ⚑ gösterir', (tester) async {

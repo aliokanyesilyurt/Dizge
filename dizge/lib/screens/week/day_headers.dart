@@ -173,7 +173,7 @@ class _DayHeaderCell extends StatelessWidget {
           decoration: BoxDecoration(
             // Bayram ya da doğum günü: sütunun ızgaradaki tonuyla aynı.
             color: tint != null
-                ? tint.withValues(alpha: kDayTintAlpha)
+                ? tint.withValues(alpha: kDayTintAlpha * 2)
                 : isWeekend
                 ? c.gridWeekend
                 : Colors.transparent,

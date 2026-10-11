@@ -398,9 +398,8 @@ void main() {
     await tester.ensureVisible(find.text('Hatırlatma'));
     await tester.tap(find.text('Hatırlatma'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Kategori'));
-    await tester.tap(find.text('Kategori'));
-    await tester.pumpAndSettle();
+    // Özel günün rengi türünden gelir: kategori satırı hiç görünmez.
+    expect(find.text('Kategori'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

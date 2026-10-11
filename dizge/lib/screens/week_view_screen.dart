@@ -7,6 +7,7 @@ import '../core/energy_filter_controller.dart';
 import '../core/grid_density_controller.dart';
 import '../core/holidays.dart';
 import '../core/member_calendar.dart';
+import '../core/navigation_controller.dart';
 import '../core/overlap.dart';
 import '../core/pool_labels.dart';
 import '../core/pool_panel_controller.dart';
@@ -604,7 +605,10 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                           today: today,
                           labels: currentLabels,
                           tasksByDay: tasksByDay,
-                          onTapDay: (day) => _quickAdd(day, null),
+                          // Başlık günü açar; saatsiz ekleme günlüğün içinden.
+                          onTapDay: (day) => ref
+                              .read(navigationProvider.notifier)
+                              .openDay(day),
                           onDropTask: _dropOnDay,
                           dueByDay: [
                             for (var i = 0; i < visibleDays; i++)
@@ -662,9 +666,6 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                             proposals: _proposals(store, startDay, visibleDays),
                             onTapProposal: (p) =>
                                 showProposalDecisionSheet(context, p),
-                            dayTints: [
-                              for (final marks in marksByDay) dayTintOf(marks),
-                            ],
                           ),
                           // Boş hafta artık ızgaranın üstünde hiçbir şey
                           // çizmiyor (T2): bilgi başlık çubuğundaki bağlam

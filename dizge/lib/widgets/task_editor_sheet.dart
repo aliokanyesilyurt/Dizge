@@ -92,6 +92,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   /// Özel gün (G2): saatsiz, yıllık, yapılacaklara girmez.
   late bool _special;
   late SpecialKind _specialKind;
+  late bool _showPresetCategories = AppData.categories.any(
+    (x) => x.isPreset && x.name == _categoryName,
+  );
   late SpecialRemind _specialRemind;
 
   /// Aynı anda tek bir özellik satırı açık kalır (sade tutmak için).
@@ -198,7 +201,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ..windowStart = _isFixed ? null : _windowStart
       ..windowEnd = _isFixed ? null : _windowEnd
       ..setTimes(_start == null ? const [] : _times)
-      ..color = _color
+      // Özel günün rengi türünden gelir; kategori seçimi onu boyamaz.
+      ..color = special ? specialKindColor(_specialKind) : _color
       ..categoryName = _categoryName
       ..energy = _energy
       ..isFixed = _isFixed
@@ -353,8 +357,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                         onChanged: (v) => setState(() => _times = [...v]),
                       ),
                   ],
-                  _categoryRow(c),
                   if (!_special) ...[
+                    _categoryRow(c),
                     _energyRow(c),
                     _fixedRow(c),
                     // Pencere yalnız esnek işte var: kımıldatılamaz işin zaten
@@ -662,13 +666,17 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _categoryGroupLabel(c, 'Hazır'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final cat in presets) _categoryTag(cat)],
-          ),
-          const SizedBox(height: S.md),
+          // Kendi kategorileri olan kullanıcıya hazırlar ancak isteyince
+          // görünür; hiç özel kategori yoksa doğrudan listelenir.
+          if (customs.isEmpty || _showPresetCategories) ...[
+            _categoryGroupLabel(c, 'Hazır'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [for (final cat in presets) _categoryTag(cat)],
+            ),
+            const SizedBox(height: S.md),
+          ],
           _categoryGroupLabel(c, 'Özel'),
           Wrap(
             spacing: 8,
@@ -703,6 +711,16 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           ),
           if (customs.isNotEmpty) ...[
             const SizedBox(height: S.sm),
+            TextButton(
+              onPressed: () => setState(
+                () => _showPresetCategories = !_showPresetCategories,
+              ),
+              child: Text(
+                _showPresetCategories
+                    ? 'Hazır kategorileri gizle'
+                    : 'Hazır kategorileri göster',
+              ),
+            ),
             Text(
               'Düzenlemek ya da silmek için basılı tut',
               style: TextStyle(color: c.inkFaint, fontSize: T.micro),

@@ -126,10 +126,8 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
     );
 
     return Scaffold(
-      // Bayram ya da doğum günü: bütün sayfa o günün tonunda.
-      backgroundColor: tint == null
-          ? c.bg
-          : Color.alphaBlend(tint.withValues(alpha: kDayTintAlpha), c.bg),
+      // Bayram ya da doğum günü tonu yalnız saat kadranında (aşağıda).
+      backgroundColor: c.bg,
       body: SafeArea(
         child: Column(
           children: [
@@ -216,6 +214,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                             tasks: tasks,
                             date: d,
                             selected: _selected,
+                            tint: tint,
                             onHourTap: _onClockTap,
                             onDropTask: (task, hour) =>
                                 _pullFromPool(task, d, hour),

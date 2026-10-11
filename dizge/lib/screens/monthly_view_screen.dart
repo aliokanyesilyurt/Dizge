@@ -267,9 +267,8 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
             selectedDay: _shownSelection,
             store: store,
             compact: split,
-            tintOf: (day) => dayTintOf(
-              dayMarksOn(day, tasks: store.tasks, holidays: holidays),
-            ),
+            marksOf: (day) =>
+                dayMarksOn(day, tasks: store.tasks, holidays: holidays),
             onTapDay: _tapDay,
             onToggleTask: _toggleTask,
             onCancelTask: _cancelTask,
@@ -452,8 +451,8 @@ class _Grid extends StatelessWidget {
   /// Bölünmüş (telefon) düzen: hücrede ad yok, yalnız renk çizgileri.
   final bool compact;
 
-  /// Günün bayram / doğum günü tonu (`dayTintOf`); yoksa null.
-  final Color? Function(DateTime day) tintOf;
+  /// Günün bayram / doğum günü işaretleri (`dayMarksOn`).
+  final List<DayMark> Function(DateTime day) marksOf;
   final void Function(DateTime date) onTapDay;
 
   /// Hucredeki bir is satirina dokunuldu: o gunu tamamla / geri al.
@@ -475,7 +474,7 @@ class _Grid extends StatelessWidget {
     required this.selectedDay,
     required this.store,
     this.compact = false,
-    required this.tintOf,
+    required this.marksOf,
     required this.onTapDay,
     required this.onToggleTask,
     required this.onCancelTask,
@@ -498,7 +497,7 @@ class _Grid extends StatelessWidget {
                   date: date,
                   store: store,
                   compact: compact,
-                  tint: date == null ? null : tintOf(date),
+                  marks: date == null ? const [] : marksOf(date),
                   isWeekend: dow >= 5,
                   isToday: date != null && DateUtils.isSameDay(date, today),
                   isSelected:
@@ -526,7 +525,9 @@ class _Cell extends StatelessWidget {
   final bool compact;
 
   /// Bayram ya da doğum günü tonu; hücre zemini bu renge çalar.
-  final Color? tint;
+  /// Bayram / özel gün işaretleri: hücrenin tepesinde simge ve ad olarak.
+  /// Hücrenin zemini boyanmaz — ton, neyin özel olduğunu söylemiyordu.
+  final List<DayMark> marks;
   final bool isWeekend;
   final bool isToday;
 
@@ -547,7 +548,7 @@ class _Cell extends StatelessWidget {
     required this.date,
     required this.store,
     this.compact = false,
-    this.tint,
+    this.marks = const [],
     required this.isWeekend,
     required this.isToday,
     required this.isSelected,
@@ -578,13 +579,9 @@ class _Cell extends StatelessWidget {
     final c = context.colors;
     final tasks = _tasksOn(store, date!);
 
-    // Seçili gün en baskın; sonra bayram / doğum günü; sonra hafta içi/sonu.
+    // Seçili gün en baskın; sonra hafta içi/sonu.
     final base = isWeekend ? c.gridWeekend : c.gridDay;
-    final Color fill = isSelected
-        ? c.accentSoft
-        : tint != null
-        ? Color.alphaBlend(tint!.withValues(alpha: kDayTintAlpha), base)
-        : base;
+    final Color fill = isSelected ? c.accentSoft : base;
 
     final Color borderColor = isSelected
         ? c.accent
@@ -638,7 +635,15 @@ class _Cell extends StatelessWidget {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _dayNumber(c),
+                    Row(
+                      children: [
+                        _dayNumber(c),
+                        if (marks.isNotEmpty) ...[
+                          const SizedBox(width: S.xs),
+                          Expanded(child: _markLabel()),
+                        ],
+                      ],
+                    ),
                     const SizedBox(height: S.xs),
                     // Sığmayan işler kesik yarım satır olarak değil "+N"
                     // olarak görünür (plan M4); tamamı gün görünümünde.
@@ -706,6 +711,32 @@ class _Cell extends StatelessWidget {
   /// Ad yok, çünkü ~50 dp'ye sığmıyordu; ad alttaki listede. Fazlası ve son
   /// gün işareti numaranın yanında, çizgilerin altında değil — altta
   /// olsalardı 56 dp'lik satıra sığmazlardı.
+  /// Günün ilk işaretinin simgesi ve adı; birden fazlaysa hepsi ipucunda.
+  Widget _markLabel() {
+    final m = marks.first;
+    return Tooltip(
+      message: marks.map((m) => m.title).join('\n'),
+      child: Row(
+        children: [
+          Icon(m.icon, size: T.dense, color: m.color),
+          const SizedBox(width: S.hair),
+          Flexible(
+            child: Text(
+              marks.length > 1 ? '${m.title} +${marks.length - 1}' : m.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: m.color,
+                fontSize: T.micro,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _compactContent(AppPalette c, List<Task> tasks) {
     final hasDue = store.tasksDueOn(date!).any((t) => !t.occursOn(date!));
     final extra = tasks.length - _compactMaxBars;
@@ -715,6 +746,15 @@ class _Cell extends StatelessWidget {
         Row(
           children: [
             _dayNumber(c),
+            if (marks.isNotEmpty)
+              Tooltip(
+                message: marks.map((m) => m.title).join('\n'),
+                child: Icon(
+                  marks.first.icon,
+                  size: T.dense,
+                  color: marks.first.color,
+                ),
+              ),
             const Spacer(),
             if (extra > 0)
               Flexible(child: _MoreLabel(count: extra, bare: true)),

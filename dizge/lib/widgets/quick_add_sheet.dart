@@ -74,7 +74,11 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   late DateTime _date = Task.dayKey(widget.date);
   late double? _start = widget.startHour;
   double _duration = 1.0;
-  late TaskCategory _category = AppData.categories.first;
+  // Kendi kategorisi varsa ilk onun: hazırlar ancak hiç özel yokken öne çıkar.
+  late TaskCategory _category = AppData.categories.firstWhere(
+    (x) => !x.isPreset,
+    orElse: () => AppData.categories.first,
+  );
 
   /// İş bir güne değil havuza yazılacak (plan H4). Seçiliyken gün ve saat
   /// hapları kalkar: havuzdaki işin günü yok, sonra sürüklenerek alacak.
@@ -371,44 +375,107 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   }
 
   Future<void> _pickCategory() async {
+    final customs = AppData.categories.where((x) => !x.isPreset).toList();
+    final presets = AppData.categories.where((x) => x.isPreset).toList();
     final picked = await showModalBottomSheet<TaskCategory>(
       context: context,
-      builder: (ctx) {
-        final c = ctx.colors;
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _Grabber(),
-              Text('Kategori', style: Theme.of(ctx).textTheme.titleMedium),
-              const SizedBox(height: S.sm),
-              for (final cat in AppData.categories)
-                ListTile(
-                  dense: true,
-                  leading: Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: cat.color,
-                      borderRadius: R.radiusXs,
-                    ),
-                  ),
-                  title: Text(
-                    cat.label,
-                    style: TextStyle(color: c.ink, fontSize: T.strong),
-                  ),
-                  trailing: cat.name == _category.name
-                      ? Icon(Ic.check, size: I.md, color: c.accent)
-                      : null,
-                  onTap: () => Navigator.pop(ctx, cat),
-                ),
-              const SizedBox(height: S.sm),
-            ],
-          ),
-        );
-      },
+      // Uzun listede sayfa ekranın üstüne dek uzayabilsin ve kaysın.
+      isScrollControlled: true,
+      builder: (ctx) => _CategoryPicker(
+        customs: customs,
+        presets: presets,
+        selected: _category.name,
+      ),
     );
     if (picked != null && mounted) setState(() => _category = picked);
+  }
+}
+
+/// Hızlı eklemenin kategori seçicisi.
+///
+/// Kullanıcının kendi kategorileri varsa yalnız onlar görünür; hazırlar bir
+/// dokunuşla açılan katlanır bölümde bekler. Hiç özel kategori yoksa
+/// hazırlar doğrudan listelenir — seçicinin boş açılması anlamsız olurdu.
+class _CategoryPicker extends StatefulWidget {
+  const _CategoryPicker({
+    required this.customs,
+    required this.presets,
+    required this.selected,
+  });
+
+  final List<TaskCategory> customs;
+  final List<TaskCategory> presets;
+  final String selected;
+
+  @override
+  State<_CategoryPicker> createState() => _CategoryPickerState();
+}
+
+class _CategoryPickerState extends State<_CategoryPicker> {
+  late bool _showPresets =
+      widget.customs.isEmpty ||
+      widget.presets.any((p) => p.name == widget.selected);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.75;
+
+    Widget tile(TaskCategory cat) => ListTile(
+      dense: true,
+      leading: Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(color: cat.color, borderRadius: R.radiusXs),
+      ),
+      title: Text(
+        cat.label,
+        style: TextStyle(color: c.ink, fontSize: T.strong),
+      ),
+      trailing: cat.name == widget.selected
+          ? Icon(Ic.check, size: I.md, color: c.accent)
+          : null,
+      onTap: () => Navigator.pop(context, cat),
+    );
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Grabber(),
+            Text('Kategori', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: S.sm),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final cat in widget.customs) tile(cat),
+                  if (widget.customs.isNotEmpty)
+                    ListTile(
+                      dense: true,
+                      leading: Icon(
+                        _showPresets ? Ic.caretUp : Ic.caretDown,
+                        size: I.sm,
+                        color: c.inkDim,
+                      ),
+                      title: Text(
+                        'Hazır kategoriler',
+                        style: TextStyle(color: c.inkDim, fontSize: T.body),
+                      ),
+                      onTap: () => setState(() => _showPresets = !_showPresets),
+                    ),
+                  if (_showPresets)
+                    for (final cat in widget.presets) tile(cat),
+                  const SizedBox(height: S.sm),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

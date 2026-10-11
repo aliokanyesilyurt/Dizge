@@ -327,8 +327,9 @@ void _installErrorHandlers(Telemetry telemetry) {
     telemetry.capture(
       Ev.appError,
       props: {
-        'type': details.exception.runtimeType.toString(),
-        'library': details.library ?? 'unknown',
+        'type': _slug(details.exception.runtimeType.toString()),
+        // "rendering library" gibi boşluklu gelir; SafeProps slug ister.
+        'library': _slug(details.library ?? 'unknown'),
         'fatal': false,
       },
     );
@@ -338,10 +339,16 @@ void _installErrorHandlers(Telemetry telemetry) {
     debugPrint('Yakalanmayan hata: $error\n$stack');
     telemetry.capture(
       Ev.appError,
-      props: {'type': error.runtimeType.toString(), 'fatal': true},
+      props: {'type': _slug(error.runtimeType.toString()), 'fatal': true},
     );
     return true; // uygulamayı düşürme
   };
+}
+
+/// Hata tipi/kütüphane adını telemetriye uygun kısa bir slug'a çevirir.
+String _slug(String s) {
+  final out = s.trim().replaceAll(RegExp(r'[^A-Za-z0-9_]+'), '_');
+  return out.length > 32 ? out.substring(0, 32) : out;
 }
 
 /// Uygulama arka plana giderken bekleyen yazmaları diske indirir.
@@ -359,16 +366,34 @@ class AppLifecycleFlusher extends StatefulWidget {
 
 class _AppLifecycleFlusherState extends State<AppLifecycleFlusher>
     with WidgetsBindingObserver {
+  /// Ön plandayken düzenli çekim. Realtime kanalı telefon uykuya girince ya
+  /// da tarayıcı sekmesi arka plana düşünce sessizce kopabiliyor; o zaman
+  /// başka cihazdan gelen tik, uygulama yeniden başlatılana dek görünmezdi.
+  Timer? _poll;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _startPolling();
   }
 
   @override
   void dispose() {
+    _poll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 60), (_) => _pull());
+  }
+
+  void _pull() {
+    if (!mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    unawaited(container.read(syncEngineProvider)?.syncNow());
   }
 
   @override
@@ -379,6 +404,11 @@ class _AppLifecycleFlusherState extends State<AppLifecycleFlusher>
       final container = ProviderScope.containerOf(context, listen: false);
       unawaited(container.read(appStoreProvider).flush());
       unawaited(container.read(telemetryProvider).flush());
+      _poll?.cancel();
+    } else if (state == AppLifecycleState.resumed) {
+      // Geri dönüşte hemen çek: öbür cihazda yapılanlar beklemeden gelsin.
+      _pull();
+      _startPolling();
     }
   }
 
