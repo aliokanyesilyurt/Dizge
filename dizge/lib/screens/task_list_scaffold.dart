@@ -107,12 +107,20 @@ class TaskListScaffold extends StatelessWidget {
                         actionLabel: 'Ekle',
                         onAction: onAdd,
                       )
-                    : ListView.builder(
+                    : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(
                           S.gutter,
                           S.xs,
                           S.gutter,
                           S.fabGap,
+                        ),
+                        separatorBuilder: (_, _) => Divider(
+                          height: 1,
+                          // Çizgi şeridin sağından başlar: renk vuruşları
+                          // alt alta kesintisiz bir sütun gibi okunur.
+                          indent: S.md + 3 + S.md,
+                          endIndent: S.md,
+                          color: c.lineSoft,
                         ),
                         itemCount: tasks.length,
                         itemBuilder: (_, i) => _Row(
@@ -306,13 +314,13 @@ class _RowState extends State<_Row> {
         child: AnimatedContainer(
           duration: Motion.fast,
           curve: Motion.curve,
-          margin: const EdgeInsets.only(bottom: S.sm),
           padding: const EdgeInsets.fromLTRB(S.md, S.md, S.lg, S.md),
+          // Satır bir kart değil (Taste: kart yalnız gerçek bir yükseklik
+          // anlatırken). Liste düz durur, satırları ince çizgi ayırır;
+          // üzerine gelince satırın zemini belirir.
           decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: R.radiusMd,
-            border: Border.all(color: _hovered ? c.line : c.lineSoft),
-            boxShadow: _hovered ? c.shadowMd : c.shadowSm,
+            color: _hovered ? c.hover : Colors.transparent,
+            borderRadius: R.radiusSm,
           ),
           child: Row(
             children: [

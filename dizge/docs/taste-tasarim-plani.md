@@ -1,6 +1,6 @@
 # Taste Tasarım Planı: Kalan İzleri Silmek
 
-**Durum:** 🔨 **onaylandı (11 Ekim), uygulanıyor.** Kapsam kullanıcı isteğiyle genişledi (§6).
+**Durum:** ✅ **T1–T7, T9–T12 indi (11 Ekim).** T8 (Karşılama) gözden geçirildi, değişiklik gerekmedi. Kapsam kullanıcı isteğiyle genişledi (§6).
 **Tarih:** 11 Ekim 2026
 **Önceki:** `neon-tema-plani.md` (renk), `gorunum-cilasi-plani.md` (ritim), `ozel-gun-gorunurlugu-plani.md`
 **Araç:** `design-taste-frontend` (Taste skill v2)
@@ -119,3 +119,20 @@ ikon değişimi bu planın getirisine değmez).
 | **T10** İkonlar | Material `Icons.*` → **Phosphor** (tek aile, ince çizgili "regular"; seçili hâlde "fill"). |
 | **T11** Geçişler | Sayfa, sheet ve iletişim kutusu için tek, hafif geçiş: 8 px kayma + solma, 220 ms. Masaüstünde fareyle üstüne gelince yüzey tonu. |
 | **T12** Havuz kenarı | Döndürülmüş yazı yerine ikon + sayaç. |
+
+## 7. Ne indi (11 Ekim)
+
+| Dilim | Sonuç |
+|---|---|
+| S2 font | Geist + Geist Mono; ızgara saatleri, blok saatleri ve sürükleme etiketi mono |
+| T1 / T9 köşe | `R` 2/4/8/12/16 + hap; 21 elle köşe ve ~30 hap ölçeğe bağlandı. Bugün işareti (hafta, ay) köşeli kare |
+| T2 kopya | Görünen 17 cümlede uzun çizgi kalmadı |
+| T3 rakam | `labelMedium/Small` tablo rakamlı; saatler mono |
+| T4 parıltı | `glow`, `glowOf`, `glowAccent` silindi; kenar çubuğu saf siyah değil |
+| T5 basma | `Pressable`: FAB'lar, shadcn düğmeleri, seçim kutuları, takvim blokları, menü satırları |
+| T6 yükleme / boş | `SkeletonList`, `SkeletonWeek`; açılışta ince çizgi; `EmptyState` köşeli simge + "Ekle" + yumuşak giriş |
+| T7 hareket | `Motion.of` / `Motion.reduced`; sekme geçişi, sayfa geçişi, iskelet, basma bu ayara uyuyor |
+| T10 ikon | 121 Material ikonu → Phosphor (`lib/theme/icons.dart`); sistem menü/geri/kapat düğmeleri de |
+| T11 geçiş | `SoftPageTransitionsBuilder`: 8 px kayma + solma, her platformda aynı |
+| T12 havuz | Döndürülmüş yazı kalktı |
+| Ek | Liste satırları kart değil, ince çizgiyle ayrılan düz satır; Hesap'ta kart içinde kart kalmadı; telefon alt menüsü köşeli seçim |

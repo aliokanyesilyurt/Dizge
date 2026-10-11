@@ -120,5 +120,6 @@ abstract final class Ic {
   static const usersThree = PhosphorIconsRegular.usersThree;
   static const warning = PhosphorIconsRegular.warning;
   static const warningCircle = PhosphorIconsRegular.warningCircle;
+  static const x = PhosphorIconsRegular.x;
   static const xCircle = PhosphorIconsRegular.xCircle;
 }

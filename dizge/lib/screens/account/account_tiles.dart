@@ -9,6 +9,11 @@ import 'package:flutter/material.dart';
 import '../../theme.dart';
 
 /// Ayar kartlarının ortak kabuğu: yükseltilmiş yüzey + yumuşak köşe.
+///
+/// Kart **iç içe geçmez** (Taste: kart içinde kart, şablon izi). Bir kartın
+/// içine ikinci bir [AccountCard] düşerse (ör. Görünüm kartındaki
+/// "Kategoriler" satırı) iç olan kendi kutusunu çizmez; üstünde ince bir
+/// çizgiyle düz bir satır olarak durur.
 class AccountCard extends StatelessWidget {
   const AccountCard({super.key, required this.child});
   final Widget child;
@@ -16,6 +21,18 @@ class AccountCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final nested =
+        context.dependOnInheritedWidgetOfExactType<_InsideCard>() != null;
+    if (nested) {
+      return Container(
+        margin: const EdgeInsets.only(top: S.md),
+        padding: const EdgeInsets.only(top: S.md),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: c.lineSoft)),
+        ),
+        child: child,
+      );
+    }
     return Container(
       margin: const EdgeInsets.only(bottom: S.sm),
       padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.lg),
@@ -23,11 +40,17 @@ class AccountCard extends StatelessWidget {
         color: c.surface,
         borderRadius: R.radiusMd,
         border: Border.all(color: c.lineSoft),
-        boxShadow: c.shadowSm,
       ),
-      child: child,
+      child: _InsideCard(child: child),
     );
   }
+}
+
+class _InsideCard extends InheritedWidget {
+  const _InsideCard({required super.child});
+
+  @override
+  bool updateShouldNotify(_InsideCard oldWidget) => false;
 }
 
 class StatusTile extends StatelessWidget {

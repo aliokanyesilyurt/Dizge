@@ -667,7 +667,7 @@ class _Cell extends StatelessWidget {
     height: 20,
     alignment: Alignment.center,
     decoration: isToday
-        ? BoxDecoration(color: c.accent, shape: BoxShape.circle)
+        ? BoxDecoration(color: c.accent, borderRadius: R.radiusXs)
         : null,
     child: Text(
       '$dayNum',

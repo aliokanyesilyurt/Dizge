@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'icons.dart';
 import 'palette.dart';
 import 'tokens.dart';
 
@@ -144,6 +145,36 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.dark}) {
     fontFamilyFallback: kFontFallback,
     textTheme: _buildTextTheme(p),
     iconTheme: IconThemeData(color: p.inkDim, size: I.md),
+    // Flutter'ın kendi koyduğu menü / geri / kapat düğmeleri de uygulamanın
+    // ikon ailesinden gelsin; yoksa Phosphor'un yanında tek tük Material
+    // ikonu kalıyordu.
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(Ic.arrowLeft),
+      closeButtonIconBuilder: (_) => const Icon(Ic.x),
+      drawerButtonIconBuilder: (_) => const Icon(Ic.list),
+      endDrawerButtonIconBuilder: (_) => const Icon(Ic.list),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: p.isDark ? p.sidebar : p.surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: p.navActiveFill,
+      indicatorShape: RoundedRectangleBorder(borderRadius: R.radiusSm),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          size: I.lg,
+          color: s.contains(WidgetState.selected) ? p.navActiveInk : p.inkDim,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => TextStyle(
+          fontSize: T.micro,
+          fontWeight: s.contains(WidgetState.selected)
+              ? FontWeight.w600
+              : FontWeight.w500,
+          color: s.contains(WidgetState.selected) ? p.ink : p.inkDim,
+        ),
+      ),
+    ),
     dividerTheme: DividerThemeData(color: p.lineSoft, thickness: 1, space: 1),
     appBarTheme: AppBarTheme(
       backgroundColor: p.bg,
