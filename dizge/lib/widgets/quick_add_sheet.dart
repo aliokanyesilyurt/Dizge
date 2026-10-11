@@ -195,6 +195,27 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final c = context.colors;
     final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
 
+    // Sayfayı yukarı itmek "Ayrıntılar" demek: küçük sayfa büyümek isteyen
+    // bir hareketi geri itiyordu, bozuk hissettiriyordu. Aşağı itmek eskisi
+    // gibi kapatır (iç dinleyici sürüklemeyi sayfadan aldığı için elle).
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v < -_swipeVelocity) {
+          _openFullEditor();
+        } else if (v > _swipeVelocity) {
+          Navigator.pop(context, false);
+        }
+      },
+      child: _content(c, viewInsets),
+    );
+  }
+
+  /// Bir kaydırmanın "yukarı/aşağı it" sayılacağı hız (px/sn).
+  static const double _swipeVelocity = 250;
+
+  Widget _content(AppPalette c, double viewInsets) {
     return Padding(
       padding: EdgeInsets.only(bottom: viewInsets),
       child: Column(

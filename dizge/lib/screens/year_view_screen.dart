@@ -165,6 +165,9 @@ class _MiniMonth extends StatefulWidget {
 }
 
 class _MiniMonthState extends State<_MiniMonth> {
+  /// Gün altında en çok bu kadar iş noktası; hücre daha fazlasını taşımıyor.
+  static const int _maxDots = 3;
+
   bool _hovered = false;
 
   @override
@@ -176,7 +179,7 @@ class _MiniMonthState extends State<_MiniMonth> {
     final isCurrentMonth =
         today.year == widget.year && today.month == widget.month;
 
-    final Map<int, Color> markedDays = {};
+    final Map<int, List<Color>> markedDays = {};
     for (int d = 1; d <= daysInMonth; d++) {
       var list = widget.store.tasksForDate(
         DateTime(widget.year, widget.month, d),
@@ -186,7 +189,9 @@ class _MiniMonthState extends State<_MiniMonth> {
             .where((t) => t.groupId == widget.store.activeGroupId)
             .toList();
       }
-      if (list.isNotEmpty) markedDays[d] = list.first.color;
+      if (list.isNotEmpty) {
+        markedDays[d] = [for (final t in list.take(_maxDots)) t.color];
+      }
     }
 
     // Bayram ve özel günler: sayı işaretin renginde ve kalın, adlar ipucunda.
@@ -204,7 +209,7 @@ class _MiniMonthState extends State<_MiniMonth> {
       final d = slot - offset + 1;
       if (d < 1 || d > daysInMonth) return const SizedBox.shrink();
       final isToday = isCurrentMonth && today.day == d;
-      final mark = markedDays[d];
+      final marks = markedDays[d];
       final special = specialDays[d];
 
       final cell = Padding(
@@ -234,15 +239,25 @@ class _MiniMonthState extends State<_MiniMonth> {
                   height: 1.1,
                 ),
               ),
-              // İşi olan gün, işin rengiyle noktalanır (bugün dahil).
-              if (mark != null)
-                Container(
-                  width: 3.5,
-                  height: 3.5,
-                  margin: const EdgeInsets.only(top: S.hair),
-                  decoration: BoxDecoration(
-                    color: isToday ? c.onAccent : mark,
-                    shape: BoxShape.circle,
+              // İşi olan gün, ilk birkaç işin rengiyle noktalanır (bugün
+              // dahil): tek nokta, günde kaç farklı iş olduğunu saklıyordu.
+              if (marks != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: S.hair),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < marks.length; i++)
+                        Container(
+                          width: 3.5,
+                          height: 3.5,
+                          margin: EdgeInsets.only(left: i == 0 ? 0 : S.hair),
+                          decoration: BoxDecoration(
+                            color: isToday ? c.onAccent : marks[i],
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
             ],

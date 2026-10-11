@@ -159,4 +159,26 @@ void main() {
     // Henüz kaydedilmedi: vazgeçilirse ortada yarım iş kalmamalı.
     expect(container.read(appStoreProvider).tasks, isEmpty);
   });
+
+  testWidgets('sayfayı yukarı itmek de ayrıntıları açar', (tester) async {
+    await openSheet(tester, startHour: 9.0);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Ne yapacaksın?'),
+      'Rapor yaz',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.fling(find.text('Ayrıntılar'), const Offset(0, -200), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tür'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Rapor yaz'), findsOneWidget);
+  });
+
+  testWidgets('aşağı itmek sayfayı kapatır', (tester) async {
+    await openSheet(tester);
+    await tester.fling(find.text('Ayrıntılar'), const Offset(0, 200), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Ayrıntılar'), findsNothing);
+  });
 }

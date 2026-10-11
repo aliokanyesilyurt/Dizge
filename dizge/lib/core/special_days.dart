@@ -14,8 +14,9 @@ const Color kHolidayColor = Color(0xFFFF5C5C);
 /// Diğer resmî tatillerin (yılbaşı, dini bayramlar…) rengi: kehribar.
 const Color kOfficialHolidayColor = Color(0xFFF5B841);
 
-/// Doğum gününün sütun rengi: gül.
-const Color kPersonalDayColor = Color(0xFFE895A6);
+/// Doğum gününün rengi: su yeşili. Bayramların kırmızı ve kehribarından da,
+/// uygulamanın camgöbeği vurgusundan da ayrışsın diye yeşile çekik.
+const Color kPersonalDayColor = Color(0xFF3DD6A3);
 
 /// İşaretin türü: haftalık ızgarada sütunu hangi renge boyayacağını seçer.
 enum DayMarkKind { national, official, personal }
@@ -63,7 +64,7 @@ List<DayMark> dayMarksOn(
         DayMark(
           title: _specialTitle(t, day),
           // Kaydın kategori rengi değil, türün rengi: doğum günü hobi
-          // kategorisinde açılsa bile gül okunsun.
+          // kategorisinde açılsa bile su yeşili okunsun.
           color: specialKindColor(t.specialKind),
           icon: specialKindIcon(t.specialKind),
           kind: switch (t.specialKind) {

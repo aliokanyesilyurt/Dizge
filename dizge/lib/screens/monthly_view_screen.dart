@@ -525,8 +525,8 @@ class _Cell extends StatelessWidget {
   final bool compact;
 
   /// Bayram ya da doğum günü tonu; hücre zemini bu renge çalar.
-  /// Bayram / özel gün işaretleri: hücrenin tepesinde simge ve ad olarak.
-  /// Hücrenin zemini boyanmaz — ton, neyin özel olduğunu söylemiyordu.
+  /// Bayram / özel gün işaretleri: zemin tonu ve hücrenin tepesinde simge
+  /// ile ad. Ton tek başına neyin özel olduğunu söylemiyordu.
   final List<DayMark> marks;
   final bool isWeekend;
   final bool isToday;
@@ -579,9 +579,15 @@ class _Cell extends StatelessWidget {
     final c = context.colors;
     final tasks = _tasksOn(store, date!);
 
-    // Seçili gün en baskın; sonra hafta içi/sonu.
+    // Seçili gün en baskın; sonra bayram / doğum günü tonu (yıllıktaki gibi);
+    // sonra hafta içi/sonu.
     final base = isWeekend ? c.gridWeekend : c.gridDay;
-    final Color fill = isSelected ? c.accentSoft : base;
+    final tint = dayTintOf(marks);
+    final Color fill = isSelected
+        ? c.accentSoft
+        : tint != null
+        ? Color.alphaBlend(tint.withValues(alpha: kDayTintAlpha), base)
+        : base;
 
     final Color borderColor = isSelected
         ? c.accent
