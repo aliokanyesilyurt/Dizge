@@ -182,7 +182,17 @@ void main() {
     final store = container.read(appStoreProvider);
     expect(store.habits.single.title, 'Kitap Okuma');
     expect(store.habits.single.doneDates, hasLength(3));
-    // Yeni iş eklenmedi.
-    expect(store.countTasksTitled('Kitap Okuma'), 3);
+    // Girilen iş de o güne yazıldı.
+    expect(store.countTasksTitled('Kitap Okuma'), 4);
+    expect(
+      store.tasks.where(
+        (t) =>
+            t.title == 'Kitap Okuma' &&
+            t.date.year == now.year &&
+            t.date.month == now.month &&
+            t.date.day == now.day,
+      ),
+      hasLength(1),
+    );
   });
 }

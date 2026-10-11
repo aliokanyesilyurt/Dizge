@@ -157,13 +157,28 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     return n >= _habitHintMin ? n : 0;
   }
 
+  /// Alışkanlığı açar ve girilen işi de seçilen güne (ve saate) yazar:
+  /// kullanıcı zaten o gün için bir iş ekliyordu.
   void _makeHabit() {
     final title = _title.text.trim();
+    if (title.isEmpty || _saving) return;
+    _saving = true;
     final store = ref.read(appStoreProvider);
     store.addHabitFromHistory(
       title: title,
       color: _category.color,
       targetPerWeek: store.suggestedHabitTarget(title),
+    );
+    store.addTask(
+      Task(
+        title: title,
+        color: _category.color,
+        categoryName: _category.name,
+        date: _date,
+        startHour: _start,
+        durationHours: _duration,
+        dueDate: _due,
+      ),
     );
     HapticFeedback.lightImpact();
     final messenger = ScaffoldMessenger.maybeOf(context);
