@@ -306,7 +306,7 @@ class _DueFlag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.flag_rounded, size: I.xs, color: tint),
+          Icon(Ic.flagFill, size: I.xs, color: tint),
           if (due.length > 1)
             Text(
               '${due.length}',

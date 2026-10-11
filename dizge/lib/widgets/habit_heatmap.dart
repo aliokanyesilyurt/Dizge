@@ -112,7 +112,7 @@ class HabitHeatmap extends StatelessWidget {
       margin: const EdgeInsets.all(_gap / S.hair),
       decoration: BoxDecoration(
         color: fill,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: R.radiusXs,
         border: future ? Border.all(color: c.lineSoft) : null,
       ),
     );
@@ -139,7 +139,7 @@ class _Legend extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: S.hair),
       decoration: BoxDecoration(
         color: fill,
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: R.radiusXs,
       ),
     );
 

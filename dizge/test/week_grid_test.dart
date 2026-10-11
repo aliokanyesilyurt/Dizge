@@ -320,7 +320,7 @@ void main() {
 
     // WCAG 1.4.1: durum yalnız renkle anlatılamaz. Soluk zemin renk körü bir
     // kullanıcıya hiçbir şey söylemez; ikon ve üstü çizili yazı söyler.
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byIcon(Ic.check), findsOneWidget);
 
     final done = tester.widget<Text>(find.text('Biten iş'));
     final open = tester.widget<Text>(find.text('Süren iş'));

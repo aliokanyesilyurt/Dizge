@@ -26,7 +26,7 @@ class HabitsScreen extends ConsumerWidget {
       backgroundColor: c.bg,
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddHabit(context, store),
-        child: const Icon(Icons.add_rounded, size: I.lg),
+        child: const Icon(Ic.plus, size: I.lg),
       ),
       body: SafeArea(
         child: ContentColumn(
@@ -42,7 +42,7 @@ class HabitsScreen extends ConsumerWidget {
               Expanded(
                 child: habits.isEmpty
                     ? const EmptyState(
-                        icon: Icons.local_fire_department_rounded,
+                        icon: Ic.flameFill,
                         title: 'Henüz alışkanlık yok.',
                         text:
                             'Saati olmayan, haftada birkaç kez yeten işler '
@@ -100,7 +100,7 @@ class _HabitCard extends ConsumerWidget {
                 height: 10,
                 decoration: BoxDecoration(
                   color: habit.color,
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: R.radiusXs,
                 ),
               ),
               const SizedBox(width: S.md),
@@ -142,7 +142,7 @@ class _HabitCard extends ConsumerWidget {
               IconButton(
                 onPressed: () => _confirmDelete(context, store, habit),
                 icon: Icon(
-                  Icons.more_horiz_rounded,
+                  Ic.dotsThree,
                   size: I.md,
                   color: c.inkFaint,
                 ),
@@ -153,14 +153,14 @@ class _HabitCard extends ConsumerWidget {
           Row(
             children: [
               _Stat(
-                icon: Icons.local_fire_department_rounded,
+                icon: Ic.flameFill,
                 value: '$streak',
                 label: 'gün seri',
                 color: streak > 0 ? c.warning : c.inkFaint,
               ),
               const SizedBox(width: S.xl),
               _Stat(
-                icon: Icons.percent_rounded,
+                icon: Ic.percent,
                 value: '${(rate * 100).round()}',
                 label: 'son 30 gün',
                 color: habit.color,
@@ -224,7 +224,7 @@ class _TodayButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
           decoration: BoxDecoration(
             color: done ? color : c.hover,
-            borderRadius: R.radiusPill,
+            borderRadius: R.radiusSm,
             border: Border.all(color: done ? color : c.line),
             boxShadow: done ? c.shadowSm : null,
           ),
@@ -232,7 +232,7 @@ class _TodayButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                done ? Icons.check_rounded : Icons.add_rounded,
+                done ? Ic.check : Ic.plus,
                 size: I.sm,
                 color: done ? onColor : c.inkDim,
               ),

@@ -130,7 +130,7 @@ class TaskListScaffold extends StatelessWidget {
           ? null
           : FloatingActionButton(
               onPressed: onAdd,
-              child: const Icon(Icons.add_rounded, size: I.lg),
+              child: const Icon(Ic.plus, size: I.lg),
             ),
     );
   }
@@ -279,7 +279,7 @@ class _RowState extends State<_Row> {
                 height: 30,
                 decoration: BoxDecoration(
                   color: t.color,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: R.radiusHair,
                 ),
               ),
               const SizedBox(width: S.md),

@@ -46,7 +46,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
     // Derinlik
     required this.shadowContact,
     required this.shadowAmbient,
-    required this.glowAccent,
   });
 
   final Brightness brightness;
@@ -128,14 +127,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Ortam gölgesi: geniş, uzak, çok soluk.
   final Color shadowAmbient;
 
-  /// Neon parıltının rengi — vurgunun zemine sızması.
-  ///
-  /// Koyu temada derinliğin bir parçası: siyah zeminde gölge kaybolduğu için
-  /// "öne çıkan" öğe, kendi rengiyle öne çıkar. Açık temada **tamamen saydam**;
-  /// böylece aynı widget kodu iki temada da doğru davranır ve çağrı yerlerinde
-  /// `isDark` koşulu yazmak gerekmez.
-  final Color glowAccent;
-
   bool get isDark => brightness == Brightness.dark;
 
   // --- Hazır paletler --------------------------------------------------------
@@ -144,18 +135,22 @@ class AppPalette extends ThemeExtension<AppPalette> {
   ///
   /// Zemin neredeyse saf siyah. Bunun bir bedeli var ve tasarımın tamamını
   /// etkiliyor: **siyah zeminde siyah gölge hiçbir şeydir.** Kartları zeminden
-  /// ayıran şey artık gölge değil, ince kenarlık ([line]) ve seçili öğelerde
-  /// renk halesi ([glowAccent]). Gölgeler yalnız ekrandan gerçekten kopan
-  /// katmanlarda (sheet, sürüklenen blok) anlamını koruyor.
+  /// ayıran şey artık gölge değil, ince kenarlık ([line]). Neon hale
+  /// (`glow`) Taste T4 ile kalktı: dış parıltı uygulamayı hazır şablon gibi
+  /// gösteriyordu. Gölgeler yalnız ekrandan gerçekten kopan katmanlarda
+  /// (sheet, sürüklenen blok) anlamını koruyor.
   static const dark = AppPalette(
     brightness: Brightness.dark,
     bg: Color(0xFF050507),
     surface: Color(0xFF0C0D11),
     surfaceAlt: Color(0xFF131419),
     hover: Color(0xFF1A1C23),
-    sidebar: Color(0xFF000000),
+    // Saf siyah değil: saf siyah derinliği öldürür (Taste T4).
+    sidebar: Color(0xFF030304),
     sidebarHover: Color(0xFF121318),
-    navActiveFill: Color(0xFF07303A),
+    // Seçili menü: neredeyse nötr, camgöbeğine yalnız bir tık eğik. Seçimi
+    // soldaki çizgi söylüyor; dolgu yalnız satırı bir arada tutuyor.
+    navActiveFill: Color(0xFF0C171B),
     navActiveInk: Color(0xFF67E8F9),
     line: Color(0xFF1E2028),
     lineSoft: Color(0xFF14161B),
@@ -182,7 +177,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
     dropTarget: Color(0x3322D3EE),
     shadowContact: Color(0xB3000000),
     shadowAmbient: Color(0x80000000),
-    glowAccent: Color(0x5922D3EE),
   );
 
   /// Gündüz: kâğıt beyazı kartlar, hafif soğuk gri zemin, **aynı camgöbeği**.
@@ -236,9 +230,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
     dropTarget: Color(0x330E7490),
     shadowContact: Color(0x14161C1F),
     shadowAmbient: Color(0x0D161C24),
-    // Açıkta parıltı yok: beyaz kâğıt üstünde neon hale kir gibi durur ve
-    // zaten gerek yok — gölge burada hâlâ çalışıyor.
-    glowAccent: Color(0x00000000),
   );
 
   static AppPalette of(BuildContext context) {
@@ -291,30 +282,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
       color: shadowAmbient,
       blurRadius: 40,
       offset: const Offset(0, 18),
-    ),
-  ];
-
-  /// Seçili / etkin öğenin altına düşen renk halesi (vurgu rengiyle).
-  ///
-  /// Üç yerde kullanılıyor, fazlasında değil: seçili gezinme öğesi, "şu an"
-  /// çizgisi, sürüklenen blok. Parıltı her yere serpilirse neon olmaz,
-  /// bulanıklık olur.
-  List<BoxShadow> get glow => glowOf(accent);
-
-  /// [tint] renginin halesi — "şu an" çizgisi magenta, sürüklenen blok kendi
-  /// kategori rengiyle parlasın diye.
-  ///
-  /// Açık temada [glowAccent] tamamen saydam olduğundan buradan çıkan gölge de
-  /// görünmez. Koşul yazmak yerine opaklığı paletten okumak bilinçli: çağrı
-  /// yerleri `isDark` sormak zorunda kalmıyor.
-  ///
-  /// `spreadRadius` negatif: hale nesnenin kenarından **dışarı** taşsın ama
-  /// altında kalan zemini boğmasın.
-  List<BoxShadow> glowOf(Color tint) => [
-    BoxShadow(
-      color: tint.withValues(alpha: glowAccent.a),
-      blurRadius: 24,
-      spreadRadius: -4,
     ),
   ];
 
@@ -445,7 +412,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? dropTarget,
     Color? shadowContact,
     Color? shadowAmbient,
-    Color? glowAccent,
   }) {
     return AppPalette(
       brightness: brightness ?? this.brightness,
@@ -479,7 +445,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
       dropTarget: dropTarget ?? this.dropTarget,
       shadowContact: shadowContact ?? this.shadowContact,
       shadowAmbient: shadowAmbient ?? this.shadowAmbient,
-      glowAccent: glowAccent ?? this.glowAccent,
     );
   }
 
@@ -520,7 +485,6 @@ class AppPalette extends ThemeExtension<AppPalette> {
       dropTarget: c(dropTarget, other.dropTarget),
       shadowContact: c(shadowContact, other.shadowContact),
       shadowAmbient: c(shadowAmbient, other.shadowAmbient),
-      glowAccent: c(glowAccent, other.glowAccent),
     );
   }
 }

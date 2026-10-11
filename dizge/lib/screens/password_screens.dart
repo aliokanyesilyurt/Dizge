@@ -82,7 +82,7 @@ class _SetNewPasswordScreenState extends ConsumerState<SetNewPasswordScreen> {
     final email = ref.watch(authUserProvider).valueOrNull?.email ?? '';
 
     return _FormPage(
-      icon: Icons.lock_reset_rounded,
+      icon: Ic.key,
       title: 'Yeni parolanı belirle',
       subtitle: email.isEmpty
           ? 'Kod doğrulandı. Şimdi yeni parolanı seç.'
@@ -282,7 +282,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     final hasPassword = user?.hasPassword ?? true;
 
     return _FormPage(
-      icon: Icons.password_rounded,
+      icon: Ic.password,
       title: hasPassword ? 'Parolanı değiştir' : 'Parola belirle',
       subtitle: hasPassword
           ? 'Önce kim olduğunu doğrula, sonra yeni parolanı seç.'
@@ -309,7 +309,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           if (!_codeSent)
             OutlinedButton.icon(
               onPressed: _busy ? null : _sendCode,
-              icon: const Icon(Icons.mail_outline_rounded, size: I.sm),
+              icon: const Icon(Ic.envelopeSimple, size: I.sm),
               label: const Text('E-postama doğrulama kodu gönder'),
             )
           else ...[
@@ -500,7 +500,7 @@ class _ErrorLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline_rounded, size: I.sm, color: c.danger),
+          Icon(Ic.warningCircle, size: I.sm, color: c.danger),
           const SizedBox(width: S.sm),
           Expanded(
             child: Text(

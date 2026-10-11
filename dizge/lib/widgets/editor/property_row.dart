@@ -87,7 +87,7 @@ class PropertyRow extends StatelessWidget {
                       duration: Motion.base,
                       curve: Motion.curve,
                       child: Icon(
-                        Icons.chevron_right_rounded,
+                        Ic.caretRight,
                         size: I.md,
                         color: c.inkFaint,
                       ),

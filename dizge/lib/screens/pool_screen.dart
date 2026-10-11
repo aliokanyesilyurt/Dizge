@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/pool_labels.dart';
 import '../data/app_store.dart';
+import '../theme/icons.dart';
 import '../widgets/cancel_action.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
@@ -47,7 +48,7 @@ class PoolScreen extends ConsumerWidget {
       subtitle: pooled.isEmpty
           ? 'önce yaz, sonra günlere dağıt'
           : '${pooled.length} iş bekliyor · en uzun bekleyen üstte',
-      emptyIcon: Icons.inbox_rounded,
+      emptyIcon: Ic.tray,
       // Boş durum bir kusur değil, bir tarif: kullanıcı buraya işin nasıl
       // geldiğini öğrenmek için de girer.
       emptyText:
@@ -63,7 +64,7 @@ class PoolScreen extends ConsumerWidget {
       isDone: (_) => false,
       onToggleDone: (t) => completeFromPool(context, store, t),
       actionFor: (t) => TaskRowAction(
-        icon: Icons.event_available_rounded,
+        icon: Ic.calendarCheck,
         label: 'Takvime geri koy',
         onPressed: () {
           store.pullFromPool(t);

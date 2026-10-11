@@ -130,7 +130,7 @@ class PoolRail extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: S.md),
               child: Column(
                 children: [
-                  Icon(Icons.inbox_rounded, size: I.md, color: c.inkDim),
+                  Icon(Ic.tray, size: I.md, color: c.inkDim),
                   const SizedBox(height: S.sm),
                   if (count > 0)
                     ShadBadge(
@@ -229,7 +229,7 @@ class _Header extends StatelessWidget {
               padding: EdgeInsets.zero,
               onPressed: onCollapse,
               child: const Icon(
-                Icons.chevron_right_rounded,
+                Ic.caretRight,
                 size: I.md,
                 semanticLabel: 'Paneli daralt',
               ),
@@ -253,7 +253,7 @@ class _EmptyPool extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.inbox_rounded, size: I.lg, color: c.inkFaint),
+          Icon(Ic.tray, size: I.lg, color: c.inkFaint),
           const SizedBox(height: S.sm),
           Text(
             'Burası boş',
@@ -330,7 +330,7 @@ class _PoolAddFieldState extends State<PoolAddField> {
           isDense: true,
           hintText: 'Havuza ekle…',
           hintStyle: TextStyle(color: c.inkFaint, fontSize: T.caption),
-          prefixIcon: Icon(Icons.add_rounded, size: I.sm, color: c.inkDim),
+          prefixIcon: Icon(Ic.plus, size: I.sm, color: c.inkDim),
           prefixIconConstraints: const BoxConstraints(minWidth: 32),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: S.sm,
@@ -396,7 +396,7 @@ class _PoolCard extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(left: S.sm, top: S.sm),
                         child: Icon(
-                          Icons.radio_button_unchecked_rounded,
+                          Ic.circle,
                           size: I.sm,
                           color: style.ink.withValues(alpha: 0.75),
                           semanticLabel: 'Yaptım',
@@ -463,17 +463,17 @@ class _PoolCard extends StatelessWidget {
         items: [
           if (onComplete != null)
             ShadContextMenuItem(
-              leading: const Icon(Icons.check_rounded, size: I.sm),
+              leading: const Icon(Ic.check, size: I.sm),
               onPressed: onComplete,
               child: const Text('Yaptım'),
             ),
           ShadContextMenuItem(
-            leading: const Icon(Icons.event_available_outlined, size: I.sm),
+            leading: const Icon(Ic.calendarCheck, size: I.sm),
             onPressed: onRestore,
             child: const Text('Takvime geri koy'),
           ),
           ShadContextMenuItem(
-            leading: const Icon(Icons.edit_outlined, size: I.sm),
+            leading: const Icon(Ic.pencilSimple, size: I.sm),
             onPressed: onTap,
             child: const Text('Düzenle'),
           ),
@@ -559,7 +559,7 @@ class PoolDrawer extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: S.md),
                 child: Row(
                   children: [
-                    Icon(Icons.inbox_rounded, size: I.sm, color: c.inkDim),
+                    Icon(Ic.tray, size: I.sm, color: c.inkDim),
                     const SizedBox(width: S.sm),
                     Text(
                       tasks.isEmpty
@@ -578,7 +578,7 @@ class PoolDrawer extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                         onPressed: onAdd,
                         icon: Icon(
-                          Icons.add_rounded,
+                          Ic.plus,
                           size: I.md,
                           color: c.inkDim,
                           semanticLabel: 'Havuza ekle',
@@ -587,8 +587,8 @@ class PoolDrawer extends StatelessWidget {
                     ),
                     Icon(
                       open
-                          ? Icons.keyboard_arrow_down_rounded
-                          : Icons.keyboard_arrow_up_rounded,
+                          ? Ic.caretDown
+                          : Ic.caretUp,
                       size: I.md,
                       color: c.inkDim,
                       semanticLabel: open ? 'Havuzu kapat' : 'Havuzu aç',

@@ -20,7 +20,7 @@ void main() {
   Widget scaffoldWith(List<Task> tasks) => TaskListScaffold(
     title: 'Yapılacaklar',
     subtitle: '${tasks.length} iş',
-    emptyIcon: Icons.check_circle_outline_rounded,
+    emptyIcon: Ic.checkCircle,
     emptyText: 'Boş',
     tasks: tasks,
     trailingTextFor: (_) => '',

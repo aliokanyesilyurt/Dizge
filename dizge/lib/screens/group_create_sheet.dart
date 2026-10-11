@@ -140,7 +140,7 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
           padding: const EdgeInsets.all(S.md),
           decoration: BoxDecoration(
             color: c.surfaceAlt,
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: R.radiusMd,
             border: Border.all(color: c.line),
           ),
           child: Row(
@@ -199,7 +199,7 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
                       : Border.all(color: c.line, width: 1),
                 ),
                 child: selected
-                    ? Icon(Icons.check_rounded, size: I.xs, color: inkOn(col))
+                    ? Icon(Ic.check, size: I.xs, color: inkOn(col))
                     : null,
               ),
             );
@@ -245,7 +245,7 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
       children: [
         Row(
           children: [
-            Icon(Icons.check_circle_rounded, color: c.accent),
+            Icon(Ic.checkCircleFill, color: c.accent),
             const SizedBox(width: S.sm),
             Expanded(
               child: Text(
@@ -273,7 +273,7 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
             onPressed: _busy ? null : _invite,
-            icon: const Icon(Icons.link_rounded, size: I.sm),
+            icon: const Icon(Ic.link, size: I.sm),
             label: const Text('Davet kodu üret'),
           ),
         ),
@@ -283,7 +283,7 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
             padding: const EdgeInsets.all(S.md),
             decoration: BoxDecoration(
               color: c.surfaceAlt,
-              borderRadius: BorderRadius.circular(R.sm),
+              borderRadius: R.radiusSm,
               border: Border.all(color: c.lineSoft),
             ),
             child: Column(
@@ -291,7 +291,7 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.check_rounded, size: I.sm, color: c.accent),
+                    Icon(Ic.check, size: I.sm, color: c.accent),
                     const SizedBox(width: S.xs),
                     Text(
                       'Panoya kopyalandı',

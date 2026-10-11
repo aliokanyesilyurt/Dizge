@@ -73,7 +73,7 @@ class AccountScreen extends ConsumerWidget {
                 if (web)
                   // Webde bellek deposu bir arıza değil, seçim (W3).
                   StatusTile(
-                    icon: Icons.lock_rounded,
+                    icon: Ic.lock,
                     iconColor: c.accent,
                     title: 'Planlar bu tarayıcıda durmaz',
                     subtitle:
@@ -84,8 +84,8 @@ class AccountScreen extends ConsumerWidget {
                 else
                   StatusTile(
                     icon: encrypted
-                        ? Icons.lock_rounded
-                        : Icons.lock_open_rounded,
+                        ? Ic.lock
+                        : Ic.lockOpen,
                     iconColor: encrypted ? c.accent : c.warning,
                     title: encrypted
                         ? 'Veriler şifreli'
@@ -98,8 +98,8 @@ class AccountScreen extends ConsumerWidget {
                   ),
                 StatusTile(
                   icon: online == NetworkStatus.offline
-                      ? Icons.cloud_off_rounded
-                      : Icons.cloud_done_rounded,
+                      ? Ic.cloudSlash
+                      : Ic.cloudCheck,
                   title: _syncTitle(syncState, outbox.length),
                   subtitle: web
                       ? 'Değişiklikler hemen hesabına gönderilir.'

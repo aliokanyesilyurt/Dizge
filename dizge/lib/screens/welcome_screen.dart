@@ -399,9 +399,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   };
 
   IconData get _actionIcon => switch (_mode) {
-    _Mode.signIn || _Mode.signUp => Icons.mail_outline_rounded,
-    _Mode.recoverRequest => Icons.send_rounded,
-    _Mode.verifySignup || _Mode.recoverVerify => Icons.verified_outlined,
+    _Mode.signIn || _Mode.signUp => Ic.envelopeSimple,
+    _Mode.recoverRequest => Ic.paperPlaneRight,
+    _Mode.verifySignup || _Mode.recoverVerify => Ic.sealCheck,
   };
 
   @override
@@ -587,7 +587,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
-                            Icons.error_outline_rounded,
+                            Ic.warningCircle,
                             size: I.sm,
                             color: c.danger,
                           ),
@@ -701,7 +701,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                           onPressed: _locked ? null : _continueAsGuest,
                           child: const IconLabel(
                             icon: Icon(
-                              Icons.person_outline_rounded,
+                              Ic.user,
                               size: I.sm,
                             ),
                             text: 'Misafir olarak devam et',
@@ -811,7 +811,7 @@ class _RememberBox extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: InkWell(
-        borderRadius: BorderRadius.circular(R.sm),
+        borderRadius: R.radiusSm,
         onTap: onChanged == null ? null : () => onChanged!(!value),
         child: Padding(
           padding: const EdgeInsets.only(right: S.sm),

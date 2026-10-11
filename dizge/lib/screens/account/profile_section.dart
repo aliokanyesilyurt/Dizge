@@ -279,7 +279,7 @@ class AvatarSwatches extends StatelessWidget {
                     ),
                     child: i == selected
                         ? Icon(
-                            Icons.check_rounded,
+                            Ic.check,
                             size: I.sm,
                             color: inkOn(kAvatarColors[i]),
                           )

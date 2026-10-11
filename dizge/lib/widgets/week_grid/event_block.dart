@@ -192,18 +192,18 @@ class _EventBlockState extends State<EventBlock> {
 
     // Tamamlandı yalnız renge/çizgiye dayanmaz: ✓ ikonu da var (WCAG 1.4.1).
     final marks = <Widget>[
-      if (done) Icon(Icons.check, size: compact ? 10 : 11, color: style.ink),
+      if (done) Icon(Ic.check, size: compact ? 10 : 11, color: style.ink),
       // Atlanan gün de kendi işaretini taşıyor. ✓ ile aynı ikonu paylaşsaydı
       // "yaptım" ile "geçtim" ekranda ayırt edilemezdi.
       if (widget.skipped && !done)
         Icon(
-          Icons.redo_rounded,
+          Ic.arrowUUpRight,
           size: compact ? 10 : 11,
           color: style.ink.withValues(alpha: 0.85),
         ),
       if (task.isRoutine)
         Icon(
-          Icons.repeat,
+          Ic.repeat,
           size: compact ? 9.5 : 10,
           color: style.ink.withValues(alpha: 0.85),
         ),
@@ -211,7 +211,7 @@ class _EventBlockState extends State<EventBlock> {
       // "bu bir aralık değil" diyor.
       if (task.isPointInTime)
         Icon(
-          Icons.adjust_rounded,
+          Ic.target,
           size: compact ? 10 : 11,
           color: style.ink.withValues(alpha: 0.85),
         ),
@@ -310,7 +310,7 @@ class _EventBlockState extends State<EventBlock> {
                 // Odak halkası bloğun *dışına* çiziliyor: içeri çizilseydi
                 // 15 dakikalık bir blokta yazının üstüne binerdi.
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(R.xs + 2),
+                  borderRadius: R.radiusSm,
                   border: Border.all(
                     color: _focused ? c.accent : Colors.transparent,
                     width: 2,
@@ -354,20 +354,20 @@ class _EventBlockState extends State<EventBlock> {
                       ShadContextMenuItem(
                         leading: Icon(
                           done
-                              ? Icons.remove_done_rounded
-                              : Icons.check_rounded,
+                              ? Ic.xCircle
+                              : Ic.check,
                           size: I.sm,
                         ),
                         onPressed: widget.onToggleDone,
                         child: Text(done ? 'Geri al' : 'Yaptım'),
                       ),
                       ShadContextMenuItem(
-                        leading: const Icon(Icons.edit_outlined, size: I.sm),
+                        leading: const Icon(Ic.pencilSimple, size: I.sm),
                         onPressed: widget.onEdit,
                         child: const Text('Düzenle'),
                       ),
                       ShadContextMenuItem(
-                        leading: const Icon(Icons.copy_outlined, size: I.sm),
+                        leading: const Icon(Ic.copy, size: I.sm),
                         onPressed: widget.onDuplicate,
                         child: const Text('Kopyala'),
                       ),
@@ -382,7 +382,7 @@ class _EventBlockState extends State<EventBlock> {
                           child: Text(cancelLabel(widget.skipped)),
                         ),
                       ShadContextMenuItem(
-                        leading: const Icon(Icons.delete_outline, size: I.sm),
+                        leading: const Icon(Ic.trash, size: I.sm),
                         onPressed: widget.onDelete,
                         child: const Text('Sil'),
                       ),
@@ -471,7 +471,7 @@ class _EventBlockState extends State<EventBlock> {
                   height: 2.5,
                   decoration: BoxDecoration(
                     color: style.ink.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: R.radiusHair,
                   ),
                 ),
               ),

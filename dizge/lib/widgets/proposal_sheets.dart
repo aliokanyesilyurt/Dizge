@@ -317,7 +317,7 @@ class _IncomingList extends ConsumerWidget {
                       ),
                       title: Text(p.task.title),
                       subtitle: Text(_when(p.task)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      trailing: const Icon(Ic.caretRight),
                       onTap: () => showProposalDecisionSheet(context, p),
                     ),
                 ],
@@ -482,7 +482,7 @@ class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
               const SizedBox(height: S.sm),
               TextButton.icon(
                 onPressed: _busy ? null : _pickHour,
-                icon: const Icon(Icons.schedule_rounded),
+                icon: const Icon(Ic.clock),
                 label: Text(when),
               ),
               const SizedBox(height: S.md),

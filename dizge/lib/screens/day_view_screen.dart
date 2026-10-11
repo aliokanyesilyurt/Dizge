@@ -168,7 +168,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                         onPressed: () => _go(-1),
                         tooltip: 'Önceki gün',
                         icon: Icon(
-                          Icons.chevron_left_rounded,
+                          Ic.caretLeft,
                           size: I.lg,
                           color: c.inkDim,
                         ),
@@ -190,7 +190,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                         onPressed: () => _go(1),
                         tooltip: 'Sonraki gün',
                         icon: Icon(
-                          Icons.chevron_right_rounded,
+                          Ic.caretRight,
                           size: I.lg,
                           color: c.inkDim,
                         ),
@@ -236,7 +236,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                     flex: 4,
                     child: tasks.isEmpty
                         ? const EmptyState(
-                            icon: Icons.check_circle_outline_rounded,
+                            icon: Ic.checkCircle,
                             title: 'Bu gün boş.',
                             text:
                                 'Saatin bir dilimine dokun ya da yeni bir iş ekle.',
@@ -252,7 +252,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                               if (singles.isNotEmpty) ...[
                                 _sectionHeader(
                                   c,
-                                  Icons.today_rounded,
+                                  Ic.calendarDot,
                                   'BUGÜNE ÖZEL',
                                   singles.length,
                                 ),
@@ -263,7 +263,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                                   const SizedBox(height: S.lg),
                                 _sectionHeader(
                                   c,
-                                  Icons.repeat_rounded,
+                                  Ic.repeat,
                                   'RUTİNLER',
                                   routines.length,
                                 ),
@@ -280,7 +280,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openEditor,
-        icon: const Icon(Icons.add_rounded, size: I.md),
+        icon: const Icon(Ic.plus, size: I.md),
         label: const Text('Yeni iş'),
       ),
     );
@@ -304,7 +304,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
               ),
               decoration: BoxDecoration(
                 color: c.hover,
-                borderRadius: R.radiusPill,
+                borderRadius: R.radiusXs,
               ),
               child: Text(
                 '$count',
@@ -497,7 +497,7 @@ class _TaskCard extends StatelessWidget {
                         if (task.isRoutine) ...[
                           const SizedBox(width: S.xs),
                           Icon(
-                            Icons.repeat_rounded,
+                            Ic.repeat,
                             size: I.xs,
                             color: c.inkFaint,
                           ),
@@ -514,7 +514,7 @@ class _TaskCard extends StatelessWidget {
                         if (task.place.isNotEmpty) ...[
                           const SizedBox(width: S.sm),
                           Icon(
-                            Icons.place_rounded,
+                            Ic.mapPin,
                             size: I.xs,
                             color: c.inkFaint,
                           ),
@@ -558,7 +558,7 @@ class _TaskCard extends StatelessWidget {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 icon: Icon(
-                  Icons.more_horiz_rounded,
+                  Ic.dotsThree,
                   size: I.md,
                   color: c.inkFaint,
                 ),
@@ -602,11 +602,11 @@ class _Check extends StatelessWidget {
             height: 20,
             decoration: BoxDecoration(
               color: done ? color : Colors.transparent,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: R.radiusXs,
               border: Border.all(color: done ? color : c.inkFaint, width: 1.5),
             ),
             child: done
-                ? Icon(Icons.check_rounded, size: I.xs, color: inkOn(color))
+                ? Icon(Ic.check, size: I.xs, color: inkOn(color))
                 : null,
           ),
         ),
@@ -627,7 +627,7 @@ class _MiniTag extends StatelessWidget {
     final style = context.colors.tag(color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: S.sm, vertical: S.xs),
-      decoration: BoxDecoration(color: style.fill, borderRadius: R.radiusPill),
+      decoration: BoxDecoration(color: style.fill, borderRadius: R.radiusXs),
       child: Text(
         text,
         style: TextStyle(

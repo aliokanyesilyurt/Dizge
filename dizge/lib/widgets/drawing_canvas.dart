@@ -107,14 +107,14 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
             IconButton(
               tooltip: 'Geri al',
               visualDensity: VisualDensity.compact,
-              icon: Icon(Icons.undo_rounded, size: I.md, color: c.inkDim),
+              icon: Icon(Ic.arrowUUpLeft, size: I.md, color: c.inkDim),
               onPressed: _undo,
             ),
             IconButton(
               tooltip: 'Temizle',
               visualDensity: VisualDensity.compact,
               icon: Icon(
-                Icons.delete_outline_rounded,
+                Ic.trash,
                 size: I.md,
                 color: c.inkDim,
               ),

@@ -30,7 +30,7 @@ class _TelemetryTileState extends ConsumerState<TelemetryTile> {
     return AccountCard(
       child: Row(
         children: [
-          Icon(Icons.insights_rounded, size: I.md, color: c.inkDim),
+          Icon(Ic.chartLineUp, size: I.md, color: c.inkDim),
           const SizedBox(width: S.md),
           Expanded(
             child: Column(
@@ -147,7 +147,7 @@ class DangerZone extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.delete_forever_rounded, size: I.md, color: c.danger),
+              Icon(Ic.trashSimple, size: I.md, color: c.danger),
               const SizedBox(width: S.md),
               Expanded(
                 child: Text(
@@ -160,7 +160,7 @@ class DangerZone extends ConsumerWidget {
                 ),
               ),
               Icon(
-                Icons.chevron_right_rounded,
+                Ic.caretRight,
                 size: I.md,
                 color: c.danger.withValues(alpha: 0.7),
               ),

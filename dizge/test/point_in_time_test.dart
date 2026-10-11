@@ -1,6 +1,7 @@
 import 'package:dizge/models/task.dart';
 import 'package:dizge/screens/day_view_screen.dart';
 import 'package:dizge/screens/week_view_screen.dart';
+import 'package:dizge/theme/icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -116,7 +117,7 @@ void main() {
 
     expect(find.text('Annemi ara'), findsOneWidget);
     // İşaret yalnız süresiz işte.
-    expect(find.byIcon(Icons.adjust_rounded), findsOneWidget);
+    expect(find.byIcon(Ic.target), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

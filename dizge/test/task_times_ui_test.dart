@@ -1,5 +1,6 @@
 import 'package:dizge/core/time_grid.dart';
 import 'package:dizge/models/task.dart';
+import 'package:dizge/theme/icons.dart';
 import 'package:dizge/widgets/week_time_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,7 +83,7 @@ void main() {
 
     // Tamamlanma yalnız renge değil ✓ ikonuna da yaslanıyor (WCAG 1.4.1);
     // iki bloktan yalnız biri tikli olmalı.
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byIcon(Ic.check), findsOneWidget);
     expect(t.isDoneOn(monday), isFalse);
   });
 }

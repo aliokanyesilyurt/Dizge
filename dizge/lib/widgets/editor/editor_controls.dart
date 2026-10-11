@@ -186,7 +186,7 @@ class ChoiceChipTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
           decoration: BoxDecoration(
             color: selected ? c.accentSoft : c.surface,
-            borderRadius: R.radiusPill,
+            borderRadius: R.radiusSm,
             border: Border.all(color: selected ? c.accent : c.line),
           ),
           child: Text(
@@ -224,7 +224,7 @@ class Tag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
       decoration: BoxDecoration(
         color: style.fill,
-        borderRadius: R.radiusPill,
+        borderRadius: R.radiusSm,
         border: Border.all(
           color: selected ? color : Colors.transparent,
           width: 1,
@@ -266,7 +266,7 @@ class SegToggle extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: active ? c.surfaceAlt : Colors.transparent,
-              borderRadius: R.radiusPill,
+              borderRadius: R.radiusXs,
               boxShadow: active ? c.shadowSm : null,
             ),
             child: Row(
@@ -293,13 +293,13 @@ class SegToggle extends StatelessWidget {
       padding: const EdgeInsets.all(S.xs),
       decoration: BoxDecoration(
         color: c.isDark ? c.bg : c.hover,
-        borderRadius: R.radiusPill,
+        borderRadius: R.radiusSm,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          seg('Yaz', Icons.keyboard_rounded, !drawMode, () => onChanged(false)),
-          seg('Çiz', Icons.gesture_rounded, drawMode, () => onChanged(true)),
+          seg('Yaz', Ic.keyboard, !drawMode, () => onChanged(false)),
+          seg('Çiz', Ic.scribble, drawMode, () => onChanged(true)),
         ],
       ),
     );

@@ -51,7 +51,7 @@ class DayMarkPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: S.sm, vertical: S.hair),
       decoration: BoxDecoration(
         color: mark.color.withValues(alpha: 0.14),
-        borderRadius: R.radiusPill,
+        borderRadius: R.radiusXs,
         border: Border.all(color: mark.color.withValues(alpha: 0.5)),
       ),
       child: Row(
@@ -76,7 +76,7 @@ class DayMarkPill extends StatelessWidget {
     );
     if (task == null) return pill;
     return InkWell(
-      borderRadius: R.radiusPill,
+      borderRadius: R.radiusXs,
       onTap: () => showTaskEditor(context, date: day, existing: task),
       child: pill,
     );

@@ -46,7 +46,7 @@ class BrandMark extends StatelessWidget {
         // Görsel yüklenemezse marka yerine boşluk bırakmak, kenar çubuğunun
         // tepesinde açıklanamayan bir delik olurdu.
         errorBuilder: (context, _, _) => Icon(
-          Icons.auto_awesome_rounded,
+          Ic.sparkle,
           size: size * 8 / 15,
           color: c.accent,
         ),

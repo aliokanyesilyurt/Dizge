@@ -204,7 +204,7 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
           date: _selectedDay ?? Task.dayKey(DateTime.now()),
         ),
         tooltip: 'Hızlı ekle',
-        child: const Icon(Icons.add_rounded, size: I.lg),
+        child: const Icon(Ic.plus, size: I.lg),
       ),
     );
   }
@@ -313,7 +313,7 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
       child: Row(
         children: [
           IconButton(
-            icon: Icon(Icons.grid_view_rounded, color: c.inkDim, size: I.md),
+            icon: Icon(Ic.squaresFour, color: c.inkDim, size: I.md),
             tooltip: '12 ay',
             // Bakılan yılı yanında götürüyor: 2028'in Haziran'ından çıkan
             // kişi 2028'in ızgarasına düşsün, bu yılınkine değil.
@@ -321,7 +321,7 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
                 ref.read(navigationProvider.notifier).openYear(shown.year),
           ),
           IconButton(
-            icon: Icon(Icons.chevron_left_rounded, color: c.inkDim, size: I.md),
+            icon: Icon(Ic.caretLeft, color: c.inkDim, size: I.md),
             tooltip: 'Önceki ay',
             onPressed: () => _shift(-1),
           ),
@@ -352,7 +352,7 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
           ),
           IconButton(
             icon: Icon(
-              Icons.chevron_right_rounded,
+              Ic.caretRight,
               color: c.inkDim,
               size: I.md,
             ),
@@ -360,7 +360,7 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
             onPressed: () => _shift(1),
           ),
           IconButton(
-            icon: Icon(Icons.repeat_rounded, color: c.inkDim, size: I.md),
+            icon: Icon(Ic.repeat, color: c.inkDim, size: I.md),
             tooltip: 'Rutinler',
             onPressed: _openRoutines,
           ),
@@ -720,7 +720,7 @@ class _Cell extends StatelessWidget {
             if (extra > 0)
               Flexible(child: _MoreLabel(count: extra, bare: true)),
             if (hasDue)
-              Icon(Icons.flag_rounded, size: T.dense, color: c.accent),
+              Icon(Ic.flagFill, size: T.dense, color: c.accent),
           ],
         ),
         const SizedBox(height: S.hair),
@@ -732,7 +732,7 @@ class _Cell extends StatelessWidget {
               color: (t.isDoneOn(date!) || t.isSkippedOn(date!))
                   ? c.lineSoft
                   : t.color,
-              borderRadius: BorderRadius.circular(S.hair),
+              borderRadius: R.radiusHair,
             ),
           ),
       ],
@@ -832,7 +832,7 @@ class _TaskBoxState extends State<_TaskBox> {
             children: [
               ListTile(
                 leading: Icon(
-                  done ? Icons.undo_rounded : Icons.check_circle_rounded,
+                  done ? Ic.arrowUUpLeft : Ic.checkCircleFill,
                   color: done ? c.inkDim : c.accent,
                 ),
                 title: Text(done ? 'Tamamlanmayı geri al' : 'Tamamla'),
@@ -853,7 +853,7 @@ class _TaskBoxState extends State<_TaskBox> {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.edit_rounded, color: c.inkDim),
+                leading: Icon(Ic.pencilSimple, color: c.inkDim),
                 title: const Text('Düzenle'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -921,7 +921,7 @@ class _TaskBoxState extends State<_TaskBox> {
                     margin: const EdgeInsets.only(right: S.xs),
                     decoration: BoxDecoration(
                       color: widget.task.color,
-                      borderRadius: BorderRadius.circular(1.5),
+                      borderRadius: R.radiusHair,
                     ),
                   ),
                 // Bitmiş/iptal işte işaret hep görünüyor: bilgi yalnız
@@ -935,12 +935,12 @@ class _TaskBoxState extends State<_TaskBox> {
                     padding: const EdgeInsets.only(right: S.xs),
                     child: Icon(
                       done
-                          ? Icons.check_circle_rounded
+                          ? Ic.checkCircleFill
                           // İptal edilen gün ✓ değil ↷: "yapıldı" ile
                           // "bugünlük geçildi" aynı işaretle anlatılamaz.
                           : (cancelled
                                 ? cancelIcon(false)
-                                : Icons.radio_button_unchecked_rounded),
+                                : Ic.circle),
                       size: roomy ? I.sm : I.xs,
                       color: done
                           ? c.inkFaint
@@ -1186,7 +1186,7 @@ class _DueLine extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.flag_rounded, size: I.xs, color: tint),
+                Icon(Ic.flagFill, size: I.xs, color: tint),
                 const SizedBox(width: S.xs),
                 Expanded(
                   child: Text(
@@ -1263,7 +1263,7 @@ class _RoutinesSheet extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.repeat_rounded, size: I.md, color: c.inkDim),
+              Icon(Ic.repeat, size: I.md, color: c.inkDim),
               const SizedBox(width: S.sm),
               Text('Rutinler', style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
@@ -1274,7 +1274,7 @@ class _RoutinesSheet extends ConsumerWidget {
                 ),
                 decoration: BoxDecoration(
                   color: c.hover,
-                  borderRadius: R.radiusPill,
+                  borderRadius: R.radiusSm,
                 ),
                 child: Text(
                   '${routines.length}',
@@ -1330,7 +1330,7 @@ class _RoutinesSheet extends ConsumerWidget {
                               height: 30,
                               decoration: BoxDecoration(
                                 color: t.color,
-                                borderRadius: BorderRadius.circular(2),
+                                borderRadius: R.radiusHair,
                               ),
                             ),
                             const SizedBox(width: S.md),
@@ -1366,7 +1366,7 @@ class _RoutinesSheet extends ConsumerWidget {
                               ),
                             ),
                             Icon(
-                              Icons.chevron_right_rounded,
+                              Ic.caretRight,
                               size: I.md,
                               color: c.inkFaint,
                             ),

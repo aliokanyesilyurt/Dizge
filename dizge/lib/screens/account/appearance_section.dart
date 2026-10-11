@@ -19,9 +19,9 @@ class ThemeCard extends ConsumerWidget {
   const ThemeCard({super.key});
 
   static const _options = <(IconData, String, String, ThemeMode)>[
-    (Icons.light_mode_rounded, 'Açık', 'Gündüz', ThemeMode.light),
-    (Icons.dark_mode_rounded, 'Koyu', 'Gece', ThemeMode.dark),
-    (Icons.brightness_auto_rounded, 'Sistem', 'Otomatik', ThemeMode.system),
+    (Ic.sun, 'Açık', 'Gündüz', ThemeMode.light),
+    (Ic.moon, 'Koyu', 'Gece', ThemeMode.dark),
+    (Ic.circleHalf, 'Sistem', 'Otomatik', ThemeMode.system),
   ];
 
   @override
@@ -35,7 +35,7 @@ class ThemeCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.palette_rounded, size: I.md, color: c.inkDim),
+              Icon(Ic.palette, size: I.md, color: c.inkDim),
               const SizedBox(width: S.md),
               Expanded(
                 child: Text(
@@ -91,9 +91,9 @@ class UsageModeCard extends ConsumerWidget {
   const UsageModeCard({super.key});
 
   static const _icons = <UsageMode, IconData>{
-    UsageMode.klasik: Icons.keyboard_rounded,
-    UsageMode.ajanda: Icons.draw_rounded,
-    UsageMode.karma: Icons.auto_awesome_motion_rounded,
+    UsageMode.klasik: Ic.keyboard,
+    UsageMode.ajanda: Ic.pencilLine,
+    UsageMode.karma: Ic.cardsThree,
   };
 
   @override
@@ -107,7 +107,7 @@ class UsageModeCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.edit_note_rounded, size: I.md, color: c.inkDim),
+              Icon(Ic.notePencil, size: I.md, color: c.inkDim),
               const SizedBox(width: S.md),
               Expanded(
                 child: Text(
@@ -153,7 +153,7 @@ class UsageModeCard extends ConsumerWidget {
           ),
           const SizedBox(height: S.xl),
           ActionTile(
-            icon: Icons.label_outline_rounded,
+            icon: Ic.tag,
             title: 'Kategoriler',
             subtitle: 'Hazır ve özel kategorileri düzenle',
             onTap: () => _showCategories(context),
@@ -197,7 +197,7 @@ class _HolidaysTile extends ConsumerWidget {
         child: AccountCard(
           child: Row(
             children: [
-              Icon(Icons.flag_rounded, size: I.md, color: c.accent),
+              Icon(Ic.flagFill, size: I.md, color: c.accent),
               const SizedBox(width: S.md),
               Expanded(
                 child: Column(
@@ -249,7 +249,7 @@ class _HolidaysSheet extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(R.lg)),
       ),
       padding: const EdgeInsets.fromLTRB(S.xl, S.lg, S.xl, S.xxl),
       child: ConstrainedBox(
@@ -326,7 +326,7 @@ class _CategoriesSheet extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(R.lg)),
       ),
       padding: EdgeInsets.only(
         left: S.xl,
@@ -345,7 +345,7 @@ class _CategoriesSheet extends ConsumerWidget {
               margin: const EdgeInsets.only(bottom: S.xl),
               decoration: BoxDecoration(
                 color: c.line,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: R.radiusHair,
               ),
             ),
           ),
@@ -379,7 +379,7 @@ class _CategoriesSheet extends ConsumerWidget {
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
                     onPressed: () => addCategoryFlow(context, ref),
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(Ic.plus),
                     label: const Text('Ekle'),
                   ),
                 ),
@@ -436,12 +436,12 @@ class _CategoryRow extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: S.sm),
                   child: Icon(
-                    Icons.lock_outline_rounded,
+                    Ic.lock,
                     size: I.xs,
                     color: c.inkFaint,
                   ),
                 ),
-              Icon(Icons.edit_rounded, size: I.sm, color: c.inkFaint),
+              Icon(Ic.pencilSimple, size: I.sm, color: c.inkFaint),
             ],
           ),
         ),

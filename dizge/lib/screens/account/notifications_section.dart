@@ -95,8 +95,8 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard>
             children: [
               Icon(
                 settings.enabled
-                    ? Icons.notifications_active_rounded
-                    : Icons.notifications_off_rounded,
+                    ? Ic.bellRinging
+                    : Ic.bellSlash,
                 size: I.md,
                 color: c.inkDim,
               ),
@@ -168,7 +168,7 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard>
             const SizedBox(height: S.md),
             OutlinedButton.icon(
               onPressed: _sendTest,
-              icon: const Icon(Icons.send_rounded, size: I.sm),
+              icon: const Icon(Ic.paperPlaneRight, size: I.sm),
               label: const Text('Deneme bildirimi gönder'),
             ),
           ],
@@ -206,18 +206,18 @@ class _PermissionRow extends StatelessWidget {
 
     final (icon, color, text) = switch (permission) {
       ReminderPermission.granted => (
-        Icons.check_circle_rounded,
+        Ic.checkCircleFill,
         c.accent,
         'Bildirim izni verildi.',
       ),
       ReminderPermission.denied => (
-        Icons.warning_amber_rounded,
+        Ic.warning,
         c.warning,
         'Bildirim izni kapalı — hatırlatmalar görünmez.',
       ),
       // Masaüstünde izin ayrı bir adım değil; sistem ayarından kapatılabilir.
       ReminderPermission.unknown => (
-        Icons.info_outline_rounded,
+        Ic.info,
         c.inkFaint,
         'Sistem bildirim ayarlarından da kapatılabilir.',
       ),

@@ -117,12 +117,12 @@ class WeekHeaderBar extends StatelessWidget {
         children: [
           // Gezinme solda ve bitişik: ileri/geri tek bir hareket ekseni.
           _IconButton(
-            icon: Icons.chevron_left_rounded,
+            icon: Ic.caretLeft,
             label: 'Önceki hafta',
             onPressed: onPrevious,
           ),
           _IconButton(
-            icon: Icons.chevron_right_rounded,
+            icon: Ic.caretRight,
             label: 'Sonraki hafta',
             onPressed: onNext,
           ),
@@ -152,7 +152,7 @@ class WeekHeaderBar extends StatelessWidget {
                     )
                   : (tight
                         ? _IconButton(
-                            icon: Icons.today_rounded,
+                            icon: Ic.calendarDot,
                             label: 'Bugün',
                             onPressed: onToday,
                           )
@@ -252,7 +252,7 @@ class WeekHeaderBar extends StatelessWidget {
           ShadButton(
             size: ShadButtonSize.sm,
             onPressed: onCreate,
-            leading: const Icon(Icons.add_rounded, size: I.sm),
+            leading: const Icon(Ic.plus, size: I.sm),
             child: tight ? null : const Text('Yeni'),
           ),
         ],
@@ -291,7 +291,7 @@ class _RescueButton extends StatelessWidget {
       child: ShadButton.outline(
         size: ShadButtonSize.sm,
         onPressed: enabled ? onPressed : null,
-        leading: const Icon(Icons.cleaning_services_rounded, size: I.sm),
+        leading: const Icon(Ic.broom, size: I.sm),
         child: iconOnly ? null : const Text('Günü kurtar'),
       ),
     );
@@ -314,7 +314,7 @@ class _FreeTimeToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     const label = 'Boş';
     final icon = Icon(
-      on ? Icons.event_available_rounded : Icons.event_available_outlined,
+      on ? Ic.calendarCheck : Ic.calendarCheck,
       size: I.sm,
       semanticLabel: iconOnly ? 'Herkesin boş olduğu saatler' : null,
     );
@@ -416,8 +416,8 @@ class _EnergySelect extends StatelessWidget {
           children: [
             Icon(
               selected == null
-                  ? Icons.battery_full_rounded
-                  : Icons.bolt_rounded,
+                  ? Ic.batteryFull
+                  : Ic.lightning,
               size: I.sm,
             ),
             if (!iconOnly) ...[
@@ -450,9 +450,9 @@ class _DensitySelect extends StatelessWidget {
   final bool iconOnly;
 
   static IconData _iconFor(GridDensity density) => switch (density) {
-    GridDensity.compact => Icons.density_small_rounded,
-    GridDensity.cozy => Icons.density_medium_rounded,
-    GridDensity.spacious => Icons.density_large_rounded,
+    GridDensity.compact => Ic.arrowsInLineVertical,
+    GridDensity.cozy => Ic.equals,
+    GridDensity.spacious => Ic.arrowsOutLineVertical,
   };
 
   @override

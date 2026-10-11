@@ -65,7 +65,7 @@ class _NoteList extends ConsumerWidget {
           store.addNote(note);
           onOpen(note.id);
         },
-        child: const Icon(Icons.add_rounded, size: I.lg),
+        child: const Icon(Ic.plus, size: I.lg),
       ),
       body: SafeArea(
         child: Column(
@@ -80,7 +80,7 @@ class _NoteList extends ConsumerWidget {
             Expanded(
               child: notes.isEmpty
                   ? const EmptyState(
-                      icon: Icons.article_rounded,
+                      icon: Ic.article,
                       title: 'Henüz not yok.',
                       text: 'Bir görevden [[Not Adı]] yazınca köprü kurulur.',
                     )
@@ -147,7 +147,7 @@ class _NoteRowState extends State<_NoteRow> {
           ),
           child: Row(
             children: [
-              Icon(Icons.description_rounded, size: I.md, color: c.inkDim),
+              Icon(Ic.fileText, size: I.md, color: c.inkDim),
               const SizedBox(width: S.md),
               // Sahiplik rozeti (Y4.4d); kişisel bağlamda gizli. Not ikonunun
               // **yerine** geçmiyor, yanına geliyor: ikon "bu bir not" diyor,
@@ -198,11 +198,11 @@ class _NoteRowState extends State<_NoteRow> {
                   ),
                   decoration: BoxDecoration(
                     color: c.hover,
-                    borderRadius: R.radiusPill,
+                    borderRadius: R.radiusSm,
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.link_rounded, size: I.xs, color: c.inkDim),
+                      Icon(Ic.link, size: I.xs, color: c.inkDim),
                       const SizedBox(width: S.xs),
                       Text(
                         '${widget.backlinkCount}',
@@ -336,7 +336,7 @@ class _NoteDetailState extends ConsumerState<_NoteDetail> {
                     onPressed: _back,
                     tooltip: 'Geri',
                     icon: Icon(
-                      Icons.arrow_back_rounded,
+                      Ic.arrowLeft,
                       size: I.md,
                       color: c.inkDim,
                     ),
@@ -344,7 +344,7 @@ class _NoteDetailState extends ConsumerState<_NoteDetail> {
                   const Spacer(),
                   TextButton.icon(
                     onPressed: _openLinkPicker,
-                    icon: const Icon(Icons.add_link_rounded, size: I.md),
+                    icon: const Icon(Ic.link, size: I.md),
                     label: const Text('Bağla'),
                   ),
                 ],
@@ -410,7 +410,7 @@ class _NoteDetailState extends ConsumerState<_NoteDetail> {
                       const SizedBox(height: S.xxl),
                       if (outTitles.isNotEmpty) ...[
                         const _PanelLabel(
-                          icon: Icons.north_east_rounded,
+                          icon: Ic.arrowUpRight,
                           text: 'Bu notun bağlantıları',
                         ),
                         const SizedBox(height: S.sm),
@@ -429,7 +429,7 @@ class _NoteDetailState extends ConsumerState<_NoteDetail> {
                         const SizedBox(height: S.xl),
                       ],
                       const _PanelLabel(
-                        icon: Icons.south_west_rounded,
+                        icon: Ic.arrowDownLeft,
                         text: 'Backlinks (buraya bağlananlar)',
                       ),
                       const SizedBox(height: S.sm),
@@ -521,7 +521,7 @@ class _LinkChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: S.md, vertical: S.sm),
           decoration: BoxDecoration(
             color: color.withValues(alpha: c.isDark ? 0.13 : 0.09),
-            borderRadius: R.radiusPill,
+            borderRadius: R.radiusSm,
             border: Border.all(color: color.withValues(alpha: 0.4)),
           ),
           child: Row(
@@ -529,10 +529,10 @@ class _LinkChip extends StatelessWidget {
             children: [
               Icon(
                 broken
-                    ? Icons.link_off_rounded
+                    ? Ic.linkBreak
                     : (isNote
-                          ? Icons.description_rounded
-                          : Icons.check_circle_rounded),
+                          ? Ic.fileText
+                          : Ic.checkCircleFill),
                 size: I.xs,
                 color: color,
               ),
@@ -579,7 +579,7 @@ class _BacklinkRow extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                isTask ? Icons.check_circle_rounded : Icons.description_rounded,
+                isTask ? Ic.checkCircleFill : Ic.fileText,
                 size: I.sm,
                 color: isTask ? c.secondary : c.accent,
               ),
@@ -654,7 +654,7 @@ class _LinkPickerState extends State<_LinkPicker> {
               margin: const EdgeInsets.only(top: S.md, bottom: S.xs),
               decoration: BoxDecoration(
                 color: c.line,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: R.radiusHair,
               ),
             ),
             Padding(
@@ -666,7 +666,7 @@ class _LinkPickerState extends State<_LinkPicker> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   prefixIcon: Icon(
-                    Icons.search_rounded,
+                    Ic.magnifyingGlass,
                     size: I.md,
                     color: c.inkFaint,
                   ),
@@ -682,7 +682,7 @@ class _LinkPickerState extends State<_LinkPicker> {
                   if (canCreate)
                     ListTile(
                       shape: RoundedRectangleBorder(borderRadius: R.radiusSm),
-                      leading: Icon(Icons.add_rounded, color: c.accent),
+                      leading: Icon(Ic.plus, color: c.accent),
                       title: Text(
                         '"${_query.text.trim()}" notunu oluştur ve bağla',
                         style: TextStyle(color: c.ink, fontSize: T.strong),
@@ -694,8 +694,8 @@ class _LinkPickerState extends State<_LinkPicker> {
                       shape: RoundedRectangleBorder(borderRadius: R.radiusSm),
                       leading: Icon(
                         n.kind == NodeKind.task
-                            ? Icons.check_circle_rounded
-                            : Icons.description_rounded,
+                            ? Ic.checkCircleFill
+                            : Ic.fileText,
                         size: I.md,
                         color: n.kind == NodeKind.task ? c.secondary : c.accent,
                       ),

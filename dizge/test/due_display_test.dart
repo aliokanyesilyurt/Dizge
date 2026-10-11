@@ -76,7 +76,7 @@ void main() {
 
   testWidgets('rozet: son gün yoksa hiçbir şey çizmez', (tester) async {
     await pumpApp(tester, Scaffold(body: DueBadge(task: task('Boş'))));
-    expect(find.byIcon(Icons.flag_rounded), findsNothing);
+    expect(find.byIcon(Ic.flagFill), findsNothing);
   });
 
   testWidgets('Yapılacaklar satırında son gün yazar', (tester) async {
@@ -101,7 +101,7 @@ void main() {
 
     // Havuz paneli kapalı; görünen tek "Kira" hücredeki ⚑ satırı.
     expect(find.text('Kira'), findsOneWidget);
-    expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
+    expect(find.byIcon(Ic.flagFill), findsOneWidget);
   });
 
   testWidgets('haftalık başlık son günü olan günde ⚑ gösterir', (tester) async {
@@ -113,7 +113,7 @@ void main() {
       seed: (s) => s.addTask(task('Beyanname', due: wed, inPool: true)),
     );
 
-    expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
+    expect(find.byIcon(Ic.flagFill), findsOneWidget);
     expect(find.byTooltip('⚑ Beyanname'), findsOneWidget);
   });
 }

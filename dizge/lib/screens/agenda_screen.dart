@@ -162,7 +162,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _review(page),
-              icon: const Icon(Icons.playlist_add_check_rounded, size: I.lg),
+              icon: const Icon(Ic.listPlus, size: I.lg),
               label: const Text('Görevlere çevir'),
             ),
       body: SafeArea(
@@ -260,7 +260,7 @@ class _DayNav extends StatelessWidget {
         IconButton(
           onPressed: onPrev,
           tooltip: 'Önceki gün',
-          icon: Icon(Icons.chevron_left_rounded, size: I.lg, color: c.inkDim),
+          icon: Icon(Ic.caretLeft, size: I.lg, color: c.inkDim),
         ),
         TextButton(
           onPressed: onToday,
@@ -276,7 +276,7 @@ class _DayNav extends StatelessWidget {
         IconButton(
           onPressed: onNext,
           tooltip: 'Sonraki gün',
-          icon: Icon(Icons.chevron_right_rounded, size: I.lg, color: c.inkDim),
+          icon: Icon(Ic.caretRight, size: I.lg, color: c.inkDim),
         ),
       ],
     );
@@ -323,7 +323,7 @@ class _Toolbar extends StatelessWidget {
           ],
           const SizedBox(width: S.sm),
           _ToolButton(
-            icon: Icons.auto_fix_normal_rounded,
+            icon: Ic.magicWand,
             label: 'Silgi',
             active: erasing,
             onTap: onErase,
@@ -334,20 +334,20 @@ class _Toolbar extends StatelessWidget {
             opacity: isSaving ? 1.0 : 0.0,
             duration: const Duration(milliseconds: 200),
             child: Icon(
-              Icons.cloud_done_rounded,
+              Ic.cloudCheck,
               color: context.colors.inkFaint,
               size: I.sm,
             ),
           ),
           const Spacer(),
           _ToolButton(
-            icon: Icons.undo_rounded,
+            icon: Ic.arrowUUpLeft,
             label: 'Geri al',
             onTap: canUndo ? onUndo : null,
           ),
           const SizedBox(width: S.sm),
           _ToolButton(
-            icon: Icons.delete_outline_rounded,
+            icon: Ic.trash,
             label: 'Temizle',
             onTap: canUndo ? onClear : null,
             danger: true,
@@ -443,7 +443,7 @@ class _ToolButton extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: active ? c.accent : c.surface,
-              borderRadius: R.radiusPill,
+              borderRadius: R.radiusSm,
               border: Border.all(color: active ? c.accent : c.lineSoft),
             ),
             child: Icon(icon, size: I.md, color: tint),

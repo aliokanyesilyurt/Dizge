@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/app_store.dart';
 import '../models/task.dart';
+import '../theme/icons.dart';
 import '../widgets/cancel_action.dart';
 import '../widgets/task_editor_sheet.dart';
 import 'task_list_scaffold.dart';
@@ -24,7 +25,7 @@ class RoutinesScreen extends ConsumerWidget {
     return TaskListScaffold(
       title: 'Rutinler',
       subtitle: '${routines.length} tekrar eden iş · bugün $doneToday tamam',
-      emptyIcon: Icons.repeat_rounded,
+      emptyIcon: Ic.repeat,
       // Ayrım metinde de duruyor (plan §Zc): rutin sürekli ve saatli,
       // alışkanlık süreksiz ve saatsiz. Boş durum, iş yanlış ekrana
       // konmadan önce okunan tek yer.

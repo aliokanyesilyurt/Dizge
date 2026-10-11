@@ -424,7 +424,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     margin: const EdgeInsets.only(top: S.md, bottom: S.sm),
     decoration: BoxDecoration(
       color: c.line,
-      borderRadius: BorderRadius.circular(2),
+      borderRadius: R.radiusHair,
     ),
   );
 
@@ -437,7 +437,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           height: 28,
           decoration: BoxDecoration(
             color: _color,
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: R.radiusHair,
           ),
         ),
         const SizedBox(width: S.md),
@@ -473,7 +473,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           IconButton(
             tooltip: 'Sil',
             icon: Icon(
-              Icons.delete_outline_rounded,
+              Ic.trash,
               size: I.md,
               color: c.inkDim,
             ),
@@ -495,8 +495,8 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       icon: _special
           ? specialKindIcon(_specialKind)
           : _isRoutine
-          ? Icons.repeat_rounded
-          : Icons.today_rounded,
+          ? Ic.repeat
+          : Ic.calendarDot,
       label: 'Tür',
       value: kind,
       valueColor: _isRoutine || _special ? c.accent : c.ink,
@@ -510,7 +510,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           children: [
             Expanded(
               child: BigChoice(
-                icon: Icons.today_rounded,
+                icon: Ic.calendarDot,
                 title: 'Tek Günlük',
                 subtitle: 'Sadece seçilen günde',
                 selected: !_isRoutine && !_special,
@@ -523,7 +523,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
             const SizedBox(width: S.sm),
             Expanded(
               child: BigChoice(
-                icon: Icons.repeat_rounded,
+                icon: Ic.repeat,
                 title: 'Rutin',
                 subtitle: 'Tekrar ederek gelir',
                 selected: _isRoutine && !_special,
@@ -564,7 +564,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   /// Özel günün hatırlatması: yok, o gün sabah ya da bir gün önce akşam.
   Widget _specialRemindRow() {
     return PropertyRow(
-      icon: Icons.notifications_rounded,
+      icon: Ic.bell,
       label: 'Hatırlatma',
       value: _specialRemind.label,
       open: _open == 'specialRemind',
@@ -588,7 +588,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   Widget _birthYearRow() {
     final text = _birthYear.text.trim();
     return PropertyRow(
-      icon: Icons.cake_outlined,
+      icon: Ic.cake,
       label: 'Doğum yılı',
       value: text.isEmpty ? 'Yok' : text,
       open: _open == 'birthYear',
@@ -611,7 +611,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final today = Task.dayKey(DateTime.now());
     final tomorrow = today.add(const Duration(days: 1));
     return PropertyRow(
-      icon: Icons.calendar_today_rounded,
+      icon: Ic.calendarBlank,
       label: _isRoutine && !_special ? 'Başlangıç' : 'Tarih',
       value: fmtDate(_date),
       open: _open == 'date',
@@ -648,7 +648,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   Widget _dueRow() {
     final due = _due;
     return PropertyRow(
-      icon: Icons.flag_rounded,
+      icon: Ic.flagFill,
       label: kDueName,
       value: due == null ? 'Yok' : fmtDate(due),
       open: _open == 'due',
@@ -664,7 +664,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     final presets = AppData.categories.where((x) => x.isPreset).toList();
     final customs = AppData.categories.where((x) => !x.isPreset).toList();
     return PropertyRow(
-      icon: Icons.sell_rounded,
+      icon: Ic.tag,
       label: 'Kategori',
       valueWidget: Tag(text: categoryLabel(_categoryName), color: _color),
       open: _open == 'category',
@@ -699,7 +699,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add_rounded, size: I.xs, color: c.inkDim),
+                      Icon(Ic.plus, size: I.xs, color: c.inkDim),
                       const SizedBox(width: S.xs),
                       Text(
                         'Ekle',
@@ -766,7 +766,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   /// karışırdı.
   Widget _energyRow(AppPalette c) {
     return PropertyRow(
-      icon: Icons.bolt_rounded,
+      icon: Ic.lightning,
       label: 'Efor',
       value: _energy?.label ?? 'Belirtilmemiş',
       // Boş hâl sessiz kalmalı: efor isteğe bağlı, seçilmemiş olması bir eksik
@@ -798,7 +798,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   /// soruyor: efor "ne kadar yorar", sabitlik "kımıldatılabilir mi". Öncelikle
   Widget _fixedRow(AppPalette c) {
     return PropertyRow(
-      icon: _isFixed ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+      icon: _isFixed ? Ic.pushPinFill : Ic.pushPin,
       label: 'Sabit',
       value: _isFixed ? 'Kımıldatılamaz' : 'Esnek',
       // Varsayılan olan "Esnek" sessiz kalıyor: işaretlenen şey istisna.
@@ -830,7 +830,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   Widget _placeRow() {
     return PropertyRow(
-      icon: Icons.place_rounded,
+      icon: Ic.mapPin,
       label: 'Yer',
       value: _place.text.trim().isEmpty ? 'Boş' : _place.text.trim(),
       open: _open == 'place',
@@ -848,7 +848,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   Widget _noteRow(AppPalette c) {
     final hasNote = _drawMode ? !_sketch.isEmpty : _note.text.trim().isNotEmpty;
     return PropertyRow(
-      icon: Icons.notes_rounded,
+      icon: Ic.notepad,
       label: 'Açıklama',
       value: hasNote ? (_drawMode ? 'Çizim' : _note.text.trim()) : 'Boş',
       open: _open == 'note',

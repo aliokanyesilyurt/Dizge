@@ -116,7 +116,9 @@ void main() {
 
       // "Çok siyah" bir istek olarak geldi; sayı olarak da tutulsun.
       expect(p.bg.computeLuminance(), lessThan(0.005));
-      expect(p.sidebar, const Color(0xFF000000));
+      // Ama saf siyah değil: saf siyah derinliği öldürür (Taste T4).
+      expect(p.sidebar, isNot(const Color(0xFF000000)));
+      expect(p.sidebar.computeLuminance(), lessThan(0.002));
 
       // Ama katman hiyerarşisi çökmemeli: kart zeminden, sheet karttan ileri.
       expect(
@@ -165,28 +167,18 @@ void main() {
       }
     });
 
-    test('parıltı yalnız koyu temada var', () {
-      // Aynı widget kodu iki temada da doğru davransın diye açıkta saydam;
-      // böylece çağrı yerlerinde `isDark` koşulu yazmak gerekmiyor.
-      expect(AppPalette.light.glowAccent.a, 0);
-      expect(AppPalette.dark.glowAccent.a, greaterThan(0));
-      expect(AppPalette.light.glow.single.color.a, 0);
-      expect(AppPalette.dark.glow.single.color.a, greaterThan(0));
-    });
-
-    test('renkli parıltı tonunu korur, opaklığını paletten alır', () {
-      // "Şu an" çizgisi magenta, sürüklenen blok kendi kategori rengiyle
-      // parlıyor. Hepsi aynı camgöbeğiyle parlasaydı renk kimliği kaybolurdu.
-      const tint = Color(0xFF34E39B);
-
-      final dark = AppPalette.dark.glowOf(tint).single.color;
-      expect(dark.r, tint.r);
-      expect(dark.g, tint.g);
-      expect(dark.b, tint.b);
-      expect(dark.a, AppPalette.dark.glowAccent.a);
-
-      // Açıkta aynı çağrı görünmez kalmalı — çağrı yeri koşul yazmıyor.
-      expect(AppPalette.light.glowOf(tint).single.color.a, 0);
+    test('derinlik renkli hale taşımaz', () {
+      // Taste T4: neon dış parıltı kalktı. Gölgeler ya nötr (siyah/koyu gri)
+      // ya da kenar çizgisinin kendisi; vurgu rengi gölgeye karışmaz.
+      for (final p in [AppPalette.dark, AppPalette.light]) {
+        final shadows = [...p.shadowSm, ...p.shadowMd, ...p.shadowLg];
+        for (final s in shadows) {
+          expect(
+            s.color.toARGB32() & 0x00FFFFFF,
+            isNot(p.accent.toARGB32() & 0x00FFFFFF),
+          );
+        }
+      }
     });
 
     test('"şu an" çizgisi tehlike rengiyle karışmaz', () {

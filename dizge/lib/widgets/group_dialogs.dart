@@ -128,7 +128,7 @@ class _OfflineNote extends StatelessWidget {
     child: Row(
       children: [
         Icon(
-          Icons.cloud_off_rounded,
+          Ic.cloudSlash,
           size: I.xs,
           color: context.colors.inkFaint,
         ),
@@ -158,7 +158,7 @@ class _ErrorNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline_rounded, size: I.xs, color: c.danger),
+          Icon(Ic.warningCircle, size: I.xs, color: c.danger),
           const SizedBox(width: S.sm),
           Expanded(
             child: Text(

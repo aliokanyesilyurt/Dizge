@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../data/app_store.dart';
 import '../models/task.dart';
+import '../theme/icons.dart';
 import 'undo_toast.dart';
 
 /// Menüde ve düğmelerde yazan etiket. Tek kelime değişse bile dört ekranda
@@ -14,7 +15,7 @@ String cancelLabel(bool cancelled) =>
 
 /// İptalin ikonu: geri almak "geri", iptal etmek "atla".
 IconData cancelIcon(bool cancelled) =>
-    cancelled ? Icons.undo_rounded : Icons.redo_rounded;
+    cancelled ? Ic.arrowUUpLeft : Ic.arrowUUpRight;
 
 /// İşi o gün için iptal eder — iptalliyse geri alır — ve bildirimi gösterir.
 ///

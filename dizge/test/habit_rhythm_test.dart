@@ -2,6 +2,7 @@ import 'package:dizge/models/habit.dart';
 import 'package:dizge/models/node.dart';
 import 'package:dizge/screens/habits_screen.dart';
 import 'package:dizge/screens/routines_screen.dart';
+import 'package:dizge/theme/icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,7 +116,7 @@ void main() {
       // §Zc'nin en somut ölçütü: alışkanlığın saati yok. Bir gün biri
       // "küçük bir hatırlatma saati" eklemek isterse önce bu test düşer.
       await pumpScreen(tester, const HabitsScreen());
-      await tester.tap(find.byIcon(Icons.add_rounded).first);
+      await tester.tap(find.byIcon(Ic.plus).first);
       await tester.pumpAndSettle();
 
       expect(find.text('Yeni alışkanlık'), findsOneWidget);
@@ -125,15 +126,15 @@ void main() {
       Finder inDialog(Finder f) =>
           find.descendant(of: find.byType(AlertDialog), matching: f);
       expect(inDialog(find.byType(TimePickerDialog)), findsNothing);
-      expect(inDialog(find.byIcon(Icons.schedule_rounded)), findsNothing);
-      expect(inDialog(find.byIcon(Icons.access_time)), findsNothing);
+      expect(inDialog(find.byIcon(Ic.clock)), findsNothing);
+      expect(inDialog(find.byIcon(Ic.clock)), findsNothing);
       expect(inDialog(find.textContaining('Saat seç')), findsNothing);
       expect(inDialog(find.textContaining(':00')), findsNothing);
     });
 
     testWidgets('hedef 7 sayı değil "Her gün" diye okunuyor', (tester) async {
       await pumpScreen(tester, const HabitsScreen());
-      await tester.tap(find.byIcon(Icons.add_rounded).first);
+      await tester.tap(find.byIcon(Ic.plus).first);
       await tester.pumpAndSettle();
 
       expect(find.text('3/hafta'), findsOneWidget);

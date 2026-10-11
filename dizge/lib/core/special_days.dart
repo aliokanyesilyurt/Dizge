@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../models/task.dart';
+import '../theme/icons.dart';
 import 'holidays.dart';
 
 /// Milli bayramın rengi: kırmızı kategoriyle aynı ton, bayrak kırmızısı.
@@ -54,7 +55,7 @@ List<DayMark> dayMarksOn(
         DayMark(
           title: h.title,
           color: h.national ? kHolidayColor : kOfficialHolidayColor,
-          icon: h.religious ? Icons.nightlight_round : Icons.flag_rounded,
+          icon: h.religious ? Ic.moonStars : Ic.flagFill,
           kind: h.national ? DayMarkKind.national : DayMarkKind.official,
         ),
     for (final t in tasks)
@@ -75,9 +76,9 @@ List<DayMark> dayMarksOn(
 
 /// Özel günün türünün simgesi: başlıkta da düzenleyicide de aynı.
 IconData specialKindIcon(SpecialKind kind) => switch (kind) {
-  SpecialKind.birthday => Icons.cake_rounded,
-  SpecialKind.national => Icons.flag_rounded,
-  SpecialKind.official => Icons.event_available_rounded,
+  SpecialKind.birthday => Ic.cakeFill,
+  SpecialKind.national => Ic.flagFill,
+  SpecialKind.official => Ic.calendarCheck,
 };
 
 /// Haftalık ızgarada günün sütun rengi; işaret yoksa null.

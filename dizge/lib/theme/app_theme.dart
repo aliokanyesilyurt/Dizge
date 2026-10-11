@@ -81,12 +81,14 @@ TextTheme _buildTextTheme(AppPalette p) {
     ),
     labelMedium: TextStyle(
       color: p.inkFaint,
+      fontFeatures: const [FontFeature.tabularFigures()],
       fontSize: T.micro,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.3,
     ),
     labelSmall: TextStyle(
       color: p.inkFaint,
+      fontFeatures: const [FontFeature.tabularFigures()],
       fontSize: T.micro,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.6,
@@ -123,7 +125,21 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.dark}) {
     extensions: [p],
     scaffoldBackgroundColor: p.bg,
     canvasColor: p.bg,
-    splashFactory: InkSparkle.splashFactory,
+    // Dalga yerine düz bir ton: basılınca yüzey koyulaşır, ışıltı saçmaz.
+    // Asıl "basıldı" hissini `Pressable`'ın ölçeği veriyor.
+    splashFactory: NoSplash.splashFactory,
+    hoverColor: p.hover,
+    highlightColor: p.hover,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: SoftPageTransitionsBuilder(),
+        TargetPlatform.iOS: SoftPageTransitionsBuilder(),
+        TargetPlatform.windows: SoftPageTransitionsBuilder(),
+        TargetPlatform.macOS: SoftPageTransitionsBuilder(),
+        TargetPlatform.linux: SoftPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: SoftPageTransitionsBuilder(),
+      },
+    ),
     fontFamily: kFontFamily,
     fontFamilyFallback: kFontFallback,
     textTheme: _buildTextTheme(p),
@@ -200,7 +216,7 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.dark}) {
           fontSize: T.strong,
           fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(borderRadius: R.radiusPill),
+        shape: RoundedRectangleBorder(borderRadius: R.radiusSm),
         padding: const EdgeInsets.symmetric(horizontal: S.xl, vertical: S.lg),
       ),
     ),
@@ -208,7 +224,7 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.dark}) {
       style: FilledButton.styleFrom(
         backgroundColor: p.accent,
         foregroundColor: p.onAccent,
-        shape: RoundedRectangleBorder(borderRadius: R.radiusPill),
+        shape: RoundedRectangleBorder(borderRadius: R.radiusSm),
         padding: const EdgeInsets.symmetric(horizontal: S.xl, vertical: S.lg),
       ),
     ),
@@ -219,14 +235,14 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.dark}) {
           fontSize: T.strong,
           fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(borderRadius: R.radiusPill),
+        shape: RoundedRectangleBorder(borderRadius: R.radiusSm),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: p.ink,
         side: BorderSide(color: p.line),
-        shape: RoundedRectangleBorder(borderRadius: R.radiusPill),
+        shape: RoundedRectangleBorder(borderRadius: R.radiusSm),
         padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.md),
       ),
     ),
@@ -276,7 +292,7 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.dark}) {
         selectedBackgroundColor: p.accentSoft,
         selectedForegroundColor: p.navActiveInk,
         side: BorderSide(color: p.line),
-        shape: RoundedRectangleBorder(borderRadius: R.radiusPill),
+        shape: RoundedRectangleBorder(borderRadius: R.radiusSm),
       ),
     ),
     tooltipTheme: TooltipThemeData(
@@ -313,4 +329,49 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.dark}) {
       ),
     ),
   );
+}
+
+/// Bütün sayfa geçişlerinin tek, hafif hâli (Taste T11).
+///
+/// Platformların kendi geçişleri birbirinden çok farklı: Android'de büyüyen
+/// bir kutu, Windows'ta yandan kayma, iOS'ta tam genişlikte itme. Dizge her
+/// yerde aynı hissetsin diye yeni sayfa yalnız [Motion.shift] kadar aşağıdan
+/// gelip belirir; alttaki sayfa hafifçe geri çekilir. Hareket azaltılmışsa
+/// geçiş yok, sayfa olduğu yerde açılır.
+class SoftPageTransitionsBuilder extends PageTransitionsBuilder {
+  const SoftPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<V>(
+    PageRoute<V> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (Motion.reduced(context)) return child;
+    final enter = CurvedAnimation(
+      parent: animation,
+      curve: Motion.curve,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final exit = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: Motion.curve,
+    );
+    return AnimatedBuilder(
+      animation: Listenable.merge([enter, exit]),
+      child: child,
+      builder: (context, child) => Opacity(
+        opacity: enter.value * (1 - exit.value * 0.25),
+        child: Transform.translate(
+          offset: Offset(
+            0,
+            Motion.shift * (1 - enter.value) - Motion.shift / 2 * exit.value,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
 }

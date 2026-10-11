@@ -185,7 +185,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: _leaveGroup,
-                icon: Icon(Icons.logout_rounded, color: c.danger),
+                icon: Icon(Ic.signOut, color: c.danger),
                 label: Text('Gruptan çık', style: TextStyle(color: c.danger)),
               ),
             ),
@@ -288,7 +288,7 @@ class _MemberTile extends ConsumerWidget {
             ),
             if (member.isOwner) ...[
               const SizedBox(width: S.sm),
-              Icon(Icons.star_rounded, size: I.xs, color: c.accent),
+              Icon(Ic.starFill, size: I.xs, color: c.accent),
             ],
             const Spacer(),
             if (onOpen != null) ...[
@@ -296,7 +296,7 @@ class _MemberTile extends ConsumerWidget {
                 member.visibility.label,
                 style: TextStyle(color: c.inkFaint, fontSize: T.caption),
               ),
-              Icon(Icons.chevron_right_rounded, size: I.sm, color: c.inkFaint),
+              Icon(Ic.caretRight, size: I.sm, color: c.inkFaint),
             ],
           ],
         ),
@@ -356,7 +356,7 @@ class _InviteSectionState extends ConsumerState<_InviteSection> {
             const SizedBox(width: S.md),
             OutlinedButton.icon(
               onPressed: _busy ? null : _invite,
-              icon: const Icon(Icons.link_rounded, size: I.sm),
+              icon: const Icon(Ic.link, size: I.sm),
               label: const Text('Davet kodu üret'),
             ),
           ],
@@ -367,12 +367,12 @@ class _InviteSectionState extends ConsumerState<_InviteSection> {
             padding: const EdgeInsets.all(S.md),
             decoration: BoxDecoration(
               color: c.surfaceAlt,
-              borderRadius: BorderRadius.circular(R.sm),
+              borderRadius: R.radiusSm,
               border: Border.all(color: c.lineSoft),
             ),
             child: Row(
               children: [
-                Icon(Icons.check_rounded, size: I.sm, color: c.accent),
+                Icon(Ic.check, size: I.sm, color: c.accent),
                 const SizedBox(width: S.xs),
                 Expanded(
                   child: SelectableText(
@@ -480,7 +480,7 @@ class _SettingsSectionState extends ConsumerState<_SettingsSection> {
                       : Border.all(color: c.line, width: 1),
                 ),
                 child: selected
-                    ? Icon(Icons.check_rounded, size: I.xs, color: inkOn(col))
+                    ? Icon(Ic.check, size: I.xs, color: inkOn(col))
                     : null,
               ),
             );
@@ -532,8 +532,8 @@ class VisibilityPicker extends StatelessWidget {
                 children: [
                   Icon(
                     level == value
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
+                        ? Ic.radioButtonFill
+                        : Ic.circle,
                     size: I.sm,
                     color: level == value ? c.accent : c.inkFaint,
                   ),

@@ -70,7 +70,7 @@ class TimeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return PropertyRow(
-      icon: Icons.schedule_rounded,
+      icon: Ic.clock,
       label: 'Saat',
       value: start == null ? 'Saatsiz' : Task.formatTime(start!),
       valueColor: start == null ? c.inkFaint : null,
@@ -153,7 +153,7 @@ class DurationRow extends StatelessWidget {
     final s = start;
 
     return PropertyRow(
-      icon: Icons.timelapse_rounded,
+      icon: Ic.timer,
       label: 'Süre',
       value: Task.formatDuration(duration),
       valueColor: none ? c.inkFaint : null,
@@ -261,7 +261,7 @@ class TimesRow extends StatelessWidget {
     final c = context.colors;
     final many = times.length > 1;
     return PropertyRow(
-      icon: Icons.repeat_one_rounded,
+      icon: Ic.repeatOnce,
       label: 'Gün içinde tekrar',
       value: many ? '${times.length} kez' : 'Tek sefer',
       valueColor: many ? null : c.inkFaint,
@@ -359,7 +359,7 @@ class WindowRow extends StatelessWidget {
     final c = context.colors;
     final has = window != null;
     return PropertyRow(
-      icon: Icons.compress_rounded,
+      icon: Ic.arrowsInLineVertical,
       label: 'Saat aralığı',
       value: has
           ? '${Task.formatTime(window!.$1)} – ${Task.formatTime(window!.$2)}'

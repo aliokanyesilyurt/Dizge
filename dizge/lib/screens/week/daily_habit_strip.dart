@@ -117,7 +117,7 @@ class _HabitChip extends StatelessWidget {
         message: habit.title,
         child: InkWell(
           onTap: onTap,
-          borderRadius: R.radiusPill,
+          borderRadius: R.radiusSm,
           hoverColor: c.hover,
           focusColor: c.hover,
           child: AnimatedContainer(
@@ -127,7 +127,7 @@ class _HabitChip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: S.sm),
             decoration: BoxDecoration(
               color: done ? style.fill : Colors.transparent,
-              borderRadius: R.radiusPill,
+              borderRadius: R.radiusSm,
               // İşaretsiz çip yalnız çizgiyle var olur: yedi tanesi yan yana
               // dururken zemin de renkli olsaydı şerit ızgaradan daha gürültülü
               // olurdu.
@@ -137,7 +137,7 @@ class _HabitChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  done ? Icons.check_rounded : Icons.circle_outlined,
+                  done ? Ic.check : Ic.circle,
                   size: I.xs,
                   color: done ? style.text : habit.color,
                 ),
@@ -219,7 +219,7 @@ class _StreakBadge extends StatelessWidget {
             // Alev yalnız günlük seride: haftalık ilerleme "2/3" zaten kendi
             // kendini anlatıyor, ikinci bir sembol gürültü olurdu.
             Icon(
-              Icons.local_fire_department_rounded,
+              Ic.flameFill,
               size: I.xs,
               color: c.warning,
             ),

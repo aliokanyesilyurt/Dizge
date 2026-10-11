@@ -32,7 +32,7 @@ class AccountSection extends ConsumerWidget {
         return Column(
           children: [
             ActionTile(
-              icon: Icons.login_rounded,
+              icon: Ic.signIn,
               iconColor: c.inkDim,
               title: 'Oturum aç',
               subtitle: 'Bulut eşitleme ve grupları kullan',
@@ -51,7 +51,7 @@ class AccountSection extends ConsumerWidget {
         // Ayrı sayfa (P4): mevcut parola ya da e-postaya giden kodla
         // doğrulama, yeni parola + tekrar, kural listesi.
         ActionTile(
-          icon: Icons.password_rounded,
+          icon: Ic.password,
           iconColor: c.inkDim,
           title: user.hasPassword ? 'Parolanı değiştir' : 'Parola belirle',
           subtitle: user.hasPassword
@@ -67,14 +67,14 @@ class AccountSection extends ConsumerWidget {
         //
         // Bedeli gizlenmiyor — alt metin çıkıştakiyle aynı şeyi söylüyor.
         ActionTile(
-          icon: Icons.switch_account_rounded,
+          icon: Ic.userSwitch,
           iconColor: c.inkDim,
           title: 'Hesap değiştir',
           subtitle: 'Çıkıp başka hesapla gir — bu cihazdaki planlar silinir',
           onTap: () => _signOut(context, ref, switchAccount: true),
         ),
         ActionTile(
-          icon: Icons.logout_rounded,
+          icon: Ic.signOut,
           iconColor: c.inkDim,
           title: 'Çıkış yap',
           // Kullanıcının bu düğmeye basarken en çok merak ettiği şey bu; cevabı

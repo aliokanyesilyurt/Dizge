@@ -186,7 +186,7 @@ class _CategoryDialogState extends State<_CategoryDialog> {
                 _ctrl.text = defaultCategoryLabel(preset.name);
                 _picked = preset.color;
               }),
-              icon: const Icon(Icons.restart_alt_rounded),
+              icon: const Icon(Ic.arrowCounterClockwise),
               label: const Text('Varsayılana dön'),
             ),
           ],
@@ -247,7 +247,7 @@ class CategoryColorDots extends StatelessWidget {
               ),
             ),
             child: sel
-                ? Icon(Icons.check_rounded, size: I.sm, color: inkOn(color))
+                ? Icon(Ic.check, size: I.sm, color: inkOn(color))
                 : null,
           ),
         );

@@ -150,7 +150,7 @@ class HBarChart extends StatelessWidget {
                 ),
                 Expanded(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: R.radiusPill,
                     child: Stack(
                       children: [
                         Container(height: 16, color: c.hover),
@@ -167,7 +167,7 @@ class HBarChart extends StatelessWidget {
                                   r.color,
                                 ],
                               ),
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius: R.radiusPill,
                             ),
                           ),
                         ),
@@ -406,7 +406,7 @@ class VBarChart extends StatelessWidget {
                                   : color.withValues(
                                       alpha: values[i] < 0 ? 0.15 : 0.8,
                                     ),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: R.radiusXs,
                             ),
                           ),
                         ),

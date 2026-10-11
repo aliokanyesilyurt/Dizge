@@ -33,7 +33,7 @@ class RepeatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return PropertyRow(
-      icon: Icons.autorenew_rounded,
+      icon: Ic.arrowsClockwise,
       label: 'Tekrar',
       value: repeat.describe(date),
       open: open,
@@ -116,7 +116,7 @@ class RepeatRow extends StatelessWidget {
           const SizedBox(height: S.md),
           Row(
             children: [
-              Icon(Icons.event_busy_rounded, size: I.sm, color: c.inkFaint),
+              Icon(Ic.calendarX, size: I.sm, color: c.inkFaint),
               const SizedBox(width: S.sm),
               Expanded(
                 child: Text(

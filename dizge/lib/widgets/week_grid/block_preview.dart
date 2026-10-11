@@ -56,13 +56,13 @@ class Preview extends StatelessWidget {
 
     // Bloğun kendisinde yer yok diye kırpılan alanlar burada tam görünür.
     final details = <(IconData, String)>[
-      (Icons.schedule, task.timeString),
+      (Ic.clock, task.timeString),
       if (task.repeat.type != RepeatType.once)
-        (Icons.repeat, task.repeat.describe(task.date)),
+        (Ic.repeat, task.repeat.describe(task.date)),
       if (task.categoryName.isNotEmpty)
-        (Icons.label_outline, task.categoryName),
-      if (task.place.isNotEmpty) (Icons.place_outlined, task.place),
-      if (task.note.isNotEmpty) (Icons.notes, task.note),
+        (Ic.tag, task.categoryName),
+      if (task.place.isNotEmpty) (Ic.mapPin, task.place),
+      if (task.note.isNotEmpty) (Ic.notepad, task.note),
     ];
 
     return ConstrainedBox(
@@ -84,7 +84,7 @@ class Preview extends StatelessWidget {
                 margin: const EdgeInsets.only(top: S.hair, right: S.sm),
                 decoration: BoxDecoration(
                   color: style.stripe,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: R.radiusHair,
                 ),
               ),
               Expanded(
@@ -205,9 +205,7 @@ class DragPreview extends StatelessWidget {
         color: style.fill,
         borderRadius: R.radiusXs,
         border: Border.all(color: c.surface, width: 1.5),
-        // Kendi kategori rengiyle parlıyor: parmağın altındaki şeyin ne olduğu
-        // siyah zeminde gölgeyle anlaşılmıyordu.
-        boxShadow: [...c.shadowLg, ...c.glowOf(task.color)],
+        boxShadow: c.shadowLg,
       ),
       // Sürüklenen kopya da yerdeki blokla aynı dili konuşur: solda şerit,
       // gövdede aynı soluk zemin. Farklı görünseydi parmağın altındaki şeyin

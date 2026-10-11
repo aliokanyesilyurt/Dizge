@@ -20,6 +20,7 @@ import '../data/app_store.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/group_switcher.dart';
+import '../widgets/pressable.dart';
 import '../widgets/proposal_sheets.dart';
 import '../widgets/update_notice.dart';
 import '../widgets/user_avatar.dart';
@@ -46,31 +47,27 @@ class _NavItem {
 /// Ajanda, takvimin başında duruyor: gün yaprağı en dar zaman birimi ve
 /// kalemle yazan biri oraya en sık gidiyor. Kenar çubuğunda görünmesi
 /// kullanım moduna bağlı ([UsageMode.showsAgenda]).
-const _agendaItem = _NavItem(AppSection.agenda, Icons.draw_rounded, 'Ajanda');
+const _agendaItem = _NavItem(AppSection.agenda, Ic.pencilLine, 'Ajanda');
 
 const _calendarItems = [
-  _NavItem(AppSection.year, Icons.grid_view_rounded, 'Yıllık'),
-  _NavItem(AppSection.month, Icons.calendar_month_rounded, 'Aylık'),
-  _NavItem(AppSection.week, Icons.view_week_rounded, 'Haftalık'),
-  _NavItem(AppSection.hour, Icons.schedule_rounded, 'Saatlik'),
+  _NavItem(AppSection.year, Ic.squaresFour, 'Yıllık'),
+  _NavItem(AppSection.month, Ic.calendar, 'Aylık'),
+  _NavItem(AppSection.week, Ic.columns, 'Haftalık'),
+  _NavItem(AppSection.hour, Ic.clock, 'Saatlik'),
 ];
 
 const _listItems = [
-  _NavItem(AppSection.routines, Icons.repeat_rounded, 'Rutinler'),
-  _NavItem(AppSection.todos, Icons.checklist_rounded, 'Yapılacaklar'),
+  _NavItem(AppSection.routines, Ic.repeat, 'Rutinler'),
+  _NavItem(AppSection.todos, Ic.listChecks, 'Yapılacaklar'),
   // Havuzun ikinci kapısı. Haftalık şerit boşken hiç görünmüyor; burası
   // her zaman duruyor ki özellik keşfedilebilsin (plan K4).
-  _NavItem(AppSection.pool, Icons.inbox_rounded, kPoolName),
+  _NavItem(AppSection.pool, Ic.tray, kPoolName),
 ];
 
 const _knowledgeItems = [
-  _NavItem(AppSection.notes, Icons.description_rounded, 'Notlar'),
-  _NavItem(
-    AppSection.habits,
-    Icons.local_fire_department_rounded,
-    'Alışkanlıklar',
-  ),
-  _NavItem(AppSection.reports, Icons.insights_rounded, 'Raporlar'),
+  _NavItem(AppSection.notes, Ic.fileText, 'Notlar'),
+  _NavItem(AppSection.habits, Ic.flameFill, 'Alışkanlıklar'),
+  _NavItem(AppSection.reports, Ic.chartLineUp, 'Raporlar'),
 ];
 
 /// Kalıcı kenar çubuğu + içerik alanı. Dar ekranda çubuk Drawer'a düşer.
@@ -145,11 +142,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   /// Alt menünün ve alçak ekran rayının ortak sekmeleri.
   static const _tabs = [
-    (icon: Icons.view_week_rounded, label: 'Takvim'),
-    (icon: Icons.draw_rounded, label: 'Ajanda'),
-    (icon: Icons.checklist_rounded, label: 'İşler'),
-    (icon: Icons.inbox_rounded, label: 'Havuz'),
-    (icon: Icons.menu_rounded, label: 'Menü'),
+    (icon: Ic.columns, label: 'Takvim'),
+    (icon: Ic.pencilLine, label: 'Ajanda'),
+    (icon: Ic.listChecks, label: 'İşler'),
+    (icon: Ic.tray, label: 'Havuz'),
+    (icon: Ic.list, label: 'Menü'),
   ];
 
   void _selectTab(int index) {
@@ -359,7 +356,7 @@ class _OfflineBanner extends ConsumerWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.cloud_off_rounded, size: I.xs, color: c.inkFaint),
+                  Icon(Ic.cloudSlash, size: I.xs, color: c.inkFaint),
                   const SizedBox(width: S.sm),
                   Text(
                     'Çevrimdışı — değişiklikler cihazda saklanıyor',
@@ -422,11 +419,7 @@ class _ProposalBanner extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: S.xs),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: I.sm,
-                        color: c.inkDim,
-                      ),
+                      Icon(Ic.caretRight, size: I.sm, color: c.inkDim),
                     ],
                   ),
                 ),
@@ -571,9 +564,7 @@ class _Brand extends StatelessWidget {
             tooltip: collapsed ? 'Menüyü genişlet' : 'Menüyü daralt',
             iconSize: 18,
             icon: Icon(
-              collapsed
-                  ? Icons.keyboard_double_arrow_right_rounded
-                  : Icons.keyboard_double_arrow_left_rounded,
+              collapsed ? Ic.caretDoubleRight : Ic.caretDoubleLeft,
               color: c.inkFaint,
             ),
           );
@@ -668,56 +659,33 @@ class _NavTileState extends State<_NavTile> {
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: Motion.fast,
-          curve: Motion.curve,
-          margin: const EdgeInsets.symmetric(vertical: S.hair),
-          padding: EdgeInsets.symmetric(
-            horizontal: collapsed ? 0 : S.md,
-            vertical: S.md,
-          ),
-          decoration: BoxDecoration(
-            color: selected
-                ? c.navActiveFill
-                : (_hovered ? c.sidebarHover : Colors.transparent),
-            borderRadius: R.radiusPill,
-            // Kenar çubuğu zemini tam siyah; seçili hapın koyu camgöbeği
-            // dolgusu tek başına yeterince öne çıkmıyordu. Hale onu kaldırıyor.
-            boxShadow: selected ? c.glow : null,
-          ),
-          child: collapsed
-              ? Center(
-                  // Daraltılmışken sayı sığmaz; rozet ikonun köşesine
-                  // iliştirilmiş bir noktaya iner. Bilgi kaybolmuyor: kaç
-                  // olduğu ipucunda yazıyor.
-                  child: _BadgedIcon(
-                    icon: widget.item.icon,
-                    color: ink,
-                    badge: widget.badge,
-                  ),
-                )
-              : Row(
-                  children: [
-                    Icon(widget.item.icon, size: I.md, color: ink),
-                    const SizedBox(width: S.md),
-                    Expanded(
-                      child: Text(
-                        widget.item.label,
-                        overflow: TextOverflow.clip,
-                        softWrap: false,
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: T.body,
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          letterSpacing: -0.1,
-                        ),
-                      ),
+        child: Pressable(
+          scale: 0.98,
+          child: Stack(
+            children: [
+              _tileBody(c, ink),
+              // Seçili öğeyi parıltı değil, solda ince bir camgöbeği çizgi
+              // gösterir (Taste T9). Çizgi yerinde durur, yalnız boyu ve rengi
+              // değişir; seçim değişince satırın içi bir piksel bile kaymaz.
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: Motion.of(context, Motion.base),
+                    curve: Motion.curve,
+                    width: R.hair,
+                    height: selected ? I.md : 0,
+                    decoration: BoxDecoration(
+                      color: c.accent,
+                      borderRadius: R.radiusHair,
                     ),
-                    if (widget.badge > 0) _CountBadge(count: widget.badge),
-                  ],
+                  ),
                 ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -730,6 +698,57 @@ class _NavTileState extends State<_NavTile> {
         ? '${widget.item.label} · ${widget.badge}'
         : widget.item.label;
     return Tooltip(message: message, child: tile);
+  }
+
+  Widget _tileBody(AppPalette c, Color ink) {
+    final selected = widget.selected;
+    final collapsed = widget.collapsed;
+    return AnimatedContainer(
+      duration: Motion.fast,
+      curve: Motion.curve,
+      margin: const EdgeInsets.symmetric(vertical: S.hair),
+      padding: EdgeInsets.symmetric(
+        horizontal: collapsed ? 0 : S.md,
+        vertical: S.md,
+      ),
+      decoration: BoxDecoration(
+        color: selected
+            ? c.navActiveFill
+            : (_hovered ? c.sidebarHover : Colors.transparent),
+        borderRadius: R.radiusSm,
+      ),
+      child: collapsed
+          ? Center(
+              // Daraltılmışken sayı sığmaz; rozet ikonun köşesine
+              // iliştirilmiş bir noktaya iner. Bilgi kaybolmuyor: kaç
+              // olduğu ipucunda yazıyor.
+              child: _BadgedIcon(
+                icon: widget.item.icon,
+                color: ink,
+                badge: widget.badge,
+              ),
+            )
+          : Row(
+              children: [
+                Icon(widget.item.icon, size: I.md, color: ink),
+                const SizedBox(width: S.md),
+                Expanded(
+                  child: Text(
+                    widget.item.label,
+                    overflow: TextOverflow.clip,
+                    softWrap: false,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: T.body,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                ),
+                if (widget.badge > 0) _CountBadge(count: widget.badge),
+              ],
+            ),
+    );
   }
 }
 
@@ -831,7 +850,7 @@ class _ThemeRow extends ConsumerWidget {
         padding: const EdgeInsets.all(S.xs),
         decoration: BoxDecoration(
           color: c.isDark ? c.sidebarHover : c.hover,
-          borderRadius: R.radiusPill,
+          borderRadius: R.radiusSm,
         ),
         child: Row(
           children: [
@@ -853,9 +872,9 @@ class _ThemeRow extends ConsumerWidget {
 }
 
 const _themeOptions = <(IconData, String, ThemeMode)>[
-  (Icons.light_mode_rounded, 'Açık', ThemeMode.light),
-  (Icons.dark_mode_rounded, 'Koyu', ThemeMode.dark),
-  (Icons.brightness_auto_rounded, 'Sistem', ThemeMode.system),
+  (Ic.sun, 'Açık', ThemeMode.light),
+  (Ic.moon, 'Koyu', ThemeMode.dark),
+  (Ic.circleHalf, 'Sistem', ThemeMode.system),
 ];
 
 class _ThemeSegment extends StatelessWidget {
@@ -888,7 +907,7 @@ class _ThemeSegment extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected ? c.surfaceAlt : Colors.transparent,
-              borderRadius: R.radiusPill,
+              borderRadius: R.radiusXs,
               boxShadow: selected ? c.shadowSm : null,
             ),
             child: Icon(
@@ -923,7 +942,7 @@ class _ThemeToggleButton extends ConsumerWidget {
           child: FadeTransition(opacity: anim, child: child),
         ),
         child: Icon(
-          c.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+          c.isDark ? Ic.sun : Ic.moon,
           key: ValueKey(c.isDark),
           size: I.md,
           color: c.inkDim,
@@ -1007,7 +1026,7 @@ class _ProfileTile extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  Icon(Icons.tune_rounded, size: I.sm, color: c.inkFaint),
+                  Icon(Ic.slidersHorizontal, size: I.sm, color: c.inkFaint),
                 ],
               ),
       ),

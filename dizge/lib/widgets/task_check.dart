@@ -85,11 +85,11 @@ class _TaskCheckState extends State<TaskCheck> {
                 ),
               ),
               child: done
-                  ? Icon(Icons.check_rounded, size: mark, color: c.onAccent)
+                  ? Icon(Ic.check, size: mark, color: c.onAccent)
                   // Boşken de üstüne gelince soluk bir ✓ beliriyor: kutunun
                   // tıklanabilir olduğunu söyleyen tek işaret bu.
                   : (_hovered
-                        ? Icon(Icons.check_rounded, size: mark, color: c.accent)
+                        ? Icon(Ic.check, size: mark, color: c.accent)
                         : null),
             ),
           ),

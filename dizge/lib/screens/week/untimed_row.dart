@@ -160,10 +160,10 @@ class _UntimedChip extends StatelessWidget {
                     children: [
                       Icon(
                         done
-                            ? Icons.check_circle_rounded
+                            ? Ic.checkCircleFill
                             : (skipped
-                                  ? Icons.redo_rounded
-                                  : Icons.circle_outlined),
+                                  ? Ic.arrowUUpRight
+                                  : Ic.circle),
                         size: I.xs,
                         color: style.text.withValues(alpha: 0.85),
                       ),
@@ -215,8 +215,8 @@ class _UntimedChip extends StatelessWidget {
           children: [
             Icon(
               done
-                  ? Icons.check_circle_rounded
-                  : (skipped ? Icons.redo_rounded : Icons.circle_outlined),
+                  ? Ic.checkCircleFill
+                  : (skipped ? Ic.arrowUUpRight : Ic.circle),
               size: I.xs,
               color: style.text.withValues(alpha: 0.85),
             ),

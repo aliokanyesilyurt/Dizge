@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/app_store.dart';
 import '../models/task.dart';
+import '../theme/icons.dart';
 import '../widgets/cancel_action.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
@@ -42,7 +43,7 @@ class TodosScreen extends ConsumerWidget {
     return TaskListScaffold(
       title: 'Yapılacaklar',
       subtitle: done == 0 ? '$open açık' : '$open açık · $done bitti',
-      emptyIcon: Icons.checklist_rounded,
+      emptyIcon: Ic.listChecks,
       emptyText:
           'Yapılacak iş yok.\nTek günlük bir iş ekleyince burada görünür.',
       tasks: todos,

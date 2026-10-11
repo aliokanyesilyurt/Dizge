@@ -64,7 +64,7 @@ class GroupSwitcher extends ConsumerWidget {
     final ctx = ref.watch(groupContextProvider);
     final c = context.colors;
     final inGroup = !ctx.isPersonal;
-    final icon = inGroup ? Icons.groups_rounded : Icons.person_outline_rounded;
+    final icon = inGroup ? Ic.usersThree : Ic.user;
     // Grup bağlamı vurgulu: bir süzgecin açık olduğu, ada bakmadan da
     // anlaşılmalı.
     final ink = isGuest ? c.inkFaint : (inGroup ? c.navActiveInk : c.inkDim);
@@ -74,7 +74,7 @@ class GroupSwitcher extends ConsumerWidget {
       tooltip: isGuest ? 'Gruplar için oturum açmalısın' : '',
       position: PopupMenuPosition.under,
       color: c.surfaceAlt,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+      shape: RoundedRectangleBorder(borderRadius: R.radiusMd),
       onSelected: (value) => _onSelected(context, ref, value),
       itemBuilder: (_) => [
         _context(
@@ -100,13 +100,13 @@ class GroupSwitcher extends ConsumerWidget {
         _action(
           context,
           value: _yeni,
-          icon: Icons.add_rounded,
+          icon: Ic.plus,
           label: 'Yeni grup…',
         ),
         _action(
           context,
           value: _katil,
-          icon: Icons.mail_outline_rounded,
+          icon: Ic.envelopeSimple,
           label: 'Daveti kabul et…',
         ),
         // Yönetim yalnız bir grubun içindeyken anlamlı: "Kişisel"in davet
@@ -115,7 +115,7 @@ class GroupSwitcher extends ConsumerWidget {
           _action(
             context,
             value: _yonet,
-            icon: Icons.group_rounded,
+            icon: Ic.users,
             label: 'Grup sayfası',
           ),
       ],
@@ -128,7 +128,7 @@ class GroupSwitcher extends ConsumerWidget {
         ),
         decoration: BoxDecoration(
           color: inGroup ? c.navActiveFill : c.sidebarHover,
-          borderRadius: R.radiusPill,
+          borderRadius: R.radiusSm,
         ),
         child: collapsed
             ? Center(
@@ -152,7 +152,7 @@ class GroupSwitcher extends ConsumerWidget {
                     ),
                   ),
                   Icon(
-                    Icons.unfold_more_rounded,
+                    Ic.caretUpDown,
                     size: I.sm,
                     color: c.inkFaint,
                   ),
@@ -187,7 +187,7 @@ class GroupSwitcher extends ConsumerWidget {
       child: Row(
         children: [
           Icon(
-            id.isEmpty ? Icons.person_outline_rounded : Icons.groups_rounded,
+            id.isEmpty ? Ic.user : Ic.usersThree,
             size: I.sm,
             color: active ? c.navActiveInk : c.inkFaint,
           ),
@@ -204,7 +204,7 @@ class GroupSwitcher extends ConsumerWidget {
             ),
           ),
           if (active)
-            Icon(Icons.check_rounded, size: I.sm, color: c.navActiveInk),
+            Icon(Ic.check, size: I.sm, color: c.navActiveInk),
         ],
       ),
     );

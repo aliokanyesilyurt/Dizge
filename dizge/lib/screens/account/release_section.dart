@@ -30,7 +30,7 @@ class ReleaseCard extends ConsumerWidget {
           Row(
             children: [
               Icon(
-                newer ? Icons.system_update_rounded : Icons.verified_rounded,
+                newer ? Ic.downloadSimple : Ic.sealCheckFill,
                 size: I.md,
                 color: newer ? c.warning : c.accent,
               ),
@@ -69,7 +69,7 @@ class ReleaseCard extends ConsumerWidget {
             const SizedBox(height: S.md),
             FilledButton.icon(
               onPressed: () => openUpdate(latest),
-              icon: const Icon(Icons.system_update_rounded),
+              icon: const Icon(Ic.downloadSimple),
               label: Text('${latest.name} · ${updateActionLabel()}'),
             ),
           ],
@@ -80,12 +80,12 @@ class ReleaseCard extends ConsumerWidget {
             children: [
               OutlinedButton.icon(
                 onPressed: () => openDownload(latest?.apkUrl),
-                icon: const Icon(Icons.android_rounded),
+                icon: const Icon(Ic.androidLogo),
                 label: Text(android ? 'APK indir' : 'Android'),
               ),
               OutlinedButton.icon(
                 onPressed: () => openDownload(latest?.windowsUrl),
-                icon: const Icon(Icons.desktop_windows_rounded),
+                icon: const Icon(Ic.desktop),
                 label: const Text('Windows'),
               ),
               TextButton(

@@ -52,7 +52,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     // söylemezse kullanıcı 7g'de takılı kalıp raporu bozuk
                     // sanır.
                     ? EmptyState(
-                        icon: Icons.insights_rounded,
+                        icon: Ic.chartLineUp,
                         title: tasks.isEmpty
                             ? 'Rapor için yeterli veri yok.'
                             : 'Son $_days günde iş yok.',
@@ -323,7 +323,7 @@ class _RangePicker extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: sel ? c.surfaceAlt : Colors.transparent,
-              borderRadius: R.radiusPill,
+              borderRadius: R.radiusXs,
               boxShadow: sel ? c.shadowSm : null,
             ),
             child: Text(
@@ -341,7 +341,7 @@ class _RangePicker extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(S.xs),
-      decoration: BoxDecoration(color: c.hover, borderRadius: R.radiusPill),
+      decoration: BoxDecoration(color: c.hover, borderRadius: R.radiusSm),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [chip(7, '7g'), chip(30, '30g'), chip(90, '90g')],

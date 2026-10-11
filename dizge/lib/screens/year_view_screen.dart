@@ -61,7 +61,7 @@ class _YearViewScreenState extends ConsumerState<YearViewScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _YearArrow(
-              icon: Icons.chevron_left_rounded,
+              icon: Ic.caretLeft,
               tooltip: 'Önceki yıl',
               onTap: () => _shift(-1),
             ),
@@ -78,7 +78,7 @@ class _YearViewScreenState extends ConsumerState<YearViewScreen> {
               ),
             ),
             _YearArrow(
-              icon: Icons.chevron_right_rounded,
+              icon: Ic.caretRight,
               tooltip: 'Sonraki yıl',
               onTap: () => _shift(1),
             ),
@@ -216,7 +216,7 @@ class _MiniMonthState extends State<_MiniMonth> {
                 : special != null
                 ? dayTintOf(special)!.withValues(alpha: kDayTintAlpha * 2)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: R.radiusXs,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

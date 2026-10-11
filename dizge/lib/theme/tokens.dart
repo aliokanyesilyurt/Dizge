@@ -8,22 +8,40 @@ import 'package:flutter/material.dart';
 
 /// Yuvarlaklık ölçeği. Tek tek sayı yazmak yerine bunlar kullanılır ki
 /// uygulamanın "köşe dili" tek yerden değişebilsin.
+///
+/// **Kural (Taste T9, 11 Ekim):** Eskiden her şey haptı: menü öğesi, düğme,
+/// seçici. Bu, uygulamayı hazır bir şablon gibi gösteriyordu. Artık köşe
+/// nesnenin **boyuyla** büyüyor ve hap yalnız gerçekten küçük, yuvarlak
+/// şeylere kalıyor:
+///
+/// | Kademe | Ne |
+/// |---|---|
+/// | [hair] 2 | çubuk, ince işaret |
+/// | [xs] 4 | takvim bloğu, rozet |
+/// | [sm] 8 | düğme, girdi alanı, menü öğesi, seçici |
+/// | [md] 12 | kart, panel |
+/// | [lg] 16 | sheet, iletişim kutusu |
+/// | [pill] | sayaç, avatar, anahtar |
 abstract final class R {
-  /// Takvim bloğu, minik rozet.
-  static const xs = 6.0;
+  /// Çubuk, ince işaret.
+  static const hair = 2.0;
 
-  /// Girdi alanı, küçük kutu.
-  static const sm = 10.0;
+  /// Takvim bloğu, minik rozet.
+  static const xs = 4.0;
+
+  /// Düğme, girdi alanı, menü öğesi.
+  static const sm = 8.0;
 
   /// Kart, panel.
-  static const md = 16.0;
+  static const md = 12.0;
 
-  /// Büyük panel, sheet gövdesi.
-  static const lg = 22.0;
+  /// Sheet gövdesi, iletişim kutusu.
+  static const lg = 16.0;
 
-  /// Hap / tam yuvarlak.
+  /// Hap / tam yuvarlak: yalnız sayaç, avatar, anahtar.
   static const pill = 999.0;
 
+  static BorderRadius get radiusHair => BorderRadius.circular(hair);
   static BorderRadius get radiusXs => BorderRadius.circular(xs);
   static BorderRadius get radiusSm => BorderRadius.circular(sm);
   static BorderRadius get radiusMd => BorderRadius.circular(md);
@@ -32,17 +50,36 @@ abstract final class R {
 }
 
 /// Hareket süreleri. Tek bir "his" için hepsi buradan okunur.
+///
+/// Geçişler **hafif**: kısa süre, küçük mesafe, yumuşak iniş. Hareket bir
+/// şeyin değiştiğini söylemek için var, göz boyamak için değil.
 abstract final class Motion {
   /// Dokunma geri bildirimi, renk geçişi.
   static const fast = Duration(milliseconds: 140);
 
-  /// Açılıp kapanan panel, seçim animasyonu.
+  /// Açılıp kalkan panel, seçim animasyonu, sayfa geçişi.
   static const base = Duration(milliseconds: 220);
 
-  /// Sayfa/bölüm geçişi.
+  /// Bölüm geçişi, iskeletin nefesi.
   static const slow = Duration(milliseconds: 320);
 
   static const curve = Curves.easeOutCubic;
+
+  /// Basılan düğmenin indiği ölçek. Fark edilir ama zıplatmaz.
+  static const pressScale = 0.97;
+
+  /// Sayfa ve bölüm geçişinde içeriğin kaydığı mesafe (piksel).
+  static const shift = 8.0;
+
+  /// [d] süresini sistemin "animasyonları azalt" ayarına göre verir.
+  ///
+  /// Ayar açıksa süre sıfır: hareket kalkar, durum değişimi kalır.
+  static Duration of(BuildContext context, Duration d) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : d;
+
+  /// Hareket azaltılmış mı?
+  static bool reduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 }
 
 /// Boşluk ölçeği. `R` yarıçapı, `Motion` süreyi neyse, bu da boşluğu.
@@ -194,10 +231,15 @@ const double kTimeGutterWidth = 58.0;
 /// Gövde yazı tipi. Uygulamayla birlikte paketlenir (`assets/fonts/`), bu
 /// yüzden görünüm her platformda ve çevrimdışıyken aynı.
 ///
-/// Neden Inter: ekran için tasarlanmış, rakamları dar ve dikey hizalı — saat
-/// etiketleri ile gün sayıları ızgarada kaymadan üst üste oturuyor. Önceki
-/// tercih olan `Segoe UI` yalnızca Windows'ta doğru görünüyordu.
-const String kFontFamily = 'Inter';
+/// Neden Geist (Taste planı S2, 11 Ekim): Inter her yerde; Dizge'yi sıradan
+/// gösteren şeylerden biriydi. Geist ekran için çizilmiş, daha sıkı ve
+/// geometrik. Türkçe harflerin hepsi dosyada (ğ ş ı İ ö ç â); yalnız ₺ yok,
+/// o da [kFontFallback]'ten gelir.
+const String kFontFamily = 'Geist';
+
+/// Saat, tarih ve sayaç yazı tipi. Rakamlar eşit genişlikte olduğu için
+/// ızgarada "10:00" ile "11:00" alt alta kaymadan oturur.
+const String kMonoFamily = 'GeistMono';
 
 /// Paketlenmiş font yüklenemezse (bozuk kurulum, beklenmedik platform) yazı
 /// kaybolmasın diye sistem yığını.

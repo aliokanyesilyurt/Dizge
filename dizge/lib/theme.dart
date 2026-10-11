@@ -18,12 +18,12 @@
 ///    *ileri* durur. Açık temada bunu yükseklik (gölge) söyler; koyu temada
 ///    zemin neredeyse saf siyah olduğu için gölge işe yaramaz ve görevi ince
 ///    bir kenar çizgisi devralır (bkz. [AppPalette.shadowSm]).
-/// 2. **İki neon vurgu.** Camgöbeği birincil (bugün, seçim, bağlantı),
-///    magenta ikincil (kaçan iş, "şu an"). Geri kalan her şey nötr gri
-///    skalasında; renk yalnızca kullanıcının kendi kategorilerine ait.
-/// 3. **Derinlik ışıktır.** Açıkta iki katmanlı gölge: dar/koyu (temas) +
-///    geniş/soluk (ortam). Koyuda ise öne çıkan öğe kendi rengiyle çıkar —
-///    [glow]. Parıltı üç yerle sınırlı; her yere serpilirse neon olmaz.
+/// 2. **Tek vurgu: camgöbeği** (bugün, seçim, bağlantı). Magenta yalnız
+///    "şu an" çizgisinde bir konum işareti olarak kalır (Taste S3). Geri kalan
+///    her şey nötr gri skalasında; renk kullanıcının kendi kategorilerine ait.
+/// 3. **Derinlik kenardır, ışık değil.** Açıkta iki katmanlı gölge: dar/koyu
+///    (temas) + geniş/soluk (ortam). Koyuda kartı ince bir kenar ayırır. Neon
+///    dış parıltı Taste T4 ile kalktı; seçimi renk ve çizgi anlatır.
 ///
 /// ## Dosya düzeni
 ///
@@ -32,5 +32,6 @@
 library;
 
 export 'theme/app_theme.dart';
+export 'theme/icons.dart';
 export 'theme/palette.dart';
 export 'theme/tokens.dart';

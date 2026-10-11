@@ -121,7 +121,7 @@ class _MemberWeekScreenState extends ConsumerState<MemberWeekScreen> {
           IconButton(
             tooltip: 'Tazele',
             onPressed: _refresh,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(Ic.arrowClockwise),
           ),
         ],
       ),
@@ -190,7 +190,7 @@ class _WeekBar extends StatelessWidget {
           IconButton(
             tooltip: 'Önceki hafta',
             onPressed: onPrev,
-            icon: const Icon(Icons.chevron_left_rounded),
+            icon: const Icon(Ic.caretLeft),
           ),
           Expanded(
             child: Text(
@@ -202,7 +202,7 @@ class _WeekBar extends StatelessWidget {
           IconButton(
             tooltip: 'Sonraki hafta',
             onPressed: onNext,
-            icon: const Icon(Icons.chevron_right_rounded),
+            icon: const Icon(Ic.caretRight),
           ),
           const SizedBox(width: S.xs),
           Tooltip(
@@ -214,7 +214,7 @@ class _WeekBar extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 color: c.surfaceAlt,
-                borderRadius: R.radiusPill,
+                borderRadius: R.radiusSm,
               ),
               child: Text(
                 level.label,
@@ -566,7 +566,7 @@ class _PoolStrip extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: t.color.withValues(alpha: 0.16),
-                      borderRadius: R.radiusPill,
+                      borderRadius: R.radiusXs,
                       border: Border.all(color: t.color.withValues(alpha: 0.5)),
                     ),
                     child: Text(

@@ -157,7 +157,7 @@ class ActionTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, size: I.md, color: c.inkFaint),
+              Icon(Ic.caretRight, size: I.md, color: c.inkFaint),
             ],
           ),
         ),

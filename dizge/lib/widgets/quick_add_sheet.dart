@@ -214,7 +214,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               padding: const EdgeInsets.symmetric(horizontal: S.lg),
               children: [
                 _Pill(
-                  icon: Icons.inbox_rounded,
+                  icon: Ic.tray,
                   label: 'Havuz',
                   highlighted: _toPool,
                   onTap: () => setState(() => _toPool = !_toPool),
@@ -222,13 +222,13 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 const SizedBox(width: S.sm),
                 if (!_toPool) ...[
                   _Pill(
-                    icon: Icons.calendar_today_rounded,
+                    icon: Ic.calendarBlank,
                     label: _dateLabel,
                     onTap: _pickDate,
                   ),
                   const SizedBox(width: S.sm),
                   _Pill(
-                    icon: Icons.schedule_rounded,
+                    icon: Ic.clock,
                     label: _start == null
                         ? 'Saatsiz'
                         : Task.formatTime(_start!),
@@ -239,14 +239,14 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 ],
                 if (!_toPool && _start != null) ...[
                   _Pill(
-                    icon: Icons.timelapse_rounded,
+                    icon: Ic.timer,
                     label: Task.formatDuration(_duration),
                     onTap: _cycleDuration,
                   ),
                   const SizedBox(width: S.sm),
                 ],
                 _Pill(
-                  icon: Icons.flag_rounded,
+                  icon: Ic.flagFill,
                   label: _due == null
                       ? kDueName
                       : dueShortLabel(_due!, DateTime.now()),
@@ -255,7 +255,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 ),
                 const SizedBox(width: S.sm),
                 _Pill(
-                  icon: Icons.sell_rounded,
+                  icon: Ic.tag,
                   label: _category.name,
                   color: _category.color,
                   onTap: _pickCategory,
@@ -274,7 +274,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               children: [
                 TextButton.icon(
                   onPressed: _openFullEditor,
-                  icon: const Icon(Icons.tune_rounded, size: I.sm),
+                  icon: const Icon(Ic.slidersHorizontal, size: I.sm),
                   label: const Text('Ayrıntılar'),
                 ),
                 const Spacer(),
@@ -390,7 +390,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     height: 14,
                     decoration: BoxDecoration(
                       color: cat.color,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: R.radiusXs,
                     ),
                   ),
                   title: Text(
@@ -398,7 +398,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     style: TextStyle(color: c.ink, fontSize: T.strong),
                   ),
                   trailing: cat.name == _category.name
-                      ? Icon(Icons.check_rounded, size: I.md, color: c.accent)
+                      ? Icon(Ic.check, size: I.md, color: c.accent)
                       : null,
                   onTap: () => Navigator.pop(ctx, cat),
                 ),
@@ -423,7 +423,7 @@ class _Grabber extends StatelessWidget {
       margin: const EdgeInsets.only(top: S.md, bottom: S.md),
       decoration: BoxDecoration(
         color: c.line,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: R.radiusHair,
       ),
     );
   }
@@ -488,7 +488,7 @@ class _Pill extends StatelessWidget {
             color: active
                 ? tint.withValues(alpha: c.isDark ? 0.14 : 0.10)
                 : c.surface,
-            borderRadius: R.radiusPill,
+            borderRadius: R.radiusSm,
             border: Border.all(
               color: active ? tint.withValues(alpha: 0.45) : c.line,
             ),

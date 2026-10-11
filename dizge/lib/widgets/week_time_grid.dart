@@ -827,12 +827,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
               right: 0,
               child: Container(
                 height: 1.5,
-                // Parıltı ince çizgiyi siyah zeminde neon bir iz hâline
-                // getiriyor; koyu temada "şu an" bir bakışta bulunuyor.
-                decoration: BoxDecoration(
-                  color: c.nowLine,
-                  boxShadow: c.glowOf(c.nowLine),
-                ),
+                decoration: BoxDecoration(color: c.nowLine),
               ),
             ),
             Positioned(
@@ -847,7 +842,6 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                   // Halka, altındaki ızgara yaprağının rengiyle "kesip" noktayı
                   // çizgiden ayırır.
                   border: Border.all(color: c.surface, width: 1.5),
-                  boxShadow: c.glowOf(c.nowLine),
                 ),
               ),
             ),
