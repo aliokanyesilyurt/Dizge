@@ -11,7 +11,7 @@ yazıldı; her grup kendi başına inebilir.
 |---|---|---|---|
 | **M** | Mobil gezinme: menü boşluğu, kaydırarak açma, sekmeler, ay/hafta | yok | küçük |
 | **R** | Daha çok renk + özel renk (iş, kategori, alışkanlık, rozet, grup) | yok | orta |
-| **B** | Grup içinde ekipler + ekibe toplu iş atama | 09 | orta |
+| **B** | Grup içinde ekipler + ekibe toplu iş atama | 10 | orta |
 | **H** | Hedefler: sıralı adımları programa yazarak dolan büyük görev | 09 | büyük |
 
 Önerilen sıra: **M → R → H → B**. M küçük ve ekran görüntüsündeki hata orada.
