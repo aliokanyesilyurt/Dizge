@@ -71,6 +71,15 @@ class Note implements Node {
   @override
   final String? ownerId;
 
+  /// Doluysa bu not bir **hedef** (H0): sıralı adımları olan büyük bir görev.
+  ///
+  /// Hedef ayrı bir kayıt türü değil, notun bir eki: sunucuda `nodes.kind`
+  /// kısıtı yalnız `task` ve `note` kabul ediyor ve yeni bir tür göç ister.
+  /// Not olarak durunca eski sürümler onu adımların madde listesi olan düz bir
+  /// not gibi gösterir — bozuk bir iş gibi değil. Gövde bu yüzden adımlardan
+  /// yeniden yazılıyor ([Goal.bodyFor]).
+  Goal? goal;
+
   Note({
     String? id,
     this.title = '',
@@ -80,6 +89,7 @@ class Note implements Node {
     DateTime? updatedAt,
     this.groupId,
     this.ownerId,
+    this.goal,
   }) : id = id ?? newNodeId(),
        tags = tags ?? <String>{},
        createdAt = createdAt ?? DateTime.now(),
@@ -98,6 +108,7 @@ class Note implements Node {
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
     ...groupFields(groupId, ownerId),
+    if (goal != null) 'goal': goal!.toJson(),
   };
 
   factory Note.fromJson(Map<String, dynamic> j) => Note(
@@ -109,6 +120,77 @@ class Note implements Node {
     updatedAt: readDate(j['updatedAt']),
     groupId: j['groupId'] as String?,
     ownerId: j['ownerId'] as String?,
+    goal: j['goal'] is Map
+        ? Goal.fromJson((j['goal'] as Map).cast<String, dynamic>())
+        : null,
+  );
+
+  bool get isGoal => goal != null;
+}
+
+/// Hedefin bir adımı. Sırası listedeki yeri; durumu işlerden okunur.
+@immutable
+class GoalStep {
+  GoalStep({String? id, required this.title}) : id = id ?? newNodeId();
+
+  final String id;
+  final String title;
+
+  GoalStep withTitle(String t) => GoalStep(id: id, title: t);
+
+  Map<String, dynamic> toJson() => {'id': id, 'title': title};
+
+  factory GoalStep.fromJson(Map<String, dynamic> j) =>
+      GoalStep(id: j['id'] as String?, title: (j['title'] as String?) ?? '');
+
+  @override
+  bool operator ==(Object other) =>
+      other is GoalStep && other.id == id && other.title == title;
+
+  @override
+  int get hashCode => Object.hash(id, title);
+}
+
+/// Hedefin kendine ait alanları: renk ve sıralı adımlar (H0).
+@immutable
+class Goal {
+  const Goal({required this.color, this.steps = const []});
+
+  final Color color;
+  final List<GoalStep> steps;
+
+  Goal copyWith({Color? color, List<GoalStep>? steps}) =>
+      Goal(color: color ?? this.color, steps: steps ?? this.steps);
+
+  /// Çok satırlı yapıştırmadan adımlar: her dolu satır bir adım. Baştaki
+  /// madde işaretleri ("- ", "1. ", "• ", "[ ]") atılır — konu listesi
+  /// nereden kopyalanırsa kopyalansın.
+  static List<GoalStep> parseLines(String text) => [
+    for (final line in text.split(RegExp(r'\r?\n')))
+      if (_clean(line) case final t when t.isNotEmpty) GoalStep(title: t),
+  ];
+
+  static String _clean(String line) => line
+      .trim()
+      .replaceFirst(RegExp(r'^([-*•]|\d+[.)])\s+'), '')
+      .replaceFirst(RegExp(r'^\[[ xX]?\]\s*'), '')
+      .trim();
+
+  /// Notun gövdesi: adımların madde listesi. Eski sürümde hedef düz bir not
+  /// olarak açıldığında okunabilir kalsın diye.
+  String bodyFor() => steps.map((s) => '- ${s.title}').join('\n');
+
+  Map<String, dynamic> toJson() => {
+    'colorHex': colorToHex(color),
+    'steps': [for (final s in steps) s.toJson()],
+  };
+
+  factory Goal.fromJson(Map<String, dynamic> j) => Goal(
+    color: colorFromHex(j['colorHex'] as String?),
+    steps: [
+      for (final raw in (j['steps'] as List? ?? const []))
+        if (raw is Map) GoalStep.fromJson(raw.cast<String, dynamic>()),
+    ],
   );
 }
 

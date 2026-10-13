@@ -742,6 +742,28 @@ class AppStore extends ChangeNotifier {
     _touched();
   }
 
+  // --- Hedef mutasyonları (H0) ----------------------------------------------
+  //
+  // Hedef bir not (bkz. [Note.goal]); kayıt, senkron ve grup bağlamı notunki.
+  // Burada yalnız gövdenin adımlardan yeniden yazılması ekleniyor.
+
+  Note addGoal(String title, Goal goal) {
+    final note = Note(title: title.trim(), body: goal.bodyFor(), goal: goal);
+    addNote(note);
+    return note;
+  }
+
+  void updateGoal(Note note, {String? title, Goal? goal}) {
+    if (title != null) note.title = title.trim();
+    if (goal != null) note.goal = goal;
+    note.body = note.goal?.bodyFor() ?? note.body;
+    updateNote(note);
+  }
+
+  /// Hedefi siler. Adımların takvimdeki işleri **yerinde kalır**: yapılmış ya
+  /// da planlanmış bir ders, hedef silindi diye takvimden kaybolmamalı.
+  void removeGoal(Note note) => removeNote(note);
+
   // --- Ajanda sayfası mutasyonları ------------------------------------------
 
   /// Bir günün yaprağını yazar.
@@ -1224,9 +1246,10 @@ final backlinksProvider = Provider.family<List<Node>, String>((ref, id) {
 });
 
 /// Tüm notlar (bilgi bankası listesi), güncelleme tarihine göre yeni → eski.
+/// Hedefler not olarak saklanıyor ama kendi ekranlarında; burada yoklar.
 final notesProvider = Provider<List<Note>>((ref) {
   return _inContext(
-    ref.watch(appStoreProvider).notes.toList(),
+    ref.watch(appStoreProvider).notes.where((n) => !n.isGoal).toList(),
     ref.watch(activeGroupIdProvider),
     (n) => n.groupId,
   )..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
@@ -1239,4 +1262,15 @@ final habitsProvider = Provider<List<Habit>>((ref) {
     ref.watch(activeGroupIdProvider),
     (h) => h.groupId,
   );
+});
+
+/// Hedefler (H1), oluşturulma sırasına göre: eski hedef üstte durur, yeni
+/// eklenen listenin sonuna gelir. Güncellemeye göre sıralansaydı her adım
+/// eklemede kart yer değiştirirdi.
+final goalsProvider = Provider<List<Note>>((ref) {
+  return _inContext(
+    ref.watch(appStoreProvider).notes.where((n) => n.isGoal).toList(),
+    ref.watch(activeGroupIdProvider),
+    (n) => n.groupId,
+  )..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 });

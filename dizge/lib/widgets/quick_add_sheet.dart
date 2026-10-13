@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/due_labels.dart';
+import '../core/goal_progress.dart';
 import '../core/navigation_controller.dart';
 import '../core/telemetry.dart';
 import '../core/time_grid.dart';
 import '../core/usage_mode_controller.dart';
 import '../data/app_store.dart';
+import '../models/node.dart';
 import '../models/task.dart';
 import '../theme.dart';
 import 'due_badge.dart';
@@ -25,6 +27,8 @@ Future<bool?> showQuickAdd(
   required DateTime date,
   double? startHour,
   bool toPool = false,
+  Note? goal,
+  GoalStep? step,
 }) {
   // Ajanda modunda görev yazmanın kapısı klavye değil, kalem: sheet hiç
   // açılmaz, o günün yaprağına gidilir (A2).
@@ -34,7 +38,11 @@ Future<bool?> showQuickAdd(
   // unutulacak bir kural demekti.
   // Havuza yazmak ajandaya gitmez: havuzun bir yaprağı yok.
   final container = ProviderScope.containerOf(context, listen: false);
-  if (!toPool && container.read(usageModeProvider).opensAgendaFirst) {
+  // Hedef adımı ajandaya gitmez: adımın bağlantısı kalemle yazılan yaprakta
+  // taşınamaz, iş hedefe hiç sayılmazdı.
+  if (!toPool &&
+      step == null &&
+      container.read(usageModeProvider).opensAgendaFirst) {
     container.read(navigationProvider.notifier).openAgenda(date);
     return Future.value(false);
   }
@@ -44,8 +52,13 @@ Future<bool?> showQuickAdd(
     isScrollControlled: true,
     // Arkadaki takvim seçilebilir kalsın diye hafif karartma.
     barrierColor: Colors.black.withValues(alpha: 0.32),
-    builder: (_) =>
-        QuickAddSheet(date: date, startHour: startHour, toPool: toPool),
+    builder: (_) => QuickAddSheet(
+      date: date,
+      startHour: startHour,
+      toPool: toPool,
+      goal: goal,
+      step: step,
+    ),
   );
 }
 
@@ -55,10 +68,17 @@ class QuickAddSheet extends ConsumerStatefulWidget {
     required this.date,
     this.startHour,
     this.toPool = false,
+    this.goal,
+    this.step,
   });
 
   final DateTime date;
   final double? startHour;
+
+  /// Doluysa iş bu hedefin [step] adımı olarak yazılır (H2): başlık ve renk
+  /// hazır gelir, kayıt adıma bağlanır.
+  final Note? goal;
+  final GoalStep? step;
 
   /// Açılışta "Havuz" seçili mi (havuz ekranının "Yeni"si).
   final bool toPool;
@@ -89,9 +109,15 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
 
   bool _saving = false;
 
+  /// Adım işinin rengi hedefinki; kategori seçimi onu boyamaz.
+  Color get _color => widget.goal?.goal?.color ?? _category.color;
+
   @override
   void initState() {
     super.initState();
+    final goal = widget.goal;
+    final step = widget.step;
+    if (goal != null && step != null) _title.text = stepTaskTitle(goal, step);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _focus.requestFocus();
@@ -121,17 +147,27 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
 
     final store = ref.read(appStoreProvider);
     if (_toPool) {
-      store.addToPool(title, category: _category).dueDate = _due;
+      final task = store.addToPool(title, category: _category)..dueDate = _due;
+      if (widget.step != null) {
+        store.updateTask(
+          task
+            ..color = _color
+            ..goalId = widget.goal?.id
+            ..stepId = widget.step?.id,
+        );
+      }
     } else {
       store.addTask(
         Task(
           title: title,
-          color: _category.color,
+          color: _color,
           categoryName: _category.name,
           date: _date,
           startHour: _start,
           durationHours: _duration,
           dueDate: _due,
+          goalId: widget.goal?.id,
+          stepId: widget.step?.id,
         ),
       );
     }
@@ -148,7 +184,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   /// Aynı başlığı tekrar tekrar iş olarak ekleyen kullanıcıya önerilir:
   /// alışkanlık, geçmiş tikleriyle birlikte açılır; işler yerinde kalır.
   int get _habitHintCount {
-    if (_habitHintClosed || _toPool) return 0;
+    if (_habitHintClosed || _toPool || widget.step != null) return 0;
     final title = _title.text.trim();
     if (title.isEmpty) return 0;
     final store = ref.read(appStoreProvider);
@@ -192,11 +228,13 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   Future<void> _openFullEditor() async {
     final draft = Task(
       title: _title.text.trim(),
-      color: _category.color,
+      color: _color,
       categoryName: _category.name,
       date: _date,
       startHour: _start,
       durationHours: _duration,
+      goalId: widget.goal?.id,
+      stepId: widget.step?.id,
     );
 
     // Taslak henüz depoya girmedi; editöre "yeni kayıt" olarak veriyoruz ki

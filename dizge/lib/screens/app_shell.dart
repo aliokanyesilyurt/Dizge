@@ -27,6 +27,7 @@ import '../widgets/user_avatar.dart';
 import 'account_screen.dart';
 import 'agenda_screen.dart';
 import 'day_view_screen.dart';
+import 'goals_screen.dart';
 import 'habits_screen.dart';
 import 'monthly_view_screen.dart';
 import 'notes_screen.dart';
@@ -58,6 +59,7 @@ const _calendarItems = [
 
 const _listItems = [
   _NavItem(AppSection.routines, Ic.repeat, 'Rutinler'),
+  _NavItem(AppSection.goals, Ic.target, 'Hedefler'),
   _NavItem(AppSection.todos, Ic.listChecks, 'Yapılacaklar'),
   // Havuzun ikinci kapısı. Haftalık şerit boşken hiç görünmüyor; burası
   // her zaman duruyor ki özellik keşfedilebilsin (plan K4).
@@ -125,6 +127,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         return DayViewScreen(date: nav.day ?? DateTime.now());
       case AppSection.routines:
         return const RoutinesScreen();
+      case AppSection.goals:
+        return const GoalsScreen();
       case AppSection.todos:
         return const TodosScreen();
       case AppSection.pool:
@@ -165,7 +169,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       return 0;
     }
     if (s == AppSection.agenda) return 1;
-    if (s == AppSection.todos || s == AppSection.routines) return 2;
+    if (s == AppSection.todos ||
+        s == AppSection.routines ||
+        s == AppSection.goals) {
+      return 2;
+    }
     if (s == AppSection.pool) return 3;
     return 4;
   }

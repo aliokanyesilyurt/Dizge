@@ -11,8 +11,8 @@ yazıldı; her grup kendi başına inebilir.
 |---|---|---|---|
 | **M** | Mobil gezinme: menü boşluğu, kaydırarak açma, sekmeler, ay/hafta | yok | küçük |
 | **R** | Daha çok renk + özel renk (iş, kategori, alışkanlık, rozet, grup) | yok | orta |
-| **B** | Grup içinde ekipler + ekibe toplu iş atama | 10 | orta |
-| **H** | Hedefler: sıralı adımları programa yazarak dolan büyük görev | 09 | büyük |
+| **B** | Grup içinde ekipler + ekibe toplu iş atama | 09 | orta |
+| **H** | Hedefler: sıralı adımları programa yazarak dolan büyük görev | yok | büyük |
 
 Önerilen sıra: **M → R → H → B**. M küçük ve ekran görüntüsündeki hata orada.
 B ekip işi; bireysel kullanımı etkilemediği için en sona kaldı.
@@ -125,7 +125,7 @@ Uygularken değişti: `avatar_color` ve `groups.color` zaten `smallint` ve yaln�
 renk (R5 G5 B4), kapalıysa palet sırası (`encodePaletteColor` /
 `decodePaletteColor`). Eski sürümler `% length` ile sarıp bir palet rengi gösterir.
 Bedeli kanal başına 16–32 kademe; seçici rengi bu hassasiyete yuvarlayarak gösterir.
-Göç numaraları kaydı: sıra M → R → H → B olduğu için 09 Hedefler'in, 10 Ekipler'in.
+Hedefler de göçsüz indiği için 09 Ekipler'in.
 
 ---
 
@@ -133,7 +133,7 @@ Göç numaraları kaydı: sıra M → R → H → B olduğu için 09 Hedefler'in
 
 > S3/S4 kararları bu bölümün veri modelini değiştirdi; bkz. **Kararlar**.
 
-### B1 — Veri (göç 10)
+### B1 — Veri (göç 09)
 - `group_departments (id, group_id, name, color_hex, sort, created_at)`
 - `group_members.department_id uuid null references group_departments on delete set null`
 - RLS: grup üyeleri okur; yalnız grup sahibi ekler, düzenler, siler ve üyeleri
@@ -168,13 +168,15 @@ biter. Diğer uygulamalardaki alt görev listesinden farkı bu: ilerleme takvimd
 Ad: **Hedefler** (tek kelime; "Proje", "Plan" kullanılmadı çünkü plan başka
 yerlerde geçiyor).
 
-### H0 — Veri (göç 09)
-- `nodes.kind` kısıtı `('task','note','goal')` olur. Ayrı tablo açılmaz;
-  senkron, LWW ve grup bağlamı hazır geliyor.
-- `Goal { id, title, color, steps: [Step], groupId }`
-- `Step { id, title, taskId?, doneAt? }` — sıralı liste, sıra dizideki konum.
-- `Task`'a iki alan: `goalId`, `stepId`. Böylece takvimdeki iş hangi adıma ait
-  olduğunu bilir. Bu alanlar payload içinde durduğu için göç gerektirmez.
+### H0 — Veri (göç **gerekmedi**)
+Uygularken değişti: hedef ayrı bir tür değil, **notun eki** (`Note.goal`).
+`nodes.kind` kısıtına dokunulmadı; senkron, LWW ve grup bağlamı notunki. Eski
+sürümler hedefi adımların madde listesi olan düz bir not olarak görür (gövde
+adımlardan yeniden yazılıyor), bozuk bir iş olarak değil.
+- `Goal { color, steps: [GoalStep { id, title }] }`
+- `Task.goalId`, `Task.stepId` payload içinde; göç yok. Kopya bağı devralmaz.
+- İlerleme **saklanmıyor**: `progressOf` her çizimde işlerden okur. Havuzdaki iş
+  adımı programa yazılmış saymaz.
 
 ### H1 — Hedefler ekranı
 Kenar çubuğunda **Listeler** altında, Yapılacaklar'ın üstünde.
@@ -188,7 +190,9 @@ Kenar çubuğunda **Listeler** altında, Yapılacaklar'ın üstünde.
 └────────────────────────────────────────┘
 ```
 
-Karta dokununca adımlar açılır: sürükleyerek sıralanır, satır eklenir. Her adımın
+Karta dokununca adımlar açılır. Sıralama ve ekleme düzenleme sayfasındaki
+metin alanında (her satır bir adım); adı değişmeyen adım kimliğini, yani
+takvimdeki bağını korur. Sürükleyerek sıralama ilk sürümde yok. Her adımın
 yanında durumu yazar: **bekliyor** · **Çar 14:00** · **✓ 12 Eki**. Çok satırlı
 yapıştırma desteklenir: konu listesi yapıştırılınca her satır bir adım olur.
 YKS öğrencisinin konu listesini tek tek yazmasına gerek kalmaz.
@@ -196,7 +200,7 @@ YKS öğrencisinin konu listesini tek tek yazmasına gerek kalmaz.
 ### H2 — Programa yazmak
 - **Programa ekle**, hızlı ekleme sayfasını hazır doldurur: başlık
   "Fizik · Newton'un yasaları", renk hedefin rengi, gün ve saat kullanıcıdan.
-- Haftalık görünümde havuz panelinde ayrı bir şerit görünür: **Sıradaki adımlar**.
+- **(Ertelendi)** Haftalık görünümde havuz panelinde ayrı bir şerit: **Sıradaki adımlar**.
   Her hedefin sıradaki adımı bir çip olarak çıkar ve havuz çipleri gibi ızgaraya
   sürüklenir.
 - **Sıra korunur:** bir adım programa yazılınca o hedefin sıradaki çipi bir sonraki
@@ -224,9 +228,9 @@ YKS öğrencisinin konu listesini tek tek yazmasına gerek kalmaz.
 | R1 | — | avatar kontrast testi 16 renk |
 | R2 | R1 | widget: özel renk seçilip kategoriye yazılır |
 | R3 | R2 | birim: hex önceliği + yakın sıra yedeği |
-| H0 | göç 09 | birim: Goal JSON gidiş-dönüş, senkron |
+| H0 | — | birim: Goal JSON gidiş-dönüş, senkron |
 | H1–H3 | H0 | widget: ekle → doluluk artar → tamamla → adım biter → sil → geri iner |
-| B1–B3 | göç 10, R2 | birim: bölüme öneri N kişiye N satır |
+| B1–B3 | göç 09, R2 | birim: bölüme öneri N kişiye N satır |
 
 Her dilim: test + `flutter analyze` temiz + ayrı commit. Sürüm numarası grup
 bitince artar.

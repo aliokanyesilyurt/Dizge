@@ -362,6 +362,16 @@ class Task implements Node {
   @override
   final String? ownerId;
 
+  /// Bu iş bir hedefin adımıysa hedefin (notun) kimliği (H0).
+  ///
+  /// Hedefin ilerlemesi ayrıca saklanmıyor, işlerden hesaplanıyor: adımın işi
+  /// takvimdeyse "programda", tamamlandıysa "bitti". Tek kaynak takvim; iki
+  /// yerde tutulan durum er geç birbirini yalanlardı.
+  String? goalId;
+
+  /// Hedefin hangi adımı ([GoalStep.id]).
+  String? stepId;
+
   Task({
     String? id,
     required this.title,
@@ -396,6 +406,8 @@ class Task implements Node {
     this.specialKind = SpecialKind.birthday,
     this.birthYear,
     this.specialRemind = SpecialRemind.none,
+    this.goalId,
+    this.stepId,
   }) : id = id ?? newNodeId(),
        date = dayKey(date),
        dueDate = dueDate == null ? null : dayKey(dueDate),
@@ -640,6 +652,8 @@ class Task implements Node {
     specialKind: specialKind,
     birthYear: birthYear,
     specialRemind: specialRemind,
+    goalId: goalId,
+    stepId: stepId,
   );
 
   /// Kullanıcının "Kopyala" dediğinde ürettiği yeni iş.
@@ -725,6 +739,9 @@ class Task implements Node {
       'specialKind': specialKind.name,
     if (birthYear != null) 'birthYear': birthYear,
     if (specialRemind != SpecialRemind.none) 'remind': specialRemind.name,
+    // Yalnız hedef adımında (H0); kopya adımı devralmaz (bkz. [duplicateTo]).
+    if (goalId != null) 'goalId': goalId,
+    if (stepId != null) 'stepId': stepId,
   };
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
@@ -780,6 +797,8 @@ class Task implements Node {
     specialKind: SpecialKind.byName(j['specialKind'] as String?),
     birthYear: (j['birthYear'] as num?)?.toInt(),
     specialRemind: SpecialRemind.byName(j['remind'] as String?),
+    goalId: j['goalId'] as String?,
+    stepId: j['stepId'] as String?,
   );
 }
 

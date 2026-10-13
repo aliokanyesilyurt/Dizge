@@ -12,6 +12,9 @@ enum AppSection {
   week,
   hour,
   routines,
+
+  /// Sıralı adımları programa yazılarak dolan büyük görevler (H1).
+  goals,
   todos,
 
   /// Kenarda bekleyenler (havuz). Haftalık ızgaranın şeridiyle aynı listeye

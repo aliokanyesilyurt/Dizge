@@ -205,7 +205,15 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
     final isNew = widget.existing == null;
     final task =
-        widget.existing ?? Task(title: title, color: _color, date: _date);
+        widget.existing ??
+        Task(
+          title: title,
+          color: _color,
+          date: _date,
+          // Hızlı eklemeden gelen hedef adımı bağı (H2) kaybolmasın.
+          goalId: widget.draft?.goalId,
+          stepId: widget.draft?.stepId,
+        );
     task
       ..title = title
       ..note = _drawMode ? '' : _note.text.trim()
