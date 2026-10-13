@@ -10,9 +10,9 @@ yazıldı; her grup kendi başına inebilir.
 | Grup | Ne | Göç | Boyut |
 |---|---|---|---|
 | **M** | Mobil gezinme: menü boşluğu, kaydırarak açma, sekmeler, ay/hafta | yok | küçük |
-| **R** | Daha çok renk + özel renk (iş, kategori, alışkanlık, rozet, grup) | 09 | orta |
-| **B** | Grup içinde bölümler + bölüme toplu iş atama | 10 | orta |
-| **H** | Hedefler: sıralı adımları programa yazarak dolan büyük görev | 11 | büyük |
+| **R** | Daha çok renk + özel renk (iş, kategori, alışkanlık, rozet, grup) | yok | orta |
+| **B** | Grup içinde ekipler + ekibe toplu iş atama | 09 | orta |
+| **H** | Hedefler: sıralı adımları programa yazarak dolan büyük görev | 09 | büyük |
 
 Önerilen sıra: **M → R → H → B**. M küçük ve ekran görüntüsündeki hata orada.
 B ekip işi; bireysel kullanımı etkilemediği için en sona kaldı.
@@ -119,10 +119,13 @@ Beş ayrı nokta dizisi tek bileşende birleşir: `ColorPickerField`
   "Bu renkte harfler zor okunur" uyarısı çıkar, seçime engel olmaz.
 - Son kullanılan 6 özel renk cihazda tutulur.
 
-### R3 — Rozet ve grup için özel renk (göç 09)
-`profiles.avatar_hex text`, `groups.color_hex text` eklenir. Okurken önce hex,
-yoksa sıra numarası kullanılır. Özel renk yazılırken **en yakın hazır rengin
-sırası** da `avatar_color`'a yazılır; böylece eski sürümler yakın bir renk görür.
+### R3 — Rozet ve grup için özel renk (göç **gerekmedi**)
+Uygularken değişti: `avatar_color` ve `groups.color` zaten `smallint` ve yalnız
+`>= 0` kısıtı var. Özel renk aynı sayıya gömüldü: `0x4000` biti açıksa kalan 14 bit
+renk (R5 G5 B4), kapalıysa palet sırası (`encodePaletteColor` /
+`decodePaletteColor`). Eski sürümler `% length` ile sarıp bir palet rengi gösterir.
+Bedeli kanal başına 16–32 kademe; seçici rengi bu hassasiyete yuvarlayarak gösterir.
+Göç numaraları kaydı: sıra M → R → H → B olduğu için 09 Hedefler'in, 10 Ekipler'in.
 
 ---
 
@@ -165,7 +168,7 @@ biter. Diğer uygulamalardaki alt görev listesinden farkı bu: ilerleme takvimd
 Ad: **Hedefler** (tek kelime; "Proje", "Plan" kullanılmadı çünkü plan başka
 yerlerde geçiyor).
 
-### H0 — Veri (göç 11)
+### H0 — Veri (göç 09)
 - `nodes.kind` kısıtı `('task','note','goal')` olur. Ayrı tablo açılmaz;
   senkron, LWW ve grup bağlamı hazır geliyor.
 - `Goal { id, title, color, steps: [Step], groupId }`
@@ -220,8 +223,8 @@ YKS öğrencisinin konu listesini tek tek yazmasına gerek kalmaz.
 | M3 | M4 | widget: Ajanda'da sola fırlatma İşler'i açar |
 | R1 | — | avatar kontrast testi 16 renk |
 | R2 | R1 | widget: özel renk seçilip kategoriye yazılır |
-| R3 | R2, göç 09 | birim: hex önceliği + yakın sıra yedeği |
-| H0 | göç 11 | birim: Goal JSON gidiş-dönüş, senkron |
+| R3 | R2 | birim: hex önceliği + yakın sıra yedeği |
+| H0 | göç 09 | birim: Goal JSON gidiş-dönüş, senkron |
 | H1–H3 | H0 | widget: ekle → doluluk artar → tamamla → adım biter → sil → geri iner |
 | B1–B3 | göç 10, R2 | birim: bölüme öneri N kişiye N satır |
 

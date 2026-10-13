@@ -620,6 +620,51 @@ Color avatarColorFor(String userId) {
   return kAvatarColors[sum % kAvatarDerivedCount];
 }
 
+/// Rozet ve grup renginde **özel renk** işareti (R3).
+///
+/// Sunucudaki `avatar_color` ve `groups.color` birer `smallint` (≤ 32767) ve
+/// yalnız `>= 0` kısıtı var. Özel renk ayrı bir hex sütunu yerine aynı sayıya
+/// gömülüyor: bu bit açıksa kalan 14 bit renk (kırmızı 5, yeşil 5, mavi 4),
+/// kapalıysa sayı eskisi gibi palet sırası. Böylece göç gerekmiyor ve eski
+/// sürümler `% length` ile sarıp bir palet rengi gösteriyor, çökmüyor.
+///
+/// Bedeli hassasiyet: kanal başına 16–32 kademe. Rozet dairesi için gözle
+/// ayırt edilemeyecek kadar küçük bir fark.
+const int kCustomColorFlag = 0x4000;
+
+/// Rengi sunucudaki sayıya çevirir: paletteyse sırası, değilse özel renk.
+int encodePaletteColor(Color color) {
+  final argb = color.toARGB32();
+  final i = kAvatarColors.indexWhere((c) => c.toARGB32() == argb);
+  if (i >= 0) return i;
+  // Yuvarlama iki yönde de `round`: taban alınsaydı her gidiş-dönüşte renk
+  // bir kademe koyulaşırdı.
+  final r = (((argb >> 16) & 0xFF) * 31 / 255).round();
+  final g = (((argb >> 8) & 0xFF) * 31 / 255).round();
+  final b = ((argb & 0xFF) * 15 / 255).round();
+  return kCustomColorFlag | (r << 9) | (g << 4) | b;
+}
+
+/// Sunucudaki sayıdan renk. Aralık dışı sıra rozeti düşürmez, sarar.
+Color decodePaletteColor(int value) {
+  final v = value.abs();
+  if (v & kCustomColorFlag == 0) return kAvatarColors[v % kAvatarColors.length];
+  final r = (v >> 9) & 0x1F;
+  final g = (v >> 4) & 0x1F;
+  final b = v & 0x0F;
+  return Color.fromARGB(
+    255,
+    (r * 255 / 31).round(),
+    (g * 255 / 31).round(),
+    (b * 255 / 15).round(),
+  );
+}
+
+/// Özel rengi sunucuya gidecek hassasiyete yuvarlar: seçicide görünen renk ile
+/// kaydedilen renk aynı olsun.
+Color quantizePaletteColor(Color color) =>
+    decodePaletteColor(encodePaletteColor(color));
+
 /// Rozetin gerçek rengi: **seçim varsa seçim, yoksa kimlik** (Karar C).
 ///
 /// İki kaynağı tek yerde birleştiriyor ki "kullanıcı rengini seçti mi"
@@ -632,7 +677,7 @@ Color avatarColorFor(String userId) {
 /// çizilmemesi (ve o satırın çökmesi) kabul edilemez bir bedel.
 Color avatarColorOf(Profile? profile, String? userId) {
   final chosen = profile?.avatarColor;
-  if (chosen != null) return kAvatarColors[chosen.abs() % kAvatarColors.length];
+  if (chosen != null) return decodePaletteColor(chosen);
   return avatarColorFor(userId ?? '');
 }
 
@@ -642,7 +687,7 @@ Color avatarColorOf(Profile? profile, String? userId) {
 /// dilden konuşsunlar; üstündeki yazı rengi de aynı `inkOn` ile hesaplanıyor.
 Color groupColorOf(Group group) {
   final chosen = group.colorIndex;
-  if (chosen != null) return kAvatarColors[chosen.abs() % kAvatarColors.length];
+  if (chosen != null) return decodePaletteColor(chosen);
   return avatarColorFor(group.id);
 }
 

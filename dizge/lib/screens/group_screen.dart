@@ -463,11 +463,11 @@ class _SettingsSectionState extends ConsumerState<_SettingsSection> {
         ColorDots(
           colors: kAvatarColors,
           names: kAvatarColorNames,
-          selected: kAvatarColors[_colorIndex % kAvatarColors.length],
-          allowCustom: false,
+          selected: decodePaletteColor(_colorIndex),
           preview: ColorPreview.avatar,
+          normalize: quantizePaletteColor,
           onPick: (col) =>
-              setState(() => _colorIndex = kAvatarColors.indexOf(col)),
+              setState(() => _colorIndex = encodePaletteColor(col)),
         ),
         const SizedBox(height: S.md),
         TextField(

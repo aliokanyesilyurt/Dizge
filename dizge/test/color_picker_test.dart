@@ -105,4 +105,43 @@ void main() {
     expect(list.first, const Color(0xFF000003));
     expect(list.where((c) => c == const Color(0xFF000003)).length, 1);
   });
+
+  group('R3: rozet ve grup rengi sunucudaki sayıya sığar', () {
+    test('palet rengi sırası olarak yazılır', () {
+      for (var i = 0; i < kAvatarColors.length; i++) {
+        expect(encodePaletteColor(kAvatarColors[i]), i);
+        expect(decodePaletteColor(i), kAvatarColors[i]);
+      }
+    });
+
+    test('özel renk smallint sınırında kalır ve yakın geri okunur', () {
+      for (final c in const [
+        Color(0xFFFFFFFF),
+        Color(0xFF0000FF),
+        Color(0xFF3BA7FF),
+        Color(0xFFAB12CD),
+        Color(0xFF404040),
+      ]) {
+        final v = encodePaletteColor(c);
+        expect(v, inInclusiveRange(kCustomColorFlag, 32767));
+        final back = decodePaletteColor(v).toARGB32();
+        final want = c.toARGB32();
+        for (final shift in [16, 8, 0]) {
+          final d = ((back >> shift) & 0xFF) - ((want >> shift) & 0xFF);
+          expect(d.abs(), lessThanOrEqualTo(17), reason: 'kanal $shift');
+        }
+      }
+    });
+
+    test('yuvarlama kararlı: ikinci kez yuvarlamak bir şey değiştirmez', () {
+      const c = Color(0xFF3BA7FF);
+      final q = quantizePaletteColor(c);
+      expect(quantizePaletteColor(q), q);
+      expect(encodePaletteColor(q), encodePaletteColor(c));
+    });
+
+    test('aralık dışı palet sırası sarar, düşmez', () {
+      expect(decodePaletteColor(99), kAvatarColors[99 % kAvatarColors.length]);
+    });
+  });
 }

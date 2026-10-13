@@ -108,6 +108,7 @@ class ColorDots extends ConsumerWidget {
     this.enabled = true,
     this.allowCustom = true,
     this.preview = ColorPreview.block,
+    this.normalize,
   });
 
   final List<Color> colors;
@@ -120,6 +121,10 @@ class ColorDots extends ConsumerWidget {
   final bool enabled;
   final bool allowCustom;
   final ColorPreview preview;
+
+  /// Özel rengi kaydedilecek hassasiyete çevirir (rozette
+  /// [quantizePaletteColor]); seçicide görünen ile kaydedilen aynı olsun.
+  final Color Function(Color)? normalize;
 
   bool _same(Color a, Color? b) => b != null && a.toARGB32() == b.toARGB32();
 
@@ -168,12 +173,13 @@ class ColorDots extends ConsumerWidget {
             size: size,
             onTap: enabled
                 ? () async {
-                    final picked = await showCustomColorSheet(
+                    var picked = await showCustomColorSheet(
                       context,
                       initial: selected ?? colors.first,
                       preview: preview,
                     );
                     if (picked == null) return;
+                    picked = normalize?.call(picked) ?? picked;
                     await ref
                         .read(customColorsProvider.notifier)
                         .remember(picked);

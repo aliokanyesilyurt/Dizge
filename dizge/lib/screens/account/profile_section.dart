@@ -227,7 +227,8 @@ class AvatarSwatches extends StatelessWidget {
     this.enabled = true,
   });
 
-  /// `kAvatarColors` içindeki sıra; null ise henüz seçim yok.
+  /// Sunucudaki renk sayısı: palet sırası ya da özel renk
+  /// ([encodePaletteColor]); null ise henüz seçim yok.
   final int? selected;
   final ValueChanged<int> onPick;
   final bool enabled;
@@ -238,15 +239,12 @@ class AvatarSwatches extends StatelessWidget {
     return ColorDots(
       colors: kAvatarColors,
       names: kAvatarColorNames,
-      selected: sel == null
-          ? null
-          : kAvatarColors[sel.abs() % kAvatarColors.length],
+      selected: sel == null ? null : decodePaletteColor(sel),
       size: I.md + S.sm,
       enabled: enabled,
-      // Özel rozet rengi sunucuda hex ister (R3, göç 09); o gelene dek kapalı.
-      allowCustom: false,
       preview: ColorPreview.avatar,
-      onPick: (color) => onPick(kAvatarColors.indexOf(color)),
+      normalize: quantizePaletteColor,
+      onPick: (color) => onPick(encodePaletteColor(color)),
     );
   }
 }

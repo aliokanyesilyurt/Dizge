@@ -127,7 +127,7 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
 
   Widget _buildForm(BuildContext context) {
     final c = context.colors;
-    final color = kAvatarColors[_colorIndex];
+    final color = decodePaletteColor(_colorIndex);
     final previewName = _name.text.trim().isEmpty ? 'Ev' : _name.text.trim();
     final previewInitial = previewName.characters.isEmpty
         ? 'E'
@@ -184,11 +184,11 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
         ColorDots(
           colors: kAvatarColors,
           names: kAvatarColorNames,
-          selected: kAvatarColors[_colorIndex % kAvatarColors.length],
-          allowCustom: false,
+          selected: decodePaletteColor(_colorIndex),
           preview: ColorPreview.avatar,
+          normalize: quantizePaletteColor,
           onPick: (col) =>
-              setState(() => _colorIndex = kAvatarColors.indexOf(col)),
+              setState(() => _colorIndex = encodePaletteColor(col)),
         ),
         const SizedBox(height: S.md),
         TextField(
