@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
 import '../theme.dart';
+import 'color_picker.dart';
 
 /// Yeni özel kategori sorar ve ekler. Aynı adda biri zaten varsa onu döndürür.
 Future<TaskCategory?> addCategoryFlow(
@@ -213,7 +214,7 @@ class _CategoryDialogState extends State<_CategoryDialog> {
   }
 }
 
-/// Kategori renk seçici: [kTaskColors] noktaları.
+/// Kategori renk seçici: [kTaskColors] noktaları ve özel renk (R2).
 class CategoryColorDots extends StatelessWidget {
   const CategoryColorDots({
     super.key,
@@ -225,31 +226,10 @@ class CategoryColorDots extends StatelessWidget {
   final ValueChanged<Color> onPick;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: kTaskColors.map((color) {
-        final sel = color == selected;
-        return GestureDetector(
-          onTap: () => onPick(color),
-          child: AnimatedContainer(
-            duration: Motion.fast,
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: sel ? c.ink : Colors.transparent,
-                width: 2.5,
-              ),
-            ),
-            child: sel ? Icon(Ic.check, size: I.sm, color: inkOn(color)) : null,
-          ),
-        );
-      }).toList(),
-    );
-  }
+  Widget build(BuildContext context) => ColorDots(
+    colors: kTaskColors,
+    names: kTaskColorNames,
+    selected: selected,
+    onPick: onPick,
+  );
 }

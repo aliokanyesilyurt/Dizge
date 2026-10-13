@@ -5,6 +5,7 @@ import '../data/app_store.dart';
 import '../models/habit.dart';
 import '../models/task.dart' show kTaskColors;
 import '../theme.dart';
+import '../widgets/color_picker.dart';
 import '../widgets/content_column.dart';
 import '../widgets/habit_heatmap.dart';
 import '../widgets/pressable.dart';
@@ -343,28 +344,11 @@ class _AddHabitDialogState extends State<_AddHabitDialog> {
           const SizedBox(height: S.lg),
           Text('Renk', style: Theme.of(context).textTheme.labelSmall),
           const SizedBox(height: S.sm),
-          Wrap(
-            spacing: 9,
-            runSpacing: 9,
-            children: [
-              for (final color in kTaskColors)
-                GestureDetector(
-                  onTap: () => setState(() => _color = color),
-                  child: AnimatedContainer(
-                    duration: Motion.fast,
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _color == color ? c.ink : Colors.transparent,
-                        width: 2.5,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          ColorDots(
+            colors: kTaskColors,
+            names: kTaskColorNames,
+            selected: _color,
+            onPick: (color) => setState(() => _color = color),
           ),
           const SizedBox(height: S.lg),
           // Ritim tek eksen: haftada kaç kez. "Günlük mü haftalık mı" diye

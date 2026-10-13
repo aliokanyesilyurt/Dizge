@@ -9,6 +9,7 @@ import '../../core/connectivity.dart';
 import '../../core/profile_directory.dart';
 import '../../data/sync/supabase_api.dart';
 import '../../theme.dart';
+import '../../widgets/color_picker.dart';
 import '../../widgets/user_avatar.dart';
 
 class ProfileHeader extends ConsumerWidget {
@@ -231,65 +232,21 @@ class AvatarSwatches extends StatelessWidget {
   final ValueChanged<int> onPick;
   final bool enabled;
 
-  /// Renklerin okunabilir adları. Ekran okuyucu "üçüncü daire" diyemez.
-  static const _names = [
-    'mavi',
-    'deniz yeşili',
-    'kiremit',
-    'mor',
-    'gül',
-    'camgöbeği',
-    'hardal',
-    'kurşun',
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-
-    return Wrap(
-      spacing: S.sm,
-      runSpacing: S.sm,
-      children: [
-        for (var i = 0; i < kAvatarColors.length; i++)
-          Semantics(
-            label: _names[i],
-            button: true,
-            selected: i == selected,
-            child: Tooltip(
-              message: _names[i],
-              child: InkWell(
-                onTap: enabled ? () => onPick(i) : null,
-                customBorder: const CircleBorder(),
-                child: Opacity(
-                  opacity: enabled ? 1 : 0.4,
-                  child: Container(
-                    width: I.md + S.sm,
-                    height: I.md + S.sm,
-                    decoration: BoxDecoration(
-                      color: kAvatarColors[i],
-                      shape: BoxShape.circle,
-                      // Halka rengin **dışında** duruyor: içeri çizseydim
-                      // seçili dairenin rengi diğerlerinden dar görünür,
-                      // karşılaştırma bozulurdu.
-                      border: Border.all(
-                        color: i == selected ? c.ink : Colors.transparent,
-                        width: 2,
-                      ),
-                    ),
-                    child: i == selected
-                        ? Icon(
-                            Ic.check,
-                            size: I.sm,
-                            color: inkOn(kAvatarColors[i]),
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
+    final sel = selected;
+    return ColorDots(
+      colors: kAvatarColors,
+      names: kAvatarColorNames,
+      selected: sel == null
+          ? null
+          : kAvatarColors[sel.abs() % kAvatarColors.length],
+      size: I.md + S.sm,
+      enabled: enabled,
+      // Özel rozet rengi sunucuda hex ister (R3, göç 09); o gelene dek kapalı.
+      allowCustom: false,
+      preview: ColorPreview.avatar,
+      onPick: (color) => onPick(kAvatarColors.indexOf(color)),
     );
   }
 }

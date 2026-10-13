@@ -32,6 +32,16 @@ void main() {
       }
     });
 
+    test('kimlikten türeyen renk ilk sekizde kalır (R1)', () {
+      // Palet 16'ya çıktı; renk seçmemiş herkesin rozeti eskisi gibi kalmalı.
+      for (final id in ['u-ali', 'u-veli', 'u-ayse', 'abc', 'x', '']) {
+        expect(
+          kAvatarColors.take(kAvatarDerivedCount),
+          contains(avatarColorFor(id)),
+        );
+      }
+    });
+
     test('renk addan bağımsız — ad değişince renk değişmez', () {
       // Y4.4c'nin asıl sözü. Ada bağlasaydık, adını düzelten biri geçmiş
       // haftalardaki bütün bloklarını renk değiştirmiş bulurdu.

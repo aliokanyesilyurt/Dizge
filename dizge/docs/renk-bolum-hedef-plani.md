@@ -85,7 +85,9 @@ uzun basma tanıyıcıları yatay jesti `PageView`'den önce kazanıyor. Yapıla
 ### R1 — Daha çok hazır renk
 - `kTaskColors` 8'den **16**'ya: mevcut sekiz sıra ve değer **aynen kalır**
   (eski kayıtlar ve `kLegacyTaskColors` eşlemesi bozulmasın), sonuna sekiz yeni ton
-  eklenir: limon, nane, gece mavisi, lavanta, şeftali, mercan, zeytin, gri.
+  eklenir: limon, çivit, fuşya, şeftali, gül, buz, zeytin, gri.
+- Rozette kimlikten türeyen renk (renk seçmemiş kişi) **ilk sekizde kalır**;
+  yoksa herkesin rozeti bir gecede başka tona geçerdi (`kAvatarDerivedCount`).
 - `kAvatarColors` 8'den **16**'ya; aynı kural. Yeni tonların hepsi koyu mürekkeple
   AA eşiğini (4.5:1) geçmeli; `avatar_test.dart` 16'sını da ölçer.
 - Eski sürümler 8'den büyük sıra numarasını görünce `% length` ile sararak

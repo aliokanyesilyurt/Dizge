@@ -587,7 +587,23 @@ const List<Color> kAvatarColors = [
   Color(0xFF6FC3D2), // camgöbeği
   Color(0xFFCBBE72), // hardal
   Color(0xFFA8B3C4), // kurşun
+  // R1 (13 Ekim 2026): ikinci sekizli. Yalnız seçilerek gelir; kimlikten
+  // türeyen renk ilk sekizde kalır (bkz. [kAvatarDerivedCount]).
+  Color(0xFF9CC97A), // yaprak
+  Color(0xFFE8B95E), // kehribar
+  Color(0xFFD98BC9), // orkide
+  Color(0xFF8FA3E8), // lavanta
+  Color(0xFFEE8F7E), // mercan
+  Color(0xFFC4A484), // kum
+  Color(0xFFA7D8C9), // nane
+  Color(0xFFD6D0C4), // taş
 ];
+
+/// Kimlikten türeyen rengin seçildiği ilk sekiz.
+///
+/// Liste uzadı ama renk seçmemiş birinin rozeti değişmemeli: `sum % 16`
+/// herkesin rengini bir gecede başka bir tona taşırdı.
+const int kAvatarDerivedCount = 8;
 
 /// Kimlikten sabit bir renk seçer.
 ///
@@ -596,12 +612,12 @@ const List<Color> kAvatarColors = [
 /// kararlı bir toplam yeterli — burada aranan dağılım kalitesi değil, aynı
 /// girdinin her zaman aynı çıktıyı vermesi.
 Color avatarColorFor(String userId) {
-  if (userId.isEmpty) return kAvatarColors.last;
+  if (userId.isEmpty) return kAvatarColors[kAvatarDerivedCount - 1];
   var sum = 0;
   for (final unit in userId.codeUnits) {
     sum = (sum + unit) % 1000003;
   }
-  return kAvatarColors[sum % kAvatarColors.length];
+  return kAvatarColors[sum % kAvatarDerivedCount];
 }
 
 /// Rozetin gerçek rengi: **seçim varsa seçim, yoksa kimlik** (Karar C).

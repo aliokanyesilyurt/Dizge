@@ -864,6 +864,16 @@ const List<Color> kTaskColors = [
   Color(0xFF00E5C7), // turkuaz
   Color(0xFFF2E14C), // sarı
   Color(0xFFFF5C5C), // kırmızı
+  // R1 (13 Ekim 2026): ikinci sekizli. İlk sekizin sırası ve değeri
+  // değişmiyor — eski kayıtlar ve `kLegacyTaskColors` ona bağlı.
+  Color(0xFFB8F23D), // limon
+  Color(0xFF818CF8), // çivit
+  Color(0xFFE879F9), // fuşya
+  Color(0xFFFFB38A), // şeftali
+  Color(0xFFF9A8D4), // gül
+  Color(0xFF9AD8FF), // buz
+  Color(0xFFC9C26B), // zeytin
+  Color(0xFFA8B0BD), // gri
 ];
 
 /// Bir iş kategorisi: ad + renk. Hazır olanlar + kullanıcının eklediği özel olanlar.

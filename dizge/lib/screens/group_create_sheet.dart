@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/group_context.dart';
 import '../models/group.dart';
 import '../theme.dart';
+import '../widgets/color_picker.dart';
 import 'group_screen.dart';
 
 class GroupCreateSheet extends ConsumerStatefulWidget {
@@ -180,30 +181,14 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
           style: TextStyle(color: c.inkDim, fontSize: T.caption),
         ),
         const SizedBox(height: S.xs),
-        Wrap(
-          spacing: S.sm,
-          runSpacing: S.sm,
-          children: List.generate(kAvatarColors.length, (i) {
-            final col = kAvatarColors[i];
-            final selected = i == _colorIndex;
-            return GestureDetector(
-              onTap: () => setState(() => _colorIndex = i),
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: col,
-                  shape: BoxShape.circle,
-                  border: selected
-                      ? Border.all(color: c.ink, width: 2)
-                      : Border.all(color: c.line, width: 1),
-                ),
-                child: selected
-                    ? Icon(Ic.check, size: I.xs, color: inkOn(col))
-                    : null,
-              ),
-            );
-          }),
+        ColorDots(
+          colors: kAvatarColors,
+          names: kAvatarColorNames,
+          selected: kAvatarColors[_colorIndex % kAvatarColors.length],
+          allowCustom: false,
+          preview: ColorPreview.avatar,
+          onPick: (col) =>
+              setState(() => _colorIndex = kAvatarColors.indexOf(col)),
         ),
         const SizedBox(height: S.md),
         TextField(

@@ -71,7 +71,7 @@ void main() {
       // kalır. Tablonun ilk sekiz değeri kTaskColors'ın kendisi olmalı,
       // sırasıyla; dokuzuncusu bilinmeyen kategori rengi.
       final hedefler = kLegacyTaskColors.values.map(Color.new).toList();
-      expect(hedefler.take(8), orderedEquals(kTaskColors));
+      expect(hedefler.take(8), orderedEquals(kTaskColors.take(8)));
       expect(hedefler.last, kUnknownCategoryColor);
       expect(kLegacyTaskColors, hasLength(9));
     });
