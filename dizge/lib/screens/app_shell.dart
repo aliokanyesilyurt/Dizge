@@ -225,6 +225,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: c.bg,
+      // Menü soldan kaydırarak açılır (M2). Android'in hareketli gezinmesi
+      // kenardaki ilk payı "geri" için alıyor; alan o payın sağından başlar.
+      drawerEdgeDragWidth:
+          MediaQuery.systemGestureInsetsOf(context).left + _TabSwipe.edge,
       drawer: wide
           ? null
           : Drawer(
@@ -273,7 +277,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                     children: [
                       const _OfflineBanner(),
                       const _ProposalBanner(),
-                      Expanded(child: content),
+                      Expanded(
+                        child: wide
+                            ? content
+                            : _TabSwipe(
+                                index: _bottomNavIndex(nav.section),
+                                onSwipe: _selectTab,
+                                child: content,
+                              ),
+                      ),
                     ],
                   ),
                 ),
@@ -292,6 +304,72 @@ class _AppShellState extends ConsumerState<AppShell> {
                   NavigationDestination(icon: Icon(t.icon), label: t.label),
               ],
             ),
+    );
+  }
+}
+
+/// Alt menü sekmeleri arasında kaydırarak gezinme (M3).
+///
+/// Sıra alt menününki: Takvim → Ajanda → İşler → Havuz. Sola fırlatmak bir
+/// sonraki, sağa fırlatmak bir önceki sekmeyi açar.
+///
+/// Takvim ve Ajanda yatay jesti kendisi kullanıyor (ay/hafta sayfaları, kalem):
+/// orada sekme geçişi yalnız **sağ kenardan** başlayan kaydırmayla olur. Sol
+/// kenar menü çekmecesinin. Diğer sekmelerde sayfanın her yeri geçerli; içteki
+/// yatay jestler (ör. satır kaydırma) yarışı derinde oldukları için kazanır.
+class _TabSwipe extends StatelessWidget {
+  const _TabSwipe({
+    required this.index,
+    required this.onSwipe,
+    required this.child,
+  });
+
+  /// [_AppShellState._bottomNavIndex]; 4 ("Menü" bölümleri) sekme değil.
+  final int index;
+  final ValueChanged<int> onSwipe;
+  final Widget child;
+
+  /// Kenar sürükleme alanının genişliği; menü çekmecesiyle ortak.
+  static const edge = 28.0;
+
+  /// Bundan yavaş bir kaydırma sekme değiştirmez: okurken yanlışlıkla
+  /// kayan parmak sayfayı değiştirmesin.
+  static const minVelocity = 600.0;
+
+  static const _lastTab = 3;
+
+  void _end(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    if (v.abs() < minVelocity) return;
+    final next = index + (v < 0 ? 1 : -1);
+    if (next < 0 || next > _lastTab) return;
+    onSwipe(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (index > _lastTab) return child;
+    if (index > 1) {
+      return GestureDetector(onHorizontalDragEnd: _end, child: child);
+    }
+    final inset = MediaQuery.systemGestureInsetsOf(context).right;
+    return Stack(
+      children: [
+        Positioned.fill(child: child),
+        // Yarı saydam: dokunuşlar alttaki içeriğe de gider, yalnız yatay
+        // sürükleme bu şeritte kazanılır.
+        Positioned(
+          top: 0,
+          bottom: 0,
+          right: inset,
+          width: edge,
+          child: GestureDetector(
+            key: const ValueKey('tab-swipe-edge'),
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragEnd: _end,
+          ),
+        ),
+      ],
     );
   }
 }

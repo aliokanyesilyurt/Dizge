@@ -20,6 +20,7 @@ import '../data/app_store.dart';
 import '../models/task.dart';
 import '../models/task_proposal.dart';
 import '../theme.dart';
+import '../widgets/page_swipe.dart';
 import '../widgets/cancel_action.dart';
 import '../widgets/proposal_sheets.dart';
 import '../widgets/quick_add_sheet.dart';
@@ -504,185 +505,205 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     GridMetrics metrics,
     Energy? energy,
   ) {
-    return Column(
-      children: [
-        WeekHeaderBar(
-          rangeLabel: _rangeLabel(_startDate, visibleDays),
-          offsetLabel: _page == _anchorPage
-              ? 'Bu hafta'
-              : '${_weekOffsetLabel()} hafta',
-          isCurrentWeek: _page == _anchorPage,
-          density: density,
-          energy: energy,
-          onPrevious: () => _shift(-1),
-          onNext: () => _shift(1),
-          onToday: _goToToday,
-          onDensityChanged: (next) =>
-              ref.read(gridDensityProvider.notifier).set(next),
-          onEnergyChanged: (next) =>
-              ref.read(energyFilterProvider.notifier).set(next),
-          onCreate: _createFromHeader,
-          rescuableCount: _rescuePlan(store, today).total,
-          onRescue: () => _rescueDay(store, today),
-          freeTimeOn: _groupId(store) == null
-              ? null
-              : ref.watch(freeTimeVisibleProvider),
-          onFreeTimeChanged: (on) =>
-              ref.read(freeTimeVisibleProvider.notifier).state = on,
-          isEmptyWeek: store
-              .tasksForDays(_startDate, visibleDays)
-              .every(
-                (day) =>
-                    (store.activeGroupId == '*all*'
-                            ? day
-                            : day.where(
-                                (t) => t.groupId == store.activeGroupId,
-                              ))
-                        .isEmpty,
-              ),
-          isFirstRun: store.activeGroupId == '*all*'
-              ? store.tasks.isEmpty
-              : store.tasks
-                    .where((t) => t.groupId == store.activeGroupId)
-                    .isEmpty,
-        ),
-        // Şerit `PageView`'in dışında: hafta sayfaları kaysa da tik
-        // her zaman bugüne yazılır (bkz. [DailyHabitStrip]). Alçak ekranda
-        // yok: aynı tikler Ajanda'da ve Alışkanlıklar'da (plan K3).
-        if (!isShortScreen(context))
-          DailyHabitStrip(
-            habits: ref.watch(habitsProvider),
-            day: today,
-            onToggle: (habit) =>
-                store.toggleHabit(habit, today, source: 'week_strip'),
+    return PageSwipe(
+      // Başlık, alışkanlık şeridi ve havuz şeridi de hafta değiştirir (M4).
+      onSwipe: (d) => _goToPage(_page + d, reason: 'swipe'),
+      child: Column(
+        children: [
+          WeekHeaderBar(
+            rangeLabel: _rangeLabel(_startDate, visibleDays),
+            offsetLabel: _page == _anchorPage
+                ? 'Bu hafta'
+                : '${_weekOffsetLabel()} hafta',
+            isCurrentWeek: _page == _anchorPage,
+            density: density,
+            energy: energy,
+            onPrevious: () => _shift(-1),
+            onNext: () => _shift(1),
+            onToday: _goToToday,
+            onDensityChanged: (next) =>
+                ref.read(gridDensityProvider.notifier).set(next),
+            onEnergyChanged: (next) =>
+                ref.read(energyFilterProvider.notifier).set(next),
+            onCreate: _createFromHeader,
+            rescuableCount: _rescuePlan(store, today).total,
+            onRescue: () => _rescueDay(store, today),
+            freeTimeOn: _groupId(store) == null
+                ? null
+                : ref.watch(freeTimeVisibleProvider),
+            onFreeTimeChanged: (on) =>
+                ref.read(freeTimeVisibleProvider.notifier).state = on,
+            isEmptyWeek: store
+                .tasksForDays(_startDate, visibleDays)
+                .every(
+                  (day) =>
+                      (store.activeGroupId == '*all*'
+                              ? day
+                              : day.where(
+                                  (t) => t.groupId == store.activeGroupId,
+                                ))
+                          .isEmpty,
+                ),
+            isFirstRun: store.activeGroupId == '*all*'
+                ? store.tasks.isEmpty
+                : store.tasks
+                      .where((t) => t.groupId == store.activeGroupId)
+                      .isEmpty,
           ),
-        Expanded(
-          child: PageView.builder(
-            controller: _pages,
-            onPageChanged: (page) {
-              setState(() => _page = page);
-              ref
-                  .read(telemetryProvider)
-                  .capture(
-                    Ev.weekChanged,
-                    props: {'delta': 0, 'reason': 'swipe'},
-                  );
-            },
-            itemBuilder: (context, page) {
-              final startDay = _getStartDate(page, visibleDays);
-              final rawTasksByDay = store.tasksForDays(startDay, visibleDays);
-              final activeGroupId = store.activeGroupId;
-              final tasksByDay = [
-                for (final dayTasks in rawTasksByDay)
-                  activeGroupId == '*all*'
-                      ? dayTasks
-                      : dayTasks
-                            .where((t) => t.groupId == activeGroupId)
-                            .toList(),
-              ];
-              // Başlıktaki simge ve ızgaradaki sütun tonu aynı listeden.
-              final marksByDay = [
-                for (var i = 0; i < visibleDays; i++)
-                  dayMarksOn(
-                    startDay.add(Duration(days: i)),
-                    tasks: store.tasks,
-                    holidays: ref.watch(holidaysProvider),
-                  ),
-              ];
-              final currentLabels = [
-                for (var i = 0; i < visibleDays; i++)
-                  _weekDays[(startDay.add(Duration(days: i)).weekday - 1) % 7],
-              ];
-
-              return Column(
-                children: [
-                  // Gün başlıkları + saatsiz şeridi tek yükseltilmiş katman.
-                  WeekChrome(
-                    child: Column(
-                      children: [
-                        DayHeaderRow(
-                          monday: startDay,
-                          today: today,
-                          labels: currentLabels,
-                          tasksByDay: tasksByDay,
-                          // Başlık günü açar; saatsiz ekleme günlüğün içinden.
-                          onTapDay: (day) => ref
-                              .read(navigationProvider.notifier)
-                              .openDay(day),
-                          onDropTask: _dropOnDay,
-                          dueByDay: [
-                            for (var i = 0; i < visibleDays; i++)
-                              store.tasksDueOn(startDay.add(Duration(days: i))),
-                          ],
-                          marksByDay: marksByDay,
-                        ),
-                        UntimedRow(
-                          monday: startDay,
-                          tasksByDay: tasksByDay,
-                          energyLimit: energy,
-                          onTapTask: (task, day) =>
-                              _openEditor(day, existing: task),
-                          onToggle: (task, day) =>
-                              store.setTaskDone(task, day, !task.isDoneOn(day)),
-                          onDropTask: _dropOnDay,
-                        ),
-                      ],
+          // Şerit `PageView`'in dışında: hafta sayfaları kaysa da tik
+          // her zaman bugüne yazılır (bkz. [DailyHabitStrip]). Alçak ekranda
+          // yok: aynı tikler Ajanda'da ve Alışkanlıklar'da (plan K3).
+          if (!isShortScreen(context))
+            DailyHabitStrip(
+              habits: ref.watch(habitsProvider),
+              day: today,
+              onToggle: (habit) =>
+                  store.toggleHabit(habit, today, source: 'week_strip'),
+            ),
+          Expanded(
+            child: PageView.builder(
+              controller: _pages,
+              onPageChanged: (page) {
+                setState(() => _page = page);
+                ref
+                    .read(telemetryProvider)
+                    .capture(
+                      Ev.weekChanged,
+                      props: {'delta': 0, 'reason': 'swipe'},
+                    );
+              },
+              itemBuilder: (context, page) {
+                final startDay = _getStartDate(page, visibleDays);
+                final rawTasksByDay = store.tasksForDays(startDay, visibleDays);
+                final activeGroupId = store.activeGroupId;
+                final tasksByDay = [
+                  for (final dayTasks in rawTasksByDay)
+                    activeGroupId == '*all*'
+                        ? dayTasks
+                        : dayTasks
+                              .where((t) => t.groupId == activeGroupId)
+                              .toList(),
+                ];
+                // Başlıktaki simge ve ızgaradaki sütun tonu aynı listeden.
+                final marksByDay = [
+                  for (var i = 0; i < visibleDays; i++)
+                    dayMarksOn(
+                      startDay.add(Duration(days: i)),
+                      tasks: store.tasks,
+                      holidays: ref.watch(holidaysProvider),
                     ),
-                  ),
-                  // Izgara, sayfa zeminine değil kendi beyaz yaprağına
-                  // çizilir: başlıkla birlikte tek bir yükseltilmiş yüzey.
-                  Expanded(
-                    child: ColoredBox(
-                      color: c.surface,
-                      child: Stack(
+                ];
+                final currentLabels = [
+                  for (var i = 0; i < visibleDays; i++)
+                    _weekDays[(startDay.add(Duration(days: i)).weekday - 1) %
+                        7],
+                ];
+
+                return Column(
+                  children: [
+                    // Gün başlıkları + saatsiz şeridi tek yükseltilmiş katman.
+                    WeekChrome(
+                      child: Column(
                         children: [
-                          WeekTimeGrid(
-                            // Sayfa değiştikçe yeni durum kurulsun ama aynı
-                            // hafta için gereksiz yeniden kurulum olmasın.
-                            key: ValueKey('week-${startDay.toIso8601String()}'),
+                          DayHeaderRow(
+                            monday: startDay,
+                            today: today,
+                            labels: currentLabels,
+                            tasksByDay: tasksByDay,
+                            // Başlık günü açar; saatsiz ekleme günlüğün içinden.
+                            onTapDay: (day) => ref
+                                .read(navigationProvider.notifier)
+                                .openDay(day),
+                            onDropTask: _dropOnDay,
+                            dueByDay: [
+                              for (var i = 0; i < visibleDays; i++)
+                                store.tasksDueOn(
+                                  startDay.add(Duration(days: i)),
+                                ),
+                            ],
+                            marksByDay: marksByDay,
+                          ),
+                          UntimedRow(
                             monday: startDay,
                             tasksByDay: tasksByDay,
-                            metrics: metrics,
-                            today: today,
-                            scrollOffset: _sharedScrollOffset,
-                            initialScrollHour: _sharedScrollOffset.value > 0
-                                ? null
-                                : _openingHour,
+                            energyLimit: energy,
                             onTapTask: (task, day) =>
                                 _openEditor(day, existing: task),
-                            onTapEmpty: _quickAdd,
-                            onToggleDone: _toggleDone,
-                            energyLimit: energy,
-                            onMove: _move,
-                            onResize: _resize,
-                            onDuplicate: _duplicate,
-                            onDelete: _delete,
-                            isOverPool: _isOverPool,
-                            onDropToPool: _moveToPool,
-                            onCancel: _cancelOn,
-                            onPullFromPool: _pullFromPool,
-                            poolHover: _poolHover,
-                            freeSlots: _freeSlots(store, startDay, visibleDays),
-                            proposals: _proposals(store, startDay, visibleDays),
-                            onTapProposal: (p) =>
-                                showProposalDecisionSheet(context, p),
+                            onToggle: (task, day) => store.setTaskDone(
+                              task,
+                              day,
+                              !task.isDoneOn(day),
+                            ),
+                            onDropTask: _dropOnDay,
                           ),
-                          // Boş hafta artık ızgaranın üstünde hiçbir şey
-                          // çizmiyor (T2): bilgi başlık çubuğundaki bağlam
-                          // satırında. Buradaki katmanın kalkması, havuzdan
-                          // gelen bırakmanın ekranın tam ortasında kesilmesi
-                          // sorununu da kökünden kaldırdı.
                         ],
                       ),
                     ),
-                  ),
-                ],
-              );
-            },
+                    // Izgara, sayfa zeminine değil kendi beyaz yaprağına
+                    // çizilir: başlıkla birlikte tek bir yükseltilmiş yüzey.
+                    Expanded(
+                      child: ColoredBox(
+                        color: c.surface,
+                        child: Stack(
+                          children: [
+                            WeekTimeGrid(
+                              // Sayfa değiştikçe yeni durum kurulsun ama aynı
+                              // hafta için gereksiz yeniden kurulum olmasın.
+                              key: ValueKey(
+                                'week-${startDay.toIso8601String()}',
+                              ),
+                              monday: startDay,
+                              tasksByDay: tasksByDay,
+                              metrics: metrics,
+                              today: today,
+                              scrollOffset: _sharedScrollOffset,
+                              initialScrollHour: _sharedScrollOffset.value > 0
+                                  ? null
+                                  : _openingHour,
+                              onTapTask: (task, day) =>
+                                  _openEditor(day, existing: task),
+                              onTapEmpty: _quickAdd,
+                              onToggleDone: _toggleDone,
+                              energyLimit: energy,
+                              onMove: _move,
+                              onResize: _resize,
+                              onDuplicate: _duplicate,
+                              onDelete: _delete,
+                              isOverPool: _isOverPool,
+                              onDropToPool: _moveToPool,
+                              onCancel: _cancelOn,
+                              onPullFromPool: _pullFromPool,
+                              poolHover: _poolHover,
+                              freeSlots: _freeSlots(
+                                store,
+                                startDay,
+                                visibleDays,
+                              ),
+                              proposals: _proposals(
+                                store,
+                                startDay,
+                                visibleDays,
+                              ),
+                              onTapProposal: (p) =>
+                                  showProposalDecisionSheet(context, p),
+                            ),
+                            // Boş hafta artık ızgaranın üstünde hiçbir şey
+                            // çizmiyor (T2): bilgi başlık çubuğundaki bağlam
+                            // satırında. Buradaki katmanın kalkması, havuzdan
+                            // gelen bırakmanın ekranın tam ortasında kesilmesi
+                            // sorununu da kökünden kaldırdı.
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
-        ),
-        _poolDrawer(),
-      ],
+          _poolDrawer(),
+        ],
+      ),
     );
     // Kayan düğme yok: başlıktaki "Yeni" ile aynı işi yapıyordu ve ekranda
     // iki birincil eylem, tasarım sözleşmesinin ihlali. Ayrıca sağ alt köşe

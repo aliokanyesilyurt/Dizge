@@ -10,6 +10,7 @@ import '../core/special_days.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
 import '../theme.dart';
+import '../widgets/page_swipe.dart';
 import '../widgets/cancel_action.dart';
 import '../widgets/due_badge.dart';
 import '../widgets/owner_avatar.dart';
@@ -278,29 +279,32 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
       },
     );
 
-    return Column(
-      children: [
-        // Başlık ve hafta satırı `PageView`'in **dışında**: içerideyken
-        // her ayın kendi kopyası vardı ve gün adları ayla birlikte
-        // yatayda sürükleniyordu.
-        _header(c, monthOfIndex(_page), today),
-        _weekHeader(c),
-        if (!split)
-          Expanded(child: pages)
-        else ...[
-          SizedBox(height: _splitRowHeight * 6, child: pages),
-          Divider(height: S.lg, color: c.lineSoft),
-          Expanded(
-            child: _DayList(
-              day: _shownSelection!,
-              store: store,
-              onToggleTask: _toggleTask,
-              onCancelTask: _cancelTask,
-              onOpenDay: _openDay,
+    return PageSwipe(
+      onSwipe: _shift,
+      child: Column(
+        children: [
+          // Başlık ve hafta satırı `PageView`'in **dışında**: içerideyken
+          // her ayın kendi kopyası vardı ve gün adları ayla birlikte
+          // yatayda sürükleniyordu.
+          _header(c, monthOfIndex(_page), today),
+          _weekHeader(c),
+          if (!split)
+            Expanded(child: pages)
+          else ...[
+            SizedBox(height: _splitRowHeight * 6, child: pages),
+            Divider(height: S.lg, color: c.lineSoft),
+            Expanded(
+              child: _DayList(
+                day: _shownSelection!,
+                store: store,
+                onToggleTask: _toggleTask,
+                onCancelTask: _cancelTask,
+                onOpenDay: _openDay,
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 

@@ -179,10 +179,12 @@ void main() {
 
     final drawer = tester.getRect(find.byType(Drawer));
     final content = tester.getRect(
-      find.descendant(
-        of: find.byType(Drawer),
-        matching: find.byType(AnimatedContainer),
-      ).first,
+      find
+          .descendant(
+            of: find.byType(Drawer),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first,
     );
     expect(content.width, drawer.width);
   });
