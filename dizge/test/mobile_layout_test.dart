@@ -166,4 +166,24 @@ void main() {
       });
     }
   });
+
+  testWidgets('dikey telefonda menü çekmecesinde boş şerit yok', (
+    tester,
+  ) async {
+    useScreenSize(tester, const Size(390, 844));
+    await pumpApp(tester, const AppShell());
+
+    final scaffold = tester.firstState<ScaffoldState>(find.byType(Scaffold));
+    scaffold.openDrawer();
+    await tester.pumpAndSettle();
+
+    final drawer = tester.getRect(find.byType(Drawer));
+    final content = tester.getRect(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(AnimatedContainer),
+      ).first,
+    );
+    expect(content.width, drawer.width);
+  });
 }

@@ -228,6 +228,9 @@ class _AppShellState extends ConsumerState<AppShell> {
       drawer: wide
           ? null
           : Drawer(
+              // Çekmece kenar çubuğuyla aynı genişlikte: varsayılan 304 px'te
+              // 258 px'lik çubuğun sağında boş bir şerit kalıyordu.
+              width: _Sidebar._expandedWidth,
               backgroundColor: c.sidebar,
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.horizontal(
