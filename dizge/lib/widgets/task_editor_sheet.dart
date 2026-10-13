@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/due_labels.dart';
 import '../core/special_days.dart';
+import '../core/teams.dart';
 import '../core/telemetry.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
@@ -154,6 +155,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     _specialKind = e?.specialKind ?? SpecialKind.birthday;
     _specialRemind = e?.specialRemind ?? SpecialRemind.none;
     _birthYear = TextEditingController(text: e?.birthYear?.toString() ?? '');
+    _teamId = e?.teamId;
 
     ref
         .read(telemetryProvider)
@@ -232,6 +234,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ..color = special ? specialKindColor(_specialKind) : _color
       ..categoryName = _categoryName
       ..energy = _energy
+      ..teamId = _groupId == null ? null : _teamId
       ..isFixed = _isFixed
       // Rutinde son gün yok (S3): tür değiştirilince eskisi arkada kalmasın.
       ..dueDate = _isRoutine ? null : _due
@@ -406,6 +409,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     ],
                     if (!_special) ...[
                       _categoryRow(c),
+                      _teamRow(c),
                       _energyRow(c),
                       _fixedRow(c),
                       // Pencere yalnız esnek işte var: kımıldatılamaz işin zaten
@@ -902,6 +906,58 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   /// Kategori satırının hemen altında: ikisi de "bu iş ne türden bir iş"
   /// sorusunun parçası. Saat/süre satırlarının arasına girseydi zaman kararıyla
   /// karışırdı.
+  /// İşin ekibi (B4); null ise grubun herkesi görür.
+  String? _teamId;
+
+  /// İşin grubu: düzenlenen kaydınki, yeni kayıtta etkin bağlam.
+  String? get _groupId {
+    final existing = widget.existing;
+    if (existing != null) return existing.groupId;
+    final active = ref.read(appStoreProvider).activeGroupId;
+    return active == '*all*' ? null : active;
+  }
+
+  /// Ekip satırı yalnız grup işinde ve grubun ekibi varken görünür: kişisel
+  /// takvimde "kim görsün" sorusu yok.
+  Widget _teamRow(AppPalette c) {
+    final groupId = _groupId;
+    if (groupId == null) return const SizedBox.shrink();
+    final teams = ref.watch(teamsProvider(groupId)).valueOrNull ?? const [];
+    if (teams.isEmpty) return const SizedBox.shrink();
+    final current = teams.where((t) => t.id == _teamId).firstOrNull;
+    return PropertyRow(
+      icon: Ic.usersThree,
+      label: 'Ekip',
+      value: current?.name ?? 'Herkes',
+      valueColor: current == null ? c.inkFaint : c.ink,
+      open: _open == 'team',
+      onTap: () => _toggle('team'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Ekibe bağlı işi yalnız ekibin üyeleri ve grubun sahibi görür.',
+            style: TextStyle(color: c.inkFaint, fontSize: T.caption),
+          ),
+          const SizedBox(height: S.sm),
+          Wrap(
+            spacing: S.sm,
+            runSpacing: S.sm,
+            children: [
+              _chip('Herkes', _teamId == null, () {
+                setState(() => _teamId = null);
+              }),
+              for (final t in teams)
+                _chip(t.name, _teamId == t.id, () {
+                  setState(() => _teamId = t.id);
+                }),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _energyRow(AppPalette c) {
     return PropertyRow(
       icon: Ic.lightning,

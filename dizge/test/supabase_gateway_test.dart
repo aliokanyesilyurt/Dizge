@@ -2,6 +2,7 @@ import 'package:dizge/data/sync/mutation.dart';
 import 'package:dizge/data/sync/supabase_api.dart';
 import 'package:dizge/data/sync/supabase_gateway.dart';
 import 'package:dizge/models/task.dart';
+import 'package:dizge/models/team.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -613,6 +614,66 @@ void main() {
       final api = _FakeApi(userId: null);
       expect(await SupabaseGateway(api).fetchProposals(), isEmpty);
       expect(api.calls, isEmpty);
+    });
+  });
+
+  group('ekipler (B1, göç 09)', () {
+    test('ekipler tek çağrıyla okunur, üyeleriyle', () async {
+      final api = _FakeApi()
+        ..onRpc = (fn, params) => fn == 'group_teams_of'
+            ? [
+                {
+                  'id': 't1',
+                  'name': 'Tasarım',
+                  'color': 3,
+                  'position': 0,
+                  'members': ['u1', 'u2'],
+                },
+              ]
+            : null;
+      final teams = await SupabaseGateway(api).fetchTeams('g1');
+
+      expect(api.calls.single.fn, 'group_teams_of');
+      expect(api.calls.single.params, {'gid': 'g1'});
+      expect(teams.single.name, 'Tasarım');
+      expect(teams.single.groupId, 'g1');
+      expect(teams.single.members, {'u1', 'u2'});
+    });
+
+    test('kurma, düzenleme, silme ve üyelik doğru fonksiyona gider', () async {
+      final api = _FakeApi()
+        ..onRpc = (fn, _) => fn == 'create_team' ? 't9' : null;
+      final g = SupabaseGateway(api);
+
+      expect(await g.createTeam('g1', 'Satış', color: 2), 't9');
+      await g.updateTeam(
+        const Team(id: 't9', groupId: 'g1', name: 'Pazarlama', color: 4),
+      );
+      await g.setTeamMember('t9', 'u3', true);
+      await g.deleteTeam('t9');
+
+      expect(api.calls.map((c) => c.fn), [
+        'create_team',
+        'update_team',
+        'set_team_member',
+        'delete_team',
+      ]);
+      expect(api.calls[0].params, {
+        'gid': 'g1',
+        'team_name': 'Satış',
+        'team_color': 2,
+      });
+      expect(api.calls[1].params, {
+        'tid': 't9',
+        'team_name': 'Pazarlama',
+        'team_color': 4,
+      });
+      expect(api.calls[2].params, {
+        'tid': 't9',
+        'member': 'u3',
+        'joined': true,
+      });
+      expect(api.calls[3].params, {'tid': 't9'});
     });
   });
 }

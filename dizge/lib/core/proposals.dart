@@ -54,6 +54,29 @@ class ProposalsController extends AsyncNotifier<List<TaskProposal>> {
     await refresh();
   }
 
+  /// Aynı işi birden çok kişiye önerir (B3, ekibe öneri): her alıcıya ayrı
+  /// bir öneri. Biri düşse de ötekiler gider; gönderilebilenlerin sayısı ve
+  /// varsa ilk hata döner. Liste sonda **bir kez** tazelenir.
+  Future<(int sent, Object? error)> proposeMany(
+    String groupId,
+    List<String> toUsers,
+    Task task,
+  ) async {
+    final gateway = _gateway;
+    var sent = 0;
+    Object? error;
+    for (final to in toUsers) {
+      try {
+        await gateway.proposeTask(groupId, to, task);
+        sent++;
+      } catch (e) {
+        error ??= e;
+      }
+    }
+    if (sent > 0) await refresh();
+    return (sent, error);
+  }
+
   Future<void> accept(
     TaskProposal p, {
     DateTime? date,

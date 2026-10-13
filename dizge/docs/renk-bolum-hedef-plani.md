@@ -1,6 +1,6 @@
 # Renk · Bölüm · Hedef · Mobil Gezinme Planı
 
-**Durum:** onaylandı (13 Ekim 2026); M1'den başlanıyor.
+**Durum:** M, R, H, B indi (13 Ekim 2026). Göç 09 panoda çalıştırılmayı bekliyor.
 **Tarih:** 13 Ekim 2026
 **Kaynak:** kullanıcının 13 Ekim isteği ve menü ekran görüntüsü (`dizgeolcek.jpeg`)
 
@@ -133,28 +133,30 @@ Hedefler de göçsüz indiği için 09 Ekipler'in.
 
 > S3/S4 kararları bu bölümün veri modelini değiştirdi; bkz. **Kararlar**.
 
-### B1 — Veri (göç 09)
-- `group_departments (id, group_id, name, color_hex, sort, created_at)`
-- `group_members.department_id uuid null references group_departments on delete set null`
-- RLS: grup üyeleri okur; yalnız grup sahibi ekler, düzenler, siler ve üyeleri
-  bölüme koyar.
-- Bir üye **tek bir bölümde** olur (açık soru S3).
+### B1 — Veri (göç 09, `09_20261013200000_ekipler.sql`) — panoda çalıştırılmalı
+- `group_teams (id, group_id, name, color, position)`, `team_members (team_id, user_id)`.
+  Kişi birden çok ekipte olabilir (S3).
+- Yazma yalnız fonksiyonlardan: `create_team`, `update_team`, `delete_team`
+  (sahip), `set_team_member` (sahip herkesi, üye kendini). Okuma `group_teams_of`.
+- İşin ekibi payload'da `teamId`; `nodes_access` okuma şartına `can_see_team`
+  eklendi: ekibe bağlı işi ekibin üyeleri, yazanı ve grubun sahibi görür.
+  `apply_mutations`'a dokunulmadı. Silinen ekibin işi herkese açılır.
+- Gruptan çıkan kişi ekiplerinden de düşer (tetikleyici).
+- İstemci ekip işlemlerini ayrı `TeamGateway` arayüzünden yapıyor; hepsi `rpc`.
 
-### B2 — Arayüz
-- Grup sayfasına **Bölümler** kartı: ad + renk (R2 seçicisiyle), sıralama, ekle/sil.
-- Üye satırında bölüm çipi; sahip dokunup bölümü değiştirir.
-- Bölüm rengi üyenin rozetine ince bir halka olarak eklenir. Rozetin kendi rengi
-  kişiyi, halka ise bölümünü gösterir.
-- Üye listesi bölümlere göre gruplanır; bölümsüzler en altta.
+### B2 — Grup sayfası
+- **Ekipler** bölümü: renk, ad, kişi sayısı, ilk dört rozet; "Katıl / Ayrıl".
+- Sahip "Ekip kur" ile ad + renk (R2 seçicisi) verir; ekibe dokununca üye
+  listesi (işaretle/kaldır), düzenle, sil.
+- (Ertelendi) Üye satırında ekip çipleri, rozette ekip halkası.
 
-### B3 — Bölüme iş atama
-- Öneri sayfasında alıcı seçerken kişilerin üstünde bölümler listelenir:
-  "Tasarım · 4 kişi".
-- Bölüm seçilince o bölümdeki **her üyeye ayrı bir öneri** gider (E3 akışı aynen:
-  her kişi kendi takviminde kabul eder, reddeder ya da taşır). Gönderen yine
-  önerilmez.
-- Gönderenin tarafında tek satır görünür: "Tasarım'a önerildi · 2/4 kabul".
-- Sunucu tarafında yeni yetki gerekmez; tek bir toplu `insert`.
+### B3 — Ekibe iş önermek
+- Ekip sayfasında "Ekibe iş öner": her üyeye ayrı öneri (E3 akışı), öneren
+  kendine önermez, gün ve saat seçilir. Sonda "N kişiye önerildi".
+
+### B4 — İşi ekibe bağlamak
+- Düzenleyicide grup işinde **Ekip** satırı ("Herkes" ya da bir ekip); kişisel
+  işte ve ekibi olmayan grupta görünmez. Kopya ekibi devralır.
 
 ---
 

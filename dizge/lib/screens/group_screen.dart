@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/user_avatar.dart';
+import 'group_teams_section.dart';
 import 'member_week_screen.dart';
 
 class GroupScreen extends ConsumerStatefulWidget {
@@ -124,6 +125,11 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
                         ),
                 ),
               ),
+
+            if (_members != null) ...[
+              const SizedBox(height: S.xl),
+              GroupTeamsSection(group: _group, members: _members!, myId: myId),
+            ],
 
             if (me != null) ...[
               const SizedBox(height: S.xl),

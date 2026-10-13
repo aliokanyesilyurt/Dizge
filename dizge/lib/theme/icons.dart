@@ -87,6 +87,7 @@ abstract final class Ic {
   static const notePencil = PhosphorIconsRegular.notePencil;
   static const notepad = PhosphorIconsRegular.notepad;
   static const palette = PhosphorIconsRegular.palette;
+  static const paperPlaneTilt = PhosphorIconsRegular.paperPlaneTilt;
   static const paperPlaneRight = PhosphorIconsRegular.paperPlaneRight;
   static const password = PhosphorIconsRegular.password;
   static const pencilLine = PhosphorIconsRegular.pencilLine;

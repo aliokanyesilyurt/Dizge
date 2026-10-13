@@ -10,6 +10,7 @@ import '../core/proposals.dart';
 import '../data/sync/supabase_api.dart';
 import '../models/task.dart';
 import '../models/task_proposal.dart';
+import '../models/team.dart';
 import '../theme.dart';
 import 'editor/time_rows.dart';
 import 'user_avatar.dart';
@@ -347,27 +348,56 @@ Future<void> showProposeSheet(
   isScrollControlled: true,
   builder: (_) => _ProposeSheet(
     groupId: groupId,
-    toUser: toUser,
+    toUsers: [toUser],
     day: day,
     hour: hour,
     template: template,
   ),
 );
 
+/// Bir ekibe iş önermek (B3): ekipteki **her üyeye ayrı** bir öneri gider,
+/// her biri kendi takviminde kabul eder, reddeder ya da taşır. Öneren
+/// kendine önermez. Gün de seçilir — ekip satırından açılınca bırakılan bir
+/// gün yok.
+Future<void> showTeamProposeSheet(
+  BuildContext context, {
+  required String groupId,
+  required Team team,
+  required String? myId,
+}) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (_) => _ProposeSheet(
+    groupId: groupId,
+    toUsers: [
+      for (final m in team.members)
+        if (m != myId) m,
+    ],
+    teamName: team.name,
+    day: Task.dayKey(DateTime.now()),
+    hour: 9,
+  ),
+);
+
 class _ProposeSheet extends ConsumerStatefulWidget {
   const _ProposeSheet({
     required this.groupId,
-    required this.toUser,
+    required this.toUsers,
     required this.day,
     required this.hour,
     this.template,
+    this.teamName,
   });
 
   final String groupId;
-  final String toUser;
+  final List<String> toUsers;
   final DateTime day;
   final double hour;
   final Task? template;
+
+  /// Doluysa öneri bir ekibe gidiyor: başlık ekibin adını taşır, gün seçilir.
+  final String? teamName;
 
   @override
   ConsumerState<_ProposeSheet> createState() => _ProposeSheetState();
@@ -376,6 +406,7 @@ class _ProposeSheet extends ConsumerStatefulWidget {
 class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
   late final _title = TextEditingController(text: widget.template?.title);
   late double _hour = widget.hour;
+  late DateTime _day = widget.day;
   bool _busy = false;
 
   double get _duration {
@@ -396,7 +427,7 @@ class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
       note: t?.note ?? '',
       place: t?.place ?? '',
       color: t?.color ?? context.colors.accent,
-      date: widget.day,
+      date: _day,
       startHour: _hour,
       durationHours: _duration,
     );
@@ -407,20 +438,47 @@ class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final nav = Navigator.of(context);
     setState(() => _busy = true);
-    try {
-      await ref
-          .read(proposalsProvider.notifier)
-          .propose(widget.groupId, widget.toUser, _build());
-      nav.pop();
-      messenger?.showSnackBar(
-        const SnackBar(content: Text('Öneri gönderildi; yanıt bekleniyor')),
-      );
-    } catch (e) {
+    // Kişi kişi gönderiliyor: biri düşse de ötekiler gitsin; sonunda kaçının
+    // gittiği söylenir.
+    final (sent, error) = await ref
+        .read(proposalsProvider.notifier)
+        .proposeMany(widget.groupId, widget.toUsers, _build());
+    final total = widget.toUsers.length;
+    if (sent == 0) {
       if (mounted) setState(() => _busy = false);
       messenger?.showSnackBar(
-        SnackBar(content: Text('Öneri gönderilemedi: ${_errorText(e)}')),
+        SnackBar(
+          content: Text(
+            'Öneri gönderilemedi: ${error == null ? 'alıcı yok' : _errorText(error)}',
+          ),
+        ),
       );
+      return;
     }
+    nav.pop();
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          total == 1
+              ? 'Öneri gönderildi; yanıt bekleniyor'
+              : sent == total
+              ? '$total kişiye önerildi; yanıtlar bekleniyor'
+              : '$total kişiden $sent kişiye gönderilebildi',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickDay() async {
+    final d = await showDatePicker(
+      context: context,
+      helpText: 'Hangi gün?',
+      initialDate: _day,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 365 * 3)),
+    );
+    if (d == null || !mounted) return;
+    setState(() => _day = Task.dayKey(d));
   }
 
   Future<void> _pickHour() async {
@@ -433,12 +491,16 @@ class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final profile = ref.watch(profileProvider(widget.toUser));
+    final team = widget.teamName;
+    final profile = ref.watch(profileProvider(widget.toUsers.firstOrNull));
+    final heading = team != null
+        ? '$team ekibine öneri · ${widget.toUsers.length} kişi'
+        : '${profile?.label ?? 'Üye'} için öneri';
     final when = _when(
       Task(
         title: '',
         color: c.accent,
-        date: widget.day,
+        date: _day,
         startHour: _hour,
         durationHours: _duration,
       ),
@@ -454,7 +516,7 @@ class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${profile?.label ?? 'Üye'} için öneri',
+                heading,
                 style: TextStyle(
                   color: c.ink,
                   fontSize: T.title,
@@ -463,7 +525,9 @@ class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
               ),
               const SizedBox(height: S.xs),
               Text(
-                'Takvimine ancak kabul ederse girer.',
+                team != null
+                    ? 'Her üyeye ayrı gider; takvimine ancak kabul ederse girer.'
+                    : 'Takvimine ancak kabul ederse girer.',
                 style: TextStyle(color: c.inkDim, fontSize: T.caption),
               ),
               const SizedBox(height: S.md),
@@ -480,16 +544,32 @@ class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
                 ),
               ),
               const SizedBox(height: S.sm),
-              TextButton.icon(
-                onPressed: _busy ? null : _pickHour,
-                icon: const Icon(Ic.clock),
-                label: Text(when),
+              Wrap(
+                spacing: S.sm,
+                children: [
+                  if (team != null)
+                    TextButton.icon(
+                      onPressed: _busy ? null : _pickDay,
+                      icon: const Icon(Ic.calendar),
+                      label: const Text('Gün'),
+                    ),
+                  TextButton.icon(
+                    onPressed: _busy ? null : _pickHour,
+                    icon: const Icon(Ic.clock),
+                    label: Text(when),
+                  ),
+                ],
               ),
               const SizedBox(height: S.md),
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton(
-                  onPressed: _busy || _title.text.trim().isEmpty ? null : _send,
+                  onPressed:
+                      _busy ||
+                          _title.text.trim().isEmpty ||
+                          widget.toUsers.isEmpty
+                      ? null
+                      : _send,
                   child: const Text('Öner'),
                 ),
               ),

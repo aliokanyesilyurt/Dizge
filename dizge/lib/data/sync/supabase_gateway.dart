@@ -1,9 +1,11 @@
 import '../../core/app_config.dart';
+import '../../core/teams.dart';
 import '../../models/group.dart';
 import '../../models/node.dart';
 import '../../models/profile.dart';
 import '../../models/task.dart';
 import '../../models/task_proposal.dart';
+import '../../models/team.dart';
 import 'mutation.dart';
 import 'remote_gateway.dart';
 import 'supabase_api.dart';
@@ -13,7 +15,7 @@ import 'supabase_api.dart';
 /// Sorumluluğu üç şey: mutasyonu tele koymak, sunucunun cevabını
 /// [PushResult]'a çevirmek, çekilen satırları `AppStore.loadJson`'ın beklediği
 /// şekle derlemek. Ağ, kimlik ve paket tipleri [SupabaseApi]'nin arkasında.
-class SupabaseGateway implements RemoteGateway {
+class SupabaseGateway implements RemoteGateway, TeamGateway {
   const SupabaseGateway(this._api);
 
   final SupabaseApi _api;
@@ -188,6 +190,47 @@ class SupabaseGateway implements RemoteGateway {
   @override
   Future<void> setMyVisibility(String groupId, VisibilityLevel level) =>
       _api.rpc('set_my_visibility', {'gid': groupId, 'lvl': level.wire});
+
+  // --- Ekipler (B1, göç 09) ---------------------------------------------------
+
+  @override
+  Future<List<Team>> fetchTeams(String groupId) async {
+    if (!isConfigured) return const [];
+    final rows = await _api.rpc('group_teams_of', {'gid': groupId});
+    return [
+      for (final r in (rows as List? ?? const []))
+        if (r is Map) Team.fromJson(groupId, r.cast<String, dynamic>()),
+    ];
+  }
+
+  @override
+  Future<String> createTeam(String groupId, String name, {int? color}) async {
+    final id = await _api.rpc('create_team', {
+      'gid': groupId,
+      'team_name': name,
+      'team_color': color,
+    });
+    return id as String;
+  }
+
+  @override
+  Future<void> updateTeam(Team team) => _api.rpc('update_team', {
+    'tid': team.id,
+    'team_name': team.name,
+    'team_color': team.color,
+  });
+
+  @override
+  Future<void> deleteTeam(String teamId) =>
+      _api.rpc('delete_team', {'tid': teamId});
+
+  @override
+  Future<void> setTeamMember(String teamId, String userId, bool joined) =>
+      _api.rpc('set_team_member', {
+        'tid': teamId,
+        'member': userId,
+        'joined': joined,
+      });
 
   /// Budama sunucuda (`member_calendar`); burada yalnız satırlar modele
   /// çevriliyor. Kimliksiz satır atlanır — kimin işi olduğu bilinmeyen bir

@@ -372,6 +372,13 @@ class Task implements Node {
   /// Hedefin hangi adımı ([GoalStep.id]).
   String? stepId;
 
+  /// Grup işi bir ekibe bağlıysa ekibin kimliği (B4, göç 09).
+  ///
+  /// Payload'da duruyor, sütunda değil: sunucudaki `nodes_access` politikası
+  /// onu payload'dan okuyup işi yalnız ekibe, yazana ve grubun sahibine
+  /// gösteriyor. Kişisel işte anlamsız; grubundan çıkan işte temizlenir.
+  String? teamId;
+
   Task({
     String? id,
     required this.title,
@@ -408,6 +415,7 @@ class Task implements Node {
     this.specialRemind = SpecialRemind.none,
     this.goalId,
     this.stepId,
+    this.teamId,
   }) : id = id ?? newNodeId(),
        date = dayKey(date),
        dueDate = dueDate == null ? null : dayKey(dueDate),
@@ -654,6 +662,7 @@ class Task implements Node {
     specialRemind: specialRemind,
     goalId: goalId,
     stepId: stepId,
+    teamId: teamId,
   );
 
   /// Kullanıcının "Kopyala" dediğinde ürettiği yeni iş.
@@ -697,6 +706,8 @@ class Task implements Node {
     // Köken **devralınmaz** — kopyayı kopyalayan yazdı, sunucu `owner_id`'yi
     // zaten çağırana yazacak.
     groupId: groupId,
+    // Ekip de grup gibi devralınır: ekibin işini kopyalamak ekipte çalışmak.
+    teamId: teamId,
   );
 
   @override
@@ -742,6 +753,7 @@ class Task implements Node {
     // Yalnız hedef adımında (H0); kopya adımı devralmaz (bkz. [duplicateTo]).
     if (goalId != null) 'goalId': goalId,
     if (stepId != null) 'stepId': stepId,
+    if (teamId != null) 'teamId': teamId,
   };
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
@@ -799,6 +811,7 @@ class Task implements Node {
     specialRemind: SpecialRemind.byName(j['remind'] as String?),
     goalId: j['goalId'] as String?,
     stepId: j['stepId'] as String?,
+    teamId: j['teamId'] as String?,
   );
 }
 
