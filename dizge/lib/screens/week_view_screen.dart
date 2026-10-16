@@ -266,6 +266,10 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
 
   void _pullFromPool(Task task, DateTime day, double hour) {
     final store = ref.read(appStoreProvider);
+    if (store.taskById(task.id) == null) {
+      _placeHabitDraft(task, day, hour);
+      return;
+    }
     if (task.inPool) {
       store.pullFromPool(task, toDay: day, startHour: hour);
       _offerUndo('Takvime kondu', () => store.moveToPool(task));
@@ -290,6 +294,10 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
   /// iner (plan H5). Havuzdan gelen de, başka günün saatsiz işi de.
   void _dropOnDay(Task task, DateTime day) {
     final store = ref.read(appStoreProvider);
+    if (store.taskById(task.id) == null) {
+      _placeHabitDraft(task, day, null);
+      return;
+    }
     final oldStart = task.startHour;
     if (task.inPool) {
       store.pullFromPool(task, toDay: day, untimed: true);
@@ -303,6 +311,14 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     final undo = _snapshot(task);
     store.moveTaskToDay(task, day, clearTime: true);
     _offerUndo('İş taşındı', undo);
+  }
+
+  /// Alışkanlık şeridinden sürüklenen taslak (H5): depoda yok, ilk kez yazılır.
+  /// Aynı alışkanlıktan haftaya birden çok iş konabilir; hiçbiri ötekini bozmaz.
+  void _placeHabitDraft(Task draft, DateTime day, double? hour) {
+    final store = ref.read(appStoreProvider);
+    store.placeHabitDraft(draft, day, startHour: hour);
+    _offerUndo('Haftaya kondu', () => store.removeTask(draft));
   }
 
   /// Panelden "takvime geri koy": gün seçilmediği için iş eski gününe döner.
@@ -588,6 +604,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
               day: today,
               onToggle: (habit) =>
                   store.toggleHabit(habit, today, source: 'week_strip'),
+              draftOf: store.habitDraft,
             ),
           Expanded(
             child: PageView.builder(
@@ -653,6 +670,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                             marksByDay: marksByDay,
                           ),
                           UntimedRow(
+                            habitProgressOf: store.habitProgressLabel,
                             monday: startDay,
                             tasksByDay: tasksByDay,
                             energyLimit: energy,
@@ -717,6 +735,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                               ),
                               onTapProposal: (p) =>
                                   showProposalDecisionSheet(context, p),
+                              habitProgressOf: store.habitProgressLabel,
                             ),
                             // Boş hafta artık ızgaranın üstünde hiçbir şey
                             // çizmiyor (T2): bilgi başlık çubuğundaki bağlam

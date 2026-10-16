@@ -41,6 +41,7 @@ class EventBlock extends StatefulWidget {
     this.continued = false,
     this.resizable = true,
     this.onSplit,
+    this.habitProgress,
   });
 
   final Task task;
@@ -104,6 +105,9 @@ class EventBlock extends StatefulWidget {
   /// Uzun basıp bırakınca açılan menüden geldiyse basılan nokta (küresel),
   /// sağ tık ya da önizlemeden geldiyse null — ızgara ortadan böler.
   final void Function(Offset? globalPosition)? onSplit;
+
+  /// Aynı adlı alışkanlığın bu haftaki yapılan/hedefi ("1/3"); null ise yok.
+  final String? habitProgress;
 
   @override
   State<EventBlock> createState() => _EventBlockState();
@@ -332,6 +336,18 @@ class _EventBlockState extends State<EventBlock> {
       // Son gün (S4): blokta yalnız ⚑, metni ipucunda. Blok zaten dar ve
       // tarih yazısı başlığı yerdi; renk (yakın/geçti) ve ipucu yetiyor.
       if (showsDue(task)) DueBadge(task: task, compact: true, color: style.ink),
+      // Alışkanlığa bağlı iş: haftanın ilerlemesi, soluk ve küçük. Blok
+      // bozulmuyor; yalnız "bu haftanın kaçıncısı" diye fısıldıyor.
+      if (widget.habitProgress case final p?)
+        Text(
+          p,
+          style: TextStyle(
+            color: style.ink.withValues(alpha: 0.6),
+            fontSize: T.dense,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
     ];
 
     // Sahiplik rozeti sağ üstte (Y4.4d). Kişisel bağlamda [OwnerAvatar]

@@ -31,6 +31,11 @@ class Habit {
   /// Her gün beklenen bir alışkanlık mı? Ölçünün birimini bu belirliyor.
   bool get isEveryDay => targetPerWeek >= 7;
 
+  /// Haftanın hangi günlerinde yapılacak (1 = Pazartesi … 7 = Pazar); boş =
+  /// gün belirtilmemiş (H4). Seçilince takvime aynı adlı haftalık rutin
+  /// yazılır; bağ yine ad üzerinden.
+  final Set<int> weekdays;
+
   final Set<DateTime> doneDates;
   final DateTime createdAt;
 
@@ -52,12 +57,14 @@ class Habit {
     required this.title,
     required this.color,
     this.targetPerWeek = 3,
+    Set<int>? weekdays,
     Set<DateTime>? doneDates,
     DateTime? createdAt,
     DateTime? updatedAt,
     this.groupId,
     this.ownerId,
   }) : id = id ?? newNodeId(),
+       weekdays = weekdays ?? <int>{},
        doneDates = doneDates ?? <DateTime>{},
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? createdAt ?? DateTime.now();
@@ -155,6 +162,9 @@ class Habit {
     // yazmak, o cihazın doğru okumasını sürdürüyor.
     'cadence': isEveryDay ? 'daily' : 'weekly',
     'targetPerWeek': targetPerWeek,
+    // İsteğe bağlı: eski kayıt alanı taşımaz, boş okunur. Senkron payload'ı
+    // olduğu gibi taşıdığı için sütun / göç gerekmiyor.
+    if (weekdays.isNotEmpty) 'weekdays': (weekdays.toList()..sort()),
     'doneDates': doneDates.map(dateToKey).toList(),
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
@@ -171,6 +181,10 @@ class Habit {
     targetPerWeek: j['cadence'] == 'daily'
         ? 7
         : ((j['targetPerWeek'] as num?)?.toInt() ?? 3).clamp(1, 7),
+    weekdays: {
+      for (final e in (j['weekdays'] as List? ?? const []))
+        if ((e as num).toInt() case final d when d >= 1 && d <= 7) d,
+    },
     doneDates:
         (j['doneDates'] as List?)
             ?.map((e) => dateFromKeyOrNull(e as String?))

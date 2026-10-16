@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/task.dart';
 import '../../theme.dart';
+import '../weekday_picker.dart';
 import 'editor_controls.dart';
 import 'property_row.dart';
 
@@ -78,39 +79,9 @@ class RepeatRow extends StatelessWidget {
           ),
           if (repeat.type == RepeatType.weekly) ...[
             const SizedBox(height: S.md),
-            Row(
-              spacing: 6,
-              children: List.generate(7, (i) {
-                final day = i + 1;
-                final sel = repeat.weekdays.contains(day);
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      final next = {...repeat.weekdays};
-                      sel ? next.remove(day) : next.add(day);
-                      onChanged(repeat.copyWith(weekdays: next));
-                    },
-                    child: AnimatedContainer(
-                      duration: Motion.fast,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: sel ? c.accentSoft : c.surface,
-                        borderRadius: R.radiusSm,
-                        border: Border.all(color: sel ? c.accent : c.line),
-                      ),
-                      child: Text(
-                        Repeat.weekdayShort[i],
-                        style: TextStyle(
-                          fontSize: T.caption,
-                          fontWeight: FontWeight.w600,
-                          color: sel ? c.navActiveInk : c.inkDim,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
+            WeekdayPicker(
+              selected: repeat.weekdays,
+              onChanged: (next) => onChanged(repeat.copyWith(weekdays: next)),
             ),
           ],
           const SizedBox(height: S.md),

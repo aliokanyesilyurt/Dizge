@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../models/habit.dart';
+import '../../models/task.dart';
 import '../../theme.dart';
 
 /// Ana ekranın üstündeki günlük tik şeridi.
@@ -25,6 +26,7 @@ class DailyHabitStrip extends StatelessWidget {
     required this.habits,
     required this.day,
     required this.onToggle,
+    this.draftOf,
   });
 
   final List<Habit> habits;
@@ -34,6 +36,11 @@ class DailyHabitStrip extends StatelessWidget {
   final DateTime day;
 
   final ValueChanged<Habit> onToggle;
+
+  /// Uzun basıp haftaya sürüklemek için iş taslağı (H5). Kısa dokunuş eskisi
+  /// gibi bugünü işaretler; sürükleme yalnız uzun basışta. Null ise çip
+  /// sürüklenmez.
+  final Task Function(Habit habit)? draftOf;
 
   @override
   Widget build(BuildContext context) {
@@ -71,10 +78,13 @@ class DailyHabitStrip extends StatelessWidget {
                   for (final habit in habits)
                     Padding(
                       padding: const EdgeInsets.only(right: S.sm),
-                      child: _HabitChip(
-                        habit: habit,
-                        day: day,
-                        onTap: () => onToggle(habit),
+                      child: _draggable(
+                        habit,
+                        _HabitChip(
+                          habit: habit,
+                          day: day,
+                          onTap: () => onToggle(habit),
+                        ),
                       ),
                     ),
                 ],
@@ -83,6 +93,25 @@ class DailyHabitStrip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+extension on DailyHabitStrip {
+  /// Çipi, bırakıldığı gün/saate aynı adlı tek günlük iş yazan bir sürükleme
+  /// kaynağına sarar. Taslak havuz işi kılığında: ızgara ve gün başlıkları
+  /// havuzdan gelen işi zaten kabul ediyor, ayrı bir hedef gerekmiyor.
+  Widget _draggable(Habit habit, Widget chip) {
+    final draft = draftOf?.call(habit);
+    if (draft == null) return chip;
+    return LongPressDraggable<Task>(
+      data: draft,
+      feedback: Material(
+        color: Colors.transparent,
+        child: Opacity(opacity: 0.85, child: chip),
+      ),
+      childWhenDragging: Opacity(opacity: 0.4, child: chip),
+      child: chip,
     );
   }
 }

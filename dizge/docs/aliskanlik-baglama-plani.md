@@ -1,6 +1,6 @@
 # Alışkanlık Planı
 
-**Durum:** H1, H2, H3 indi (11 Ekim 2026). H4–H6 onay bekliyor.
+**Durum:** H1, H2, H3 indi (11 Ekim 2026). H4–H6 ve ortak yazı indi (16 Ekim 2026).
 
 ## Sorun
 
@@ -85,7 +85,13 @@ yeni bağ alanı ya da migration gerekmez.
 
 Önerilen sıra: ortak yazı → H6 (en küçük) → H5 → H4 (model alanı içeren tek iş).
 
-Onay gereken:
-1. Üçü birden mi, yoksa biri yeter mi? (Önerim: H4 + H6; H5 telefonda dar
-   şeritten sürükleme zor olabilir.)
-2. H4'te gün seçilince saat de sorulsun mu, saatsiz mi dursun?
+Kararlar (16 Ekim, "yapmadıysak yap"):
+1. Üçü birden — özgün istek buydu.
+2. H4'te saat sorulmaz; rutin saatsiz yazılır, saat iş düzenleyiciden.
+
+Uygulama notları:
+- Gün seçici ortak parça: `WeekdayPicker` (rutin düzenleyicisi de onu kullanıyor).
+- H5'te şeritten çıkan taslak `inPool` bayrağıyla geliyor; ızgara ve gün
+  başlıkları onu havuz işi gibi kabul ediyor, depoda yoksa `placeHabitDraft`
+  ilk kez yazıyor.
+- H6 açığı: hedef − yapılan − bugünden sonra takvimde duran − havuzda bekleyen.

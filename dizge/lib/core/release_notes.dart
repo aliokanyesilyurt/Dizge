@@ -62,6 +62,19 @@ const List<Note> kNextNotes = [
     'alışkanlığa, rozete ve gruba özel renk.',
   ),
   Note.added('Hesap → Sürüm → Yenilikler: bu sayfa.'),
+  Note.added(
+    'Alışkanlıkta gün seçimi: seçilen günlere takvimde saatsiz '
+    'yazılır.',
+  ),
+  Note.added(
+    'Alışkanlık şeridindeki çipe uzun bas, haftaya sürükle: o gün '
+    'o saate eklenir.',
+  ),
+  Note.added('Alışkanlık kartında "Havuza ekle": haftanın açığı havuza düşer.'),
+  Note.improved(
+    'Alışkanlığa bağlı işin köşesinde ince "1/3": haftanın '
+    'yapılan/hedefi.',
+  ),
   Note.improved(
     'Telefonda kaydırarak gezinme: menü kenardan, sekmeler '
     'sırayla, ay ve hafta tüm sayfadan.',
@@ -85,7 +98,6 @@ const List<Note> kNextNotes = [
 const List<String> kPlannedNotes = [
   'Kalem modu: ekipte birinin haftasına öneriyi kalemle yazmak.',
   'Asistan: işleri yazıyla anlatıp programa koydurmak.',
-  'Alışkanlıkta gün seçimi, şeritten sürükleme, havuza ekleme.',
 ];
 
 /// Çıkan sürümler, en yeni en üstte.

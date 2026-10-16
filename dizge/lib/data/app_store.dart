@@ -899,6 +899,147 @@ class AppStore extends ChangeNotifier {
 
   static String _titleKey(String s) => s.trim().toLowerCase();
 
+  /// [title] ile aynı adı taşıyan alışkanlık; yoksa null.
+  Habit? habitTitled(String title) {
+    final key = _titleKey(title);
+    if (key.isEmpty) return null;
+    for (final h in _habits) {
+      if (_titleKey(h.title) == key) return h;
+    }
+    return null;
+  }
+
+  /// Bir alışkanlığa bağlı (aynı adlı) iş bloğunun köşesindeki ince yazı:
+  /// o haftanın yapılan/hedef sayısı ("1/3"). Her gün hedefli alışkanlıkta
+  /// null — orada seri şeridi zaten anlatıyor.
+  String? habitProgressLabel(Task task, DateTime day) {
+    final h = habitTitled(task.title);
+    if (h == null || h.isEveryDay) return null;
+    return '${h.doneInWeekOf(day)}/${h.targetPerWeek}';
+  }
+
+  /// Alışkanlık için henüz takvime ya da havuza konmamış bir iş taslağı.
+  /// Havuz bayrağı taşıyor ki havuzdan çekme hedefleri onu kabul etsin;
+  /// depoya ancak [placeHabitDraft] ya da [addHabitToPool] yazar.
+  Task habitDraft(Habit habit) {
+    TaskCategory? cat;
+    for (final c in AppData.categories) {
+      if (c.color.toARGB32() == habit.color.toARGB32()) {
+        cat = c;
+        break;
+      }
+    }
+    return Task(
+      title: habit.title,
+      color: habit.color,
+      categoryName: cat?.name ?? '',
+      date: Task.dayKey(DateTime.now()),
+      inPool: true,
+    );
+  }
+
+  /// Şeritten sürüklenen taslağı o güne (saat verildiyse o saate) yazar (H5).
+  void placeHabitDraft(Task draft, DateTime day, {double? startHour}) {
+    draft.inPool = false;
+    draft.date = Task.dayKey(day);
+    draft.startHour = startHour == null
+        ? null
+        : clampStartWithin(startHour, draft.durationHours);
+    addTask(draft);
+  }
+
+  /// Bu hafta havuza düşmesi gereken iş sayısı (H6): hedef − yapılan −
+  /// takvimde (bugünden sonra) duran − havuzda bekleyen. Geçmiş günde
+  /// yapılmadan kalan iş sayılmaz: o fırsat kaçtı, yerine yenisi gerek.
+  int habitPoolGap(Habit habit, {DateTime? now}) {
+    final today = dayOnly(now ?? DateTime.now());
+    final key = _titleKey(habit.title);
+    final same = TaskRepository.all.where((t) => _titleKey(t.title) == key);
+    final monday = Habit.weekStart(today);
+    var placed = 0;
+    for (var i = 0; i < 7; i++) {
+      final d = monday.add(Duration(days: i));
+      if (d.isBefore(today) || habit.isDoneOn(d)) continue;
+      placed += same.where((t) => t.occursOn(d)).length;
+    }
+    placed += same.where((t) => t.inPool && t.completedOn.isEmpty).length;
+    return (habit.targetPerWeek - habit.doneInWeekOf(today) - placed).clamp(
+      0,
+      7,
+    );
+  }
+
+  /// Haftalık açığı havuza iş olarak düşürür (H6); eklenenleri döner
+  /// (geri alma için).
+  List<Task> addHabitToPool(Habit habit, {DateTime? now}) {
+    final n = habitPoolGap(habit, now: now);
+    final added = [for (var i = 0; i < n; i++) habitDraft(habit)];
+    for (final t in added) {
+      addTask(t);
+    }
+    return added;
+  }
+
+  /// Alışkanlığın gün seçiminden doğan, hâlâ süren haftalık rutini (H4).
+  Task? habitRoutine(Habit habit, {DateTime? now}) {
+    final today = dayOnly(now ?? DateTime.now());
+    final key = _titleKey(habit.title);
+    Task? found;
+    for (final t in TaskRepository.all) {
+      if (t.repeat.type != RepeatType.weekly || _titleKey(t.title) != key) {
+        continue;
+      }
+      final until = t.repeat.until;
+      if (until != null && until.isBefore(today)) continue;
+      found = t;
+    }
+    return found;
+  }
+
+  /// Alışkanlığın günlerini değiştirir ve takvimdeki haftalık rutini ona
+  /// eşitler (H4). Rutin saatsiz yazılır; saat istenirse iş düzenleyiciden.
+  ///
+  /// Geçmiş korunur: günler değişince eski rutin dünden kapanır, yenisi
+  /// bugün başlar. Hepsi kaldırılınca rutin yalnız kapanır — gizlenir,
+  /// silinmez. Bugün açılmış rutin ise yerinde güncellenir.
+  void setHabitWeekdays(Habit habit, Set<int> days, {DateTime? now}) {
+    final today = dayOnly(now ?? DateTime.now());
+    habit.weekdays
+      ..clear()
+      ..addAll(days);
+    // 3 gün seçildiyse hedef 2'de kalmasın.
+    if (days.length > habit.targetPerWeek) habit.targetPerWeek = days.length;
+    habit.touch();
+    _record(EntityKind.habit, MutationOp.upsert, habit.id, habit.toJson());
+
+    final routine = habitRoutine(habit, now: today);
+    if (routine != null) {
+      if (days.isNotEmpty && Task.dayKey(routine.date) == today) {
+        routine.repeat = routine.repeat.copyWith(weekdays: {...days});
+        updateTask(routine);
+        return;
+      }
+      routine.repeat = routine.repeat.copyWith(
+        until: today.subtract(const Duration(days: 1)),
+      );
+      updateTask(routine);
+    }
+    if (days.isEmpty) {
+      _touched();
+      return;
+    }
+    final draft = habitDraft(habit);
+    addTask(
+      Task(
+        title: draft.title,
+        color: draft.color,
+        categoryName: draft.categoryName,
+        date: today,
+        repeat: Repeat(RepeatType.weekly, weekdays: {...days}),
+      ),
+    );
+  }
+
   void removeHabit(Habit habit) {
     _habits.removeWhere((h) => h.id == habit.id);
     _record(EntityKind.habit, MutationOp.delete, habit.id, const {});

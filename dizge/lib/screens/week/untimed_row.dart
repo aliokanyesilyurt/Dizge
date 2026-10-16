@@ -23,6 +23,7 @@ class UntimedRow extends StatelessWidget {
     required this.onTapTask,
     required this.onToggle,
     this.onDropTask,
+    this.habitProgressOf,
   });
 
   final DateTime monday;
@@ -36,6 +37,9 @@ class UntimedRow extends StatelessWidget {
 
   /// Şeridin bir gün sütununa iş bırakıldı: o güne saatsiz iner (plan H5).
   final void Function(Task task, DateTime day)? onDropTask;
+
+  /// Alışkanlığa bağlı işin köşesindeki ince "1/3" (bkz. [EventBlock]).
+  final String? Function(Task task, DateTime day)? habitProgressOf;
 
   static const double _chipHeight = 24.0;
   static const double _maxRows = 3;
@@ -99,6 +103,7 @@ class UntimedRow extends StatelessWidget {
             task: task,
             day: day,
             dimmed: task.exceedsEnergy(energyLimit),
+            habitProgress: habitProgressOf?.call(task, day),
             onTap: onTapTask,
             onToggle: onToggle,
           ),
@@ -117,11 +122,13 @@ class _UntimedChip extends StatelessWidget {
     required this.dimmed,
     required this.onTap,
     required this.onToggle,
+    this.habitProgress,
   });
 
   final Task task;
   final DateTime day;
   final bool dimmed;
+  final String? habitProgress;
   final void Function(Task, DateTime) onTap;
   final void Function(Task, DateTime) onToggle;
 
@@ -234,6 +241,17 @@ class _UntimedChip extends StatelessWidget {
                 ),
               ),
             ),
+            if (habitProgress case final p?) ...[
+              const SizedBox(width: S.xs),
+              Text(
+                p,
+                style: TextStyle(
+                  color: style.text.withValues(alpha: 0.6),
+                  fontSize: T.dense,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             if (showsDue(task)) ...[
               const SizedBox(width: S.xs),
               DueBadge(task: task, compact: true, color: style.text),

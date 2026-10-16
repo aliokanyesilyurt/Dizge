@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../data/app_store.dart';
 import '../models/habit.dart';
@@ -9,6 +10,8 @@ import '../widgets/color_picker.dart';
 import '../widgets/content_column.dart';
 import '../widgets/habit_heatmap.dart';
 import '../widgets/pressable.dart';
+import '../widgets/undo_toast.dart';
+import '../widgets/weekday_picker.dart';
 import 'section_header.dart';
 import 'task_list_scaffold.dart' show EmptyState;
 
@@ -172,6 +175,17 @@ class _HabitCard extends ConsumerWidget {
             habit: habit,
             onToggleDay: (day) => store.toggleHabit(habit, day),
           ),
+          const SizedBox(height: S.lg),
+          // Haftalık hedefi takvimde yere koymanın iki yolu (H4, H6): belli
+          // günler seç → haftalık rutin; ya da açığı havuza düşür, sonra
+          // günlere sürükle.
+          WeekdayPicker(
+            height: 32,
+            selected: habit.weekdays,
+            onChanged: (days) => store.setHabitWeekdays(habit, days),
+          ),
+          const SizedBox(height: S.md),
+          _PoolButton(habit: habit, store: store),
         ],
       ),
     );
@@ -196,6 +210,46 @@ class _HabitCard extends ConsumerWidget {
       ),
     );
     if (ok == true) store.removeHabit(h);
+  }
+}
+
+/// "Havuza ekle" (H6): bu haftanın açığı kadar iş havuza düşer. Açık yoksa
+/// pasif ve sebebini söylüyor.
+class _PoolButton extends StatelessWidget {
+  const _PoolButton({required this.habit, required this.store});
+
+  final Habit habit;
+  final AppStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = store.habitPoolGap(habit);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Pressable(
+        child: ShadButton.outline(
+          size: ShadButtonSize.sm,
+          onPressed: gap == 0
+              ? null
+              : () {
+                  final added = store.addHabitToPool(habit);
+                  offerUndo(
+                    context,
+                    added.length == 1
+                        ? 'Havuza 1 iş eklendi'
+                        : 'Havuza ${added.length} iş eklendi',
+                    () {
+                      for (final t in added) {
+                        store.removeTask(t);
+                      }
+                    },
+                  );
+                },
+          leading: const Icon(Ic.tray, size: I.sm),
+          child: Text(gap == 0 ? 'Bu haftalık yerleşti' : 'Havuza ekle ($gap)'),
+        ),
+      ),
+    );
   }
 }
 
@@ -318,6 +372,7 @@ class _AddHabitDialogState extends State<_AddHabitDialog> {
   Color _color = kTaskColors.first;
 
   int _target = 3;
+  final Set<int> _days = {};
 
   @override
   void dispose() {
@@ -375,7 +430,11 @@ class _AddHabitDialogState extends State<_AddHabitDialog> {
                   max: 7,
                   divisions: 6,
                   label: '$_target',
-                  onChanged: (v) => setState(() => _target = v.round()),
+                  onChanged: (v) => setState(() {
+                    _target = v.round();
+                    // Hedef seçili gün sayısının altına inemez.
+                    if (_target < _days.length) _target = _days.length;
+                  }),
                 ),
               ),
               // Ucundaki 7'yi "7/hafta" diye yazmak eksenin tek olduğunu
@@ -390,6 +449,24 @@ class _AddHabitDialogState extends State<_AddHabitDialog> {
               ),
             ],
           ),
+          const SizedBox(height: S.md),
+          Text('Günler', style: Theme.of(context).textTheme.labelSmall),
+          const SizedBox(height: S.xs),
+          Text(
+            'İstersen günleri seç: takvime o günlere saatsiz yazılır.',
+            style: TextStyle(color: c.inkFaint, fontSize: T.caption),
+          ),
+          const SizedBox(height: S.sm),
+          WeekdayPicker(
+            height: 32,
+            selected: _days,
+            onChanged: (days) => setState(() {
+              _days
+                ..clear()
+                ..addAll(days);
+              if (_days.length > _target) _target = _days.length;
+            }),
+          ),
         ],
       ),
       actions: [
@@ -401,9 +478,15 @@ class _AddHabitDialogState extends State<_AddHabitDialog> {
           onPressed: () {
             final title = _controller.text.trim();
             if (title.isEmpty) return;
-            widget.store.addHabit(
-              Habit(title: title, color: _color, targetPerWeek: _target),
+            final habit = Habit(
+              title: title,
+              color: _color,
+              targetPerWeek: _target,
             );
+            widget.store.addHabit(habit);
+            if (_days.isNotEmpty) {
+              widget.store.setHabitWeekdays(habit, {..._days});
+            }
             Navigator.pop(context);
           },
           child: const Text('Ekle'),

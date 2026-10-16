@@ -58,6 +58,7 @@ class WeekTimeGrid extends StatefulWidget {
     this.dayTints,
     this.onSplit,
     this.onTapGap,
+    this.habitProgressOf,
   });
 
   /// Gösterilen haftanın pazartesisi (saat kırpılmış).
@@ -145,6 +146,9 @@ class WeekTimeGrid extends StatefulWidget {
 
   /// Bölünmüş işin [index]'inci arasına dokunuldu.
   final void Function(Task task, DateTime day, int index)? onTapGap;
+
+  /// Alışkanlığa bağlı bloğun köşesindeki ince "1/3"; null dönerse yazı yok.
+  final String? Function(Task task, DateTime day)? habitProgressOf;
 
   @override
   State<WeekTimeGrid> createState() => _WeekTimeGridState();
@@ -797,6 +801,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
               child: EventBlock(
                 task: task,
                 day: day,
+                habitProgress: widget.habitProgressOf?.call(task, day),
                 // Çoklu saatte tik o **tekrarın** kendisi: sabah dozu
                 // işaretliyken akşamki boş görünmeli.
                 done: many ? task.isSlotDone(day, hour) : task.isDoneOn(day),
