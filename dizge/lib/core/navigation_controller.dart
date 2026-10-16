@@ -87,13 +87,35 @@ class NavigationController extends StateNotifier<NavState> {
   /// ne var" sorusunun cevabıyla karşılaşır.
   NavigationController() : super(const NavState(AppSection.week));
 
-  void go(AppSection section) => state = NavState(section);
+  /// Geri tuşunun döneceği yer: bir önceki sekme. Tek adım tutuluyor —
+  /// geri tuşu bir kez önceki sekmeye döner, ikinci basış çıkışı sorar.
+  /// Yığın olsaydı çıkmak için gezilen her sekme kadar basmak gerekirdi.
+  NavState? _previous;
+
+  bool get canGoBack => _previous != null;
+
+  void _move(NavState next) {
+    if (next == state) return;
+    _previous = state;
+    state = next;
+  }
+
+  /// Önceki sekmeye döner; dönülecek yer yoksa `false`. Dönüş geçmişi
+  /// tüketir, yoksa iki sekme arasında sonsuz gidip gelinirdi.
+  bool back() {
+    final previous = _previous;
+    if (previous == null) return false;
+    _previous = null;
+    state = previous;
+    return true;
+  }
+
+  void go(AppSection section) => _move(NavState(section));
 
   /// Yıl görünümünden bir aya girer. [anchor] o ayın herhangi bir günü
   /// olabilir; durumda ayın ilk gününe yuvarlanır.
-  void openMonth(DateTime anchor) => state = NavState(
-    AppSection.month,
-    anchor: DateTime(anchor.year, anchor.month),
+  void openMonth(DateTime anchor) => _move(
+    NavState(AppSection.month, anchor: DateTime(anchor.year, anchor.month)),
   );
 
   /// Aylık görünümden 12 aylık ızgaraya çıkar.
@@ -102,15 +124,14 @@ class NavigationController extends StateNotifier<NavState> {
   /// basan kişi içinde bulunduğumuz yıla düşer, geri geldiği yere iki tıkla
   /// dönerdi.
   void openYear(int year) =>
-      state = NavState(AppSection.year, anchor: DateTime(year));
+      _move(NavState(AppSection.year, anchor: DateTime(year)));
 
   /// Ay görünümünden bir güne girer.
-  void openDay(DateTime day) => state = NavState(AppSection.hour, day: day);
+  void openDay(DateTime day) => _move(NavState(AppSection.hour, day: day));
 
   /// Bir günün ajanda yaprağını açar (A2 — ajanda modunda görev yazma kapısı
   /// buraya iniyor).
-  void openAgenda(DateTime day) =>
-      state = NavState(AppSection.agenda, day: day);
+  void openAgenda(DateTime day) => _move(NavState(AppSection.agenda, day: day));
 }
 
 final navigationProvider =

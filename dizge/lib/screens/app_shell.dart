@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -111,6 +112,35 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       Navigator.of(context).pop();
     }
+  }
+
+  /// Alttaki geri tuşu: önce önceki sekmeye döner, dönülecek yer kalmadıysa
+  /// çıkmak isteyip istemediğini sorar. Açık çekmece ve iletişim kutuları kendi
+  /// rotaları olduğu için buraya gelmeden kapanıyor.
+  Future<void> _onBack(bool didPop, Object? _) async {
+    if (didPop) return;
+    final notifier = ref.read(navigationProvider.notifier);
+    if (notifier.back()) {
+      _trackScreen(ref.read(navigationProvider).section);
+      return;
+    }
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Uygulamadan çıkılsın mı?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Hayır'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Evet'),
+          ),
+        ],
+      ),
+    );
+    if (leave ?? false) await SystemNavigator.pop();
   }
 
   Widget _contentFor(NavState nav) {
@@ -230,88 +260,92 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
     );
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: c.bg,
-      // Menü soldan kaydırarak açılır (M2). Android'in hareketli gezinmesi
-      // kenardaki ilk payı "geri" için alıyor; alan o payın sağından başlar.
-      drawerEdgeDragWidth:
-          MediaQuery.systemGestureInsetsOf(context).left + _TabSwipe.edge,
-      drawer: wide
-          ? null
-          : Drawer(
-              // Çekmece kenar çubuğuyla aynı genişlikte: varsayılan 304 px'te
-              // 258 px'lik çubuğun sağında boş bir şerit kalıyordu.
-              width: _Sidebar._expandedWidth,
-              backgroundColor: c.sidebar,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.horizontal(
-                  right: Radius.circular(R.lg),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: _onBack,
+      child: Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: c.bg,
+        // Menü soldan kaydırarak açılır (M2). Android'in hareketli gezinmesi
+        // kenardaki ilk payı "geri" için alıyor; alan o payın sağından başlar.
+        drawerEdgeDragWidth:
+            MediaQuery.systemGestureInsetsOf(context).left + _TabSwipe.edge,
+        drawer: wide
+            ? null
+            : Drawer(
+                // Çekmece kenar çubuğuyla aynı genişlikte: varsayılan 304 px'te
+                // 258 px'lik çubuğun sağında boş bir şerit kalıyordu.
+                width: _Sidebar._expandedWidth,
+                backgroundColor: c.sidebar,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.horizontal(
+                    right: Radius.circular(R.lg),
+                  ),
                 ),
+                child: _Sidebar(selected: nav.section, onSelect: _select),
               ),
-              child: _Sidebar(selected: nav.section, onSelect: _select),
-            ),
-      appBar: (wide || short)
-          ? null
-          : AppBar(
-              backgroundColor: c.bg,
-              title: const Text('Program & Takvim'),
-              actions: const [
-                _ThemeToggleButton(),
-                SizedBox(width: S.xs),
-              ],
-            ),
-      body: Column(
-        children: [
-          const _GroupRibbon(),
-          Expanded(
-            child: Row(
-              children: [
-                if (short)
-                  _Rail(
-                    selectedIndex: _bottomNavIndex(nav.section),
-                    onSelect: _selectTab,
+        appBar: (wide || short)
+            ? null
+            : AppBar(
+                backgroundColor: c.bg,
+                title: const Text('Program & Takvim'),
+                actions: const [
+                  _ThemeToggleButton(),
+                  SizedBox(width: S.xs),
+                ],
+              ),
+        body: Column(
+          children: [
+            const _GroupRibbon(),
+            Expanded(
+              child: Row(
+                children: [
+                  if (short)
+                    _Rail(
+                      selectedIndex: _bottomNavIndex(nav.section),
+                      onSelect: _selectTab,
+                    ),
+                  if (wide)
+                    _Sidebar(
+                      selected: nav.section,
+                      onSelect: _select,
+                      collapsed: _collapsed,
+                      onToggleCollapse: () =>
+                          setState(() => _collapsed = !_collapsed),
+                    ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        const _OfflineBanner(),
+                        const _ProposalBanner(),
+                        Expanded(
+                          child: wide
+                              ? content
+                              : _TabSwipe(
+                                  index: _bottomNavIndex(nav.section),
+                                  onSwipe: _selectTab,
+                                  child: content,
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
-                if (wide)
-                  _Sidebar(
-                    selected: nav.section,
-                    onSelect: _select,
-                    collapsed: _collapsed,
-                    onToggleCollapse: () =>
-                        setState(() => _collapsed = !_collapsed),
-                  ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      const _OfflineBanner(),
-                      const _ProposalBanner(),
-                      Expanded(
-                        child: wide
-                            ? content
-                            : _TabSwipe(
-                                index: _bottomNavIndex(nav.section),
-                                onSwipe: _selectTab,
-                                child: content,
-                              ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+        bottomNavigationBar: (wide || short)
+            ? null
+            : NavigationBar(
+                selectedIndex: _bottomNavIndex(nav.section),
+                onDestinationSelected: _selectTab,
+                destinations: [
+                  for (final t in _tabs)
+                    NavigationDestination(icon: Icon(t.icon), label: t.label),
+                ],
+              ),
       ),
-      bottomNavigationBar: (wide || short)
-          ? null
-          : NavigationBar(
-              selectedIndex: _bottomNavIndex(nav.section),
-              onDestinationSelected: _selectTab,
-              destinations: [
-                for (final t in _tabs)
-                  NavigationDestination(icon: Icon(t.icon), label: t.label),
-              ],
-            ),
     );
   }
 }
