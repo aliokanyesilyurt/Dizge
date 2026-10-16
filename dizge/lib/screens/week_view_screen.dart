@@ -26,6 +26,7 @@ import '../widgets/proposal_sheets.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
+import '../widgets/week_grid/split_sheets.dart';
 import '../widgets/week_time_grid.dart';
 import 'week/daily_habit_strip.dart';
 import 'week/day_headers.dart';
@@ -173,6 +174,32 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     _offerUndo('Süre değişti', undo);
   }
 
+  /// "İşi böl": kartı aç, seçilirse böl.
+  Future<void> _split(Task task, DateTime day, double hour) async {
+    final choice = await showSplitSheet(context, task: task, hour: hour);
+    if (choice == null || !mounted) return;
+    final undo = _snapshot(task);
+    final ok = ref
+        .read(appStoreProvider)
+        .splitTask(task, choice.hour, choice.length, keepEnd: choice.keepEnd);
+    if (ok) _offerUndo('İş bölündü', undo);
+  }
+
+  /// Aradaki boşluğa dokunuldu: uzat, kısalt, birleştir.
+  void _tapGap(Task task, DateTime day, int index) {
+    final store = ref.read(appStoreProvider);
+    showGapSheet(
+      context,
+      task: task,
+      index: index,
+      onResize: (length) => store.resizeTaskGap(task, index, length),
+      onMerge: () {
+        final undo = _snapshot(task);
+        if (store.mergeTaskGap(task, index)) _offerUndo('Birleştirildi', undo);
+      },
+    );
+  }
+
   void _delete(Task task) {
     final store = ref.read(appStoreProvider);
     store.removeTask(task);
@@ -198,13 +225,15 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     final startHour = task.startHour;
     final duration = task.durationHours;
     final repeat = task.repeat;
+    final gaps = [...task.gaps];
 
     return () {
       task
         ..date = date
         ..startHour = startHour
         ..durationHours = duration
-        ..repeat = repeat;
+        ..repeat = repeat
+        ..gaps = gaps;
       ref.read(appStoreProvider).updateTask(task);
     };
   }
@@ -669,6 +698,8 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                               onResize: _resize,
                               onDuplicate: _duplicate,
                               onDelete: _delete,
+                              onSplit: _split,
+                              onTapGap: _tapGap,
                               isOverPool: _isOverPool,
                               onDropToPool: _moveToPool,
                               onCancel: _cancelOn,

@@ -92,6 +92,32 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late double? _windowStart;
   late double? _windowEnd;
   late List<double> _times;
+
+  /// Bölünmüş işin araları ("İşi böl"); kayıtta [normalizeGaps] ile süreye
+  /// uydurulur.
+  List<TaskGap> _gaps = [];
+
+  /// Editördeki saat, süre ve aralarla işin şekli — parçaları hesaplamak
+  /// için. Kaydedilen iş değil.
+  Task get _shape => Task(
+    title: '',
+    color: _color,
+    date: _date,
+    startHour: _start,
+    durationHours: _duration,
+    timesOfDay: _start == null ? const [] : _times,
+    gaps: _gaps,
+  );
+
+  void _mergeGap(int index) {
+    final shape = _shape;
+    if (!shape.mergeGap(index)) return;
+    setState(() {
+      _duration = shape.durationHours;
+      _gaps = shape.gaps;
+    });
+  }
+
   late Color _color;
   late String _categoryName;
   late Energy? _energy;
@@ -141,6 +167,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     _windowStart = e?.windowStart;
     _windowEnd = e?.windowEnd;
     _times = [...?e?.timesOfDay];
+    _gaps = [...?e?.gaps];
     final cat = AppData.categories.first;
     _color = e?.color ?? cat.color;
     _categoryName = e?.categoryName ?? cat.name;
@@ -225,6 +252,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           : null
       ..startHour = _start
       ..durationHours = _duration
+      // Süre kısaldıysa sığmayan ara burada düşüyor; kayıtta görünmeyen bir
+      // ara kalmasın.
+      ..gaps = normalizeGaps(_gaps, _duration)
       // Kımıldatılamaz işaretlenmişse pencere temizleniyor: satır gizliyken
       // arkada duran bir aralık, kullanıcının göremediği bir kısıt olurdu.
       ..windowStart = _isFixed ? null : _windowStart
@@ -396,6 +426,13 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                           _fitWindowToTask();
                         }),
                       ),
+                      if (_shape.hasGaps)
+                        GapsRow(
+                          shape: _shape,
+                          open: _open == 'gaps',
+                          onTap: () => _toggle('gaps'),
+                          onMerge: _mergeGap,
+                        ),
                       // Çoklu saat yalnız saatli işte anlamlı: saatsiz bir işin
                       // "birkaç kez"i tutunacak bir yer bulamaz.
                       if (_start != null)

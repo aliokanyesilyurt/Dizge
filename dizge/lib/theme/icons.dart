@@ -58,6 +58,7 @@ abstract final class Ic {
   static const cloudSlash = PhosphorIconsRegular.cloudSlash;
   static const columns = PhosphorIconsRegular.columns;
   static const copy = PhosphorIconsRegular.copy;
+  static const scissors = PhosphorIconsRegular.scissors;
   static const desktop = PhosphorIconsRegular.desktop;
   static const dotsThree = PhosphorIconsRegular.dotsThree;
   static const downloadSimple = PhosphorIconsRegular.downloadSimple;

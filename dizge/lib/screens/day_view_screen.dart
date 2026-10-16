@@ -494,6 +494,17 @@ class _TaskCard extends StatelessWidget {
                         ],
                       ],
                     ),
+                    // Bölünmüş işin parçaları (İşi böl): soldaki süre net
+                    // çalışma, burada takvimdeki yeri.
+                    if (task.hasGaps) ...[
+                      const SizedBox(height: S.hair),
+                      Text(
+                        task.segmentsString,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.inkDim, fontSize: T.micro),
+                      ),
+                    ],
                     const SizedBox(height: S.xs),
                     Row(
                       children: [

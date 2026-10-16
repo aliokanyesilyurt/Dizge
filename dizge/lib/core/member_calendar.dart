@@ -87,6 +87,13 @@ List<MemberBlock> memberBlocksOn(Iterable<MemberTask> entries, DateTime day) {
   final blocks = <MemberBlock>[];
   for (final e in entries) {
     if (!e.task.occursOn(day)) continue;
+    // Bölünmüş işin her parçası ayrı blok: aradaki saat boş görünür.
+    if (e.task.hasGaps) {
+      for (final (from, to) in e.task.segments) {
+        blocks.add(MemberBlock(entry: e, start: from, end: to));
+      }
+      continue;
+    }
     for (final h in e.task.occurrenceHours) {
       final dur = e.task.durationHours < kMinBlockHours
           ? kMinBlockHours
@@ -260,6 +267,13 @@ List<BusySpan> busySpansFor(
     final day = monday.add(Duration(days: d));
     for (final t in tasks) {
       if (!t.hasDuration || !t.occursOn(day)) continue;
+      // Ara meşgul değil: ortak boş saat orada da bulunabilsin.
+      if (t.hasGaps) {
+        for (final (from, to) in t.segments) {
+          spans.add(BusySpan(d, from, to));
+        }
+        continue;
+      }
       for (final h in t.occurrenceHours) {
         spans.add(BusySpan(d, h, h + t.durationHours));
       }

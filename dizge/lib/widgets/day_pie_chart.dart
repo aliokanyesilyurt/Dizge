@@ -140,98 +140,101 @@ class ClockPiePainter extends CustomPainter {
       final done = task.isDoneOn(date);
       final alpha = fade ? 0.16 : (done ? 0.28 : 0.88);
 
-      final startAngle = (task.startHour! / 24) * 2 * pi - (pi / 2);
-      final duration = task.endHour! - task.startHour!;
-      final sweepAngle = (duration / 24) * 2 * pi;
+      // Bölünmüş işte her parça kendi dilimi; ara boş kalır (İşi böl).
+      for (final (from, to) in task.segments) {
+        final startAngle = (from / 24) * 2 * pi - (pi / 2);
+        final duration = to - from;
+        final sweepAngle = (duration / 24) * 2 * pi;
 
-      canvas.drawArc(
-        rect,
-        startAngle,
-        sweepAngle,
-        true,
-        Paint()..color = task.color.withValues(alpha: alpha),
-      );
-
-      // Dilim kenarı — seçili olan vurgu rengiyle öne çıkar.
-      canvas.drawArc(
-        rect,
-        startAngle,
-        sweepAngle,
-        true,
-        Paint()
-          ..color = isSel ? palette.accent : face.withValues(alpha: 0.75)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = isSel ? 2.5 : 1,
-      );
-
-      // Rutinleri dilim üstünde ince tarama ile ayırt et.
-      if (task.isRoutine && !fade) {
-        canvas.save();
-        canvas.clipPath(
-          Path()
-            ..moveTo(center.dx, center.dy)
-            ..arcTo(rect, startAngle, sweepAngle, false)
-            ..close(),
+        canvas.drawArc(
+          rect,
+          startAngle,
+          sweepAngle,
+          true,
+          Paint()..color = task.color.withValues(alpha: alpha),
         );
-        final hatch = Paint()
-          ..color = (palette.isDark ? Colors.white : Colors.black).withValues(
-            alpha: 0.14,
-          )
-          ..strokeWidth = 1;
-        for (double x = -radius * 2; x < radius * 2; x += 7) {
-          canvas.drawLine(
-            Offset(center.dx + x, center.dy - radius),
-            Offset(center.dx + x + radius * 2, center.dy + radius),
-            hatch,
-          );
-        }
-        canvas.restore();
-      }
 
-      // Etiket (yeterince büyük dilimlerde).
-      if (duration >= 1) {
-        final sliceFill = Color.alphaBlend(
-          task.color.withValues(alpha: alpha),
-          face,
+        // Dilim kenarı — seçili olan vurgu rengiyle öne çıkar.
+        canvas.drawArc(
+          rect,
+          startAngle,
+          sweepAngle,
+          true,
+          Paint()
+            ..color = isSel ? palette.accent : face.withValues(alpha: 0.75)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = isSel ? 2.5 : 1,
         );
-        final labelColor = fade
-            ? palette.inkFaint.withValues(alpha: 0.5)
-            : inkOn(sliceFill);
 
-        // Etiket dilimin ekseni boyunca yazılır: yatay yazı dar dilimden
-        // taşıp komşu dilimlerin üstüne biniyordu.
-        final mid = startAngle + sweepAngle / 2;
-        final inner = radius * 0.24;
-        final outer = radius * 0.94;
-        final tp = TextPainter(
-          text: TextSpan(
-            text: done ? '✓ ${task.title}' : task.title,
-            style: TextStyle(
-              color: labelColor,
-              fontSize: T.dense,
-              fontWeight: FontWeight.w700,
-              decoration: done ? TextDecoration.lineThrough : null,
-            ),
-          ),
-          maxLines: 1,
-          ellipsis: '…',
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: outer - inner);
-        // Dilimin yazının ortasındaki genişliği satır yüksekliğini
-        // taşımıyorsa etiket hiç çizilmez; yarım yazı, yazısızlıktan kötü.
-        final lr = inner + tp.width / 2;
-        final chord = 2 * lr * sin(min(sweepAngle, pi) / 2);
-        if (chord >= tp.height * 1.05) {
-          // Sol yarıda yazı baş aşağı dönmesin diye 180° çevrilir.
-          final leftHalf = cos(mid) < 0;
+        // Rutinleri dilim üstünde ince tarama ile ayırt et.
+        if (task.isRoutine && !fade) {
           canvas.save();
-          canvas.translate(
-            center.dx + cos(mid) * lr,
-            center.dy + sin(mid) * lr,
+          canvas.clipPath(
+            Path()
+              ..moveTo(center.dx, center.dy)
+              ..arcTo(rect, startAngle, sweepAngle, false)
+              ..close(),
           );
-          canvas.rotate(leftHalf ? mid + pi : mid);
-          tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+          final hatch = Paint()
+            ..color = (palette.isDark ? Colors.white : Colors.black).withValues(
+              alpha: 0.14,
+            )
+            ..strokeWidth = 1;
+          for (double x = -radius * 2; x < radius * 2; x += 7) {
+            canvas.drawLine(
+              Offset(center.dx + x, center.dy - radius),
+              Offset(center.dx + x + radius * 2, center.dy + radius),
+              hatch,
+            );
+          }
           canvas.restore();
+        }
+
+        // Etiket (yeterince büyük dilimlerde).
+        if (duration >= 1) {
+          final sliceFill = Color.alphaBlend(
+            task.color.withValues(alpha: alpha),
+            face,
+          );
+          final labelColor = fade
+              ? palette.inkFaint.withValues(alpha: 0.5)
+              : inkOn(sliceFill);
+
+          // Etiket dilimin ekseni boyunca yazılır: yatay yazı dar dilimden
+          // taşıp komşu dilimlerin üstüne biniyordu.
+          final mid = startAngle + sweepAngle / 2;
+          final inner = radius * 0.24;
+          final outer = radius * 0.94;
+          final tp = TextPainter(
+            text: TextSpan(
+              text: done ? '✓ ${task.title}' : task.title,
+              style: TextStyle(
+                color: labelColor,
+                fontSize: T.dense,
+                fontWeight: FontWeight.w700,
+                decoration: done ? TextDecoration.lineThrough : null,
+              ),
+            ),
+            maxLines: 1,
+            ellipsis: '…',
+            textDirection: TextDirection.ltr,
+          )..layout(maxWidth: outer - inner);
+          // Dilimin yazının ortasındaki genişliği satır yüksekliğini
+          // taşımıyorsa etiket hiç çizilmez; yarım yazı, yazısızlıktan kötü.
+          final lr = inner + tp.width / 2;
+          final chord = 2 * lr * sin(min(sweepAngle, pi) / 2);
+          if (chord >= tp.height * 1.05) {
+            // Sol yarıda yazı baş aşağı dönmesin diye 180° çevrilir.
+            final leftHalf = cos(mid) < 0;
+            canvas.save();
+            canvas.translate(
+              center.dx + cos(mid) * lr,
+              center.dy + sin(mid) * lr,
+            );
+            canvas.rotate(leftHalf ? mid + pi : mid);
+            tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+            canvas.restore();
+          }
         }
       }
     }

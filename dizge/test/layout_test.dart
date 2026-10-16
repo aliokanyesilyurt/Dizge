@@ -111,6 +111,8 @@ void main() {
         // Izgaranın kendisi; M1'de aynı yüzey dosyalara bölündü.
         'lib/widgets/week_grid/event_block.dart',
         'lib/widgets/week_grid/grid_chrome.dart',
+        // Bölünmüş işin ara hapı (İşi böl): bloklarla aynı yoğun yüzey.
+        'lib/widgets/week_grid/gap_tile.dart',
         'lib/widgets/habit_heatmap.dart',
         'lib/widgets/day_pie_chart.dart',
         'lib/widgets/report_charts.dart',

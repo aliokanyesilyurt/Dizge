@@ -25,6 +25,7 @@ class Ev {
   /// Izgarada sürükleyip bırakma — ürünün kilit etkileşimi, ayrı ölçülür.
   static const taskMoved = 'task_moved';
   static const taskResized = 'task_resized';
+  static const taskSplit = 'task_split';
 
   /// Havuz: takvimden çekme ve geri koyma. İkisi ayrı olay, çünkü asıl soru
   /// "havuza atılan iş geri geliyor mu, yoksa orası bir çöp kutusu mu".

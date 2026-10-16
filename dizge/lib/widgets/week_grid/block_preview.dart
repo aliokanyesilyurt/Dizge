@@ -27,6 +27,7 @@ class Preview extends StatelessWidget {
     required this.onToggleDone,
     this.cancelled = false,
     this.onCancel,
+    this.onSplit,
   });
 
   final Task task;
@@ -50,6 +51,10 @@ class Preview extends StatelessWidget {
   /// bilmiyor (plan K3). Havuz bağlanmamışken null.
   final VoidCallback? onCancel;
 
+  /// "İşi böl" — dokunmatikte sağ tık yok, uzun basmayı bilmeyen de buradan
+  /// ulaşsın. Bölünemeyen işte null.
+  final VoidCallback? onSplit;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -58,6 +63,12 @@ class Preview extends StatelessWidget {
     // Bloğun kendisinde yer yok diye kırpılan alanlar burada tam görünür.
     final details = <(IconData, String)>[
       (Ic.clock, task.timeString),
+      // Bölünmüş işte parçalar ve net süre: "09:00–12:00 · 13:00–15:00".
+      if (task.hasGaps)
+        (
+          Ic.scissors,
+          '${task.segmentsString} · ${task.durationString} çalışma',
+        ),
       if (task.repeat.type != RepeatType.once)
         (Ic.repeat, task.repeat.describe(task.date)),
       if (task.categoryName.isNotEmpty) (Ic.tag, task.categoryName),
@@ -175,6 +186,14 @@ class Preview extends StatelessWidget {
                     size: ShadButtonSize.sm,
                     onPressed: onCancel,
                     child: Text(cancelLabel(cancelled)),
+                  ),
+                ),
+              if (onSplit != null)
+                Pressable(
+                  child: ShadButton.ghost(
+                    size: ShadButtonSize.sm,
+                    onPressed: onSplit,
+                    child: const Text('İşi böl'),
                   ),
                 ),
               Pressable(

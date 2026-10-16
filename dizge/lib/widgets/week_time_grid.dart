@@ -14,6 +14,7 @@ import 'proposal_sheets.dart';
 import 'week_grid/block_preview.dart';
 import 'week_grid/event_block.dart';
 import 'week_grid/free_band.dart';
+import 'week_grid/gap_tile.dart';
 import 'week_grid/grid_chrome.dart';
 import 'week_grid/interaction.dart';
 
@@ -55,6 +56,8 @@ class WeekTimeGrid extends StatefulWidget {
     this.proposals,
     this.onTapProposal,
     this.dayTints,
+    this.onSplit,
+    this.onTapGap,
   });
 
   /// Gösterilen haftanın pazartesisi (saat kırpılmış).
@@ -135,6 +138,13 @@ class WeekTimeGrid extends StatefulWidget {
   /// Gün gün sütun rengi: milli bayram, resmî tatil ya da doğum günü
   /// (`dayTintOf`). Null olan gün boyanmaz.
   final List<Color?>? dayTints;
+
+  /// "İşi böl" seçildi: [hour] bölünecek nokta (15 dakikaya oturtulmuş).
+  /// Null ise satır menüde görünmez.
+  final void Function(Task task, DateTime day, double hour)? onSplit;
+
+  /// Bölünmüş işin [index]'inci arasına dokunuldu.
+  final void Function(Task task, DateTime day, int index)? onTapGap;
 
   @override
   State<WeekTimeGrid> createState() => _WeekTimeGridState();
@@ -236,9 +246,11 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       _drag = DragState(
         task: task,
         sourceDayIndex: dayIndex,
+        // Bölünmüş işte hangi parçadan tutulursa tutulsun bütün iş kayar;
+        // tutma noktası işin başına göre ölçülüyor.
         grabDy: (local.dy - blockTop).clamp(
           0.0,
-          _m.hourHeight * task.durationHours,
+          _m.hourHeight * task.spanHours,
         ),
         dayIndex: dayIndex,
         startHour: start,
@@ -272,7 +284,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     final rawHour = _m.hourAt(local.dy - drag.grabDy);
     final nextHour = clampStartWithin(
       snapHour(rawHour),
-      drag.task.durationHours,
+      drag.task.spanHours,
       dayStart: _m.dayStart,
       dayEnd: _m.dayEnd,
     );
@@ -367,9 +379,20 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     if (resize == null) return;
     final start = resize.task.startHour ?? 0;
     resize.accumulatedDy += details.delta.dy;
-    final next = snapHour(
-      resize.startDuration + resize.accumulatedDy / _m.hourHeight,
-    ).clamp(kMinDurationHours, _m.dayEnd - start);
+    // Bölünmüş işte tutamaç son parçada: son aranın önüne geçemez, aralar da
+    // gün içinde yer kaplıyor.
+    final task = resize.task;
+    final floor = math.max(kMinDurationHours, task.minDurationWithGaps);
+    final next =
+        snapHour(resize.startDuration + resize.accumulatedDy / _m.hourHeight)
+            .clamp(
+              floor,
+              math.max(
+                floor,
+                _m.dayEnd - start - (task.spanHours - task.durationHours),
+              ),
+            )
+            .toDouble();
     if (next != resize.duration) {
       setState(() => resize.duration = next);
     }
@@ -382,6 +405,28 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     if (resize.duration != resize.task.durationHours) {
       widget.onResize(resize.task, resize.duration);
     }
+  }
+
+  // --- İşi böl ---------------------------------------------------------------
+
+  /// Menüden "İşi böl": basılan nokta varsa orası, yoksa en uzun parçanın
+  /// ortası. 15 dakikaya oturtulur.
+  void _onSplit(Task task, DateTime day, Offset? globalPosition) {
+    final onSplit = widget.onSplit;
+    if (onSplit == null) return;
+    double hour;
+    final local = globalPosition == null ? null : _toCanvas(globalPosition);
+    if (local != null) {
+      hour = _m.hourAt(local.dy);
+    } else {
+      final segs = task.segments;
+      if (segs.isEmpty) return;
+      final longest = segs.reduce(
+        (a, b) => (b.$2 - b.$1) > (a.$2 - a.$1) ? b : a,
+      );
+      hour = (longest.$1 + longest.$2) / 2;
+    }
+    onSplit(task, day, snapHour(hour));
   }
 
   // --- Boş alana dokunma -----------------------------------------------------
@@ -625,11 +670,21 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       // kez olan bir iş (Z6) o gün birden çok blok çiziyor ve her biri
       // çakışma paylaşımına kendi başına giriyor. Tek seferlik işte liste tek
       // öğeli olduğu için davranış değişmiyor.
-      final occurrences = <(Task, double)>[];
+      //
+      // Bölünmüş işte (İşi böl) her **parça** ayrı bir kayıt: araya konan iş
+      // parçalarla çakışmıyor, sıkıştırılmıyor — ara zaten onun için açıldı.
+      final occurrences = <_Part>[];
       for (final t in widget.tasksByDay[dayIndex]) {
         if (!t.scheduled) continue;
+        if (t.hasGaps) {
+          final segs = segmentsOf(t.startHour!, _liveDuration(t), t.liveGaps);
+          for (var i = 0; i < segs.length; i++) {
+            occurrences.add(_Part(t, segs[i].$1, segs[i].$2, i, segs.length));
+          }
+          continue;
+        }
         for (final hour in t.occurrenceHours) {
-          occurrences.add((t, hour));
+          occurrences.add(_Part(t, hour, null, 0, 1));
         }
       }
       final proposalsHere = <String, TaskProposal>{
@@ -639,23 +694,32 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
           if (p.task.startHour != null) p.task.id: p,
       };
       for (final p in proposalsHere.values) {
-        occurrences.add((p.task, p.task.startHour!));
+        occurrences.add(_Part(p.task, p.task.startHour!, null, 0, 1));
       }
       if (occurrences.isEmpty) continue;
 
       // Çakışanları sütunlara paylaştır (saf mantık, core/time_grid.dart).
-      final slots = layoutEvents<(Task, double)>(
+      final slots = layoutEvents<_Part>(
         occurrences,
-        startOf: (o) => o.$2,
+        startOf: (o) => o.start,
         // Görünen yükseklik: süresiz iş (Z2) de en az 15 dakikalık yer
         // kaplıyor; çakışma sıfır uzunlukla hesaplansaydı aynı saatteki iki
         // an üst üste binerdi.
-        endOf: (o) => o.$2 + math.max(o.$1.durationHours, kMinDurationHours),
+        endOf: (o) =>
+            o.end ??
+            o.start + math.max(o.task.durationHours, kMinDurationHours),
       );
 
+      // Bölünmüş işin parçalarının yeri: aradaki çizgi önceki parçanın
+      // hizasından iner.
+      final partBoxes = <(String, int), (double, double)>{};
+      final gapTasks = <Task>{};
+
       for (final slot in slots) {
-        final task = slot.item.$1;
-        final hour = slot.item.$2;
+        final part = slot.item;
+        final task = part.task;
+        final hour = part.start;
+        final split = part.count > 1;
         final proposal = proposalsHere[task.id];
 
         // Aynı işin birden çok bloğu varsa sürükleme ve süre çekme kapalı.
@@ -668,10 +732,9 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         final dimmed = task.exceedsEnergy(widget.energyLimit);
         final skipped = task.isSkippedOn(day);
 
-        // Süre değiştiriliyorsa canlı önizleme göster.
-        final duration = (_resize?.task.id == task.id)
-            ? _resize!.duration
-            : task.durationHours;
+        // Süre değiştiriliyorsa canlı önizleme göster. Bölünmüş işte parçanın
+        // boyu kendi aralığı; parçalar zaten canlı süreyle hesaplandı.
+        final duration = split ? part.end! - part.start : _liveDuration(task);
 
         // Google Takvim'deki gibi bloklar sütun kenarlarına yapışmaz; aralarında
         // ince bir nefes payı kalır.
@@ -688,6 +751,12 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
           _m.hourHeight * kMinDurationHours,
           duration * _m.hourHeight - 2,
         );
+
+        if (split) {
+          partBoxes[(task.id, part.index)] = (left, width);
+          gapTasks.add(task);
+        }
+        final lastPart = part.index == part.count - 1;
 
         if (proposal != null) {
           blocks.add(
@@ -757,6 +826,16 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                 onResizeStart: many ? () {} : () => _onResizeStart(task),
                 onResizeUpdate: _onResizeUpdate,
                 onResizeEnd: _onResizeEnd,
+                timeLabel: split
+                    ? '${Task.formatTime(part.start)} – '
+                          '${Task.formatTime(part.end!)}'
+                    : null,
+                continued: part.index > 0,
+                resizable: !split || lastPart,
+                // Çoklu saatte ve süresiz işte bölmek tanımsız (plan §3).
+                onSplit: (widget.onSplit == null || many || !task.hasDuration)
+                    ? null
+                    : (g) => _onSplit(task, day, g),
               ),
             ),
           ),
@@ -785,13 +864,77 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
           );
         }
       }
+
+      // Aralar blokların **altına** giriyor: araya konan iş çizginin üstünde
+      // dursun.
+      for (final task in gapTasks) {
+        final gaps = task.liveGaps;
+        final segs = segmentsOf(task.startHour!, _liveDuration(task), gaps);
+        for (var i = 0; i + 1 < segs.length && i < gaps.length; i++) {
+          final box = partBoxes[(task.id, i)];
+          if (box == null) continue;
+          final top = _m.yFor(segs[i].$2);
+          blocks.insert(
+            0,
+            Positioned(
+              key: ValueKey('gap-${task.id}@$dayIndex#$i'),
+              left: box.$1,
+              top: top,
+              width: box.$2,
+              height: math.max(0.0, _m.yFor(segs[i + 1].$1) - top),
+              child: Opacity(
+                opacity: _drag?.task.id == task.id ? 0.28 : 1,
+                child: GapTile(
+                  color: task.color,
+                  length: gaps[i].length,
+                  onTap: () => widget.onTapGap?.call(task, day, i),
+                ),
+              ),
+            ),
+          );
+        }
+      }
     }
     return blocks;
   }
 
+  /// Süre çekiliyorsa canlı süre, değilse işin süresi.
+  double _liveDuration(Task task) =>
+      (_resize?.task.id == task.id) ? _resize!.duration : task.durationHours;
+
   Widget _dragGhost(double canvasWidth, DragState drag) {
     final columnWidth = _columnWidth(canvasWidth);
-    final end = drag.startHour + drag.task.durationHours;
+    final end = drag.startHour + drag.task.spanHours;
+    // Bölünmüş işin hayaleti de parçalı: bırakınca nereye oturacağı belli
+    // olsun. Saat rozeti ilk parçada, işin başı ve sonu.
+    if (drag.task.hasGaps) {
+      final segs = drag.task.segmentsAt(drag.startHour);
+      return Positioned.fill(
+        child: IgnorePointer(
+          child: Stack(
+            children: [
+              for (var i = 0; i < segs.length; i++)
+                Positioned(
+                  left: drag.dayIndex * columnWidth + 2,
+                  top: _m.yFor(segs[i].$1),
+                  width: columnWidth - 4,
+                  height: math.max(
+                    i == 0 ? 30.0 : 12.0,
+                    (segs[i].$2 - segs[i].$1) * _m.hourHeight - 1,
+                  ),
+                  child: DragPreview(
+                    task: drag.task,
+                    label: i == 0
+                        ? '${Task.formatTime(drag.startHour)} – '
+                              '${Task.formatTime(end)}'
+                        : '',
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     return Positioned(
       left: drag.dayIndex * columnWidth + 2,
       top: _m.yFor(drag.startHour),
@@ -850,4 +993,18 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       ),
     );
   }
+}
+
+/// Izgarada çizilecek bir parça: tek seferlik işte işin kendisi, çoklu saatte
+/// bir tekrar, bölünmüş işte bir parça.
+class _Part {
+  _Part(this.task, this.start, this.end, this.index, this.count);
+
+  final Task task;
+  final double start;
+
+  /// Bölünmüş işte parçanın sonu; değilse null (süreden hesaplanır).
+  final double? end;
+  final int index;
+  final int count;
 }

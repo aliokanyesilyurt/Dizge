@@ -405,3 +405,66 @@ class WindowRow extends StatelessWidget {
     );
   }
 }
+
+/// Bölünmüş işin araları ("İşi böl"): her biri birleştirilebilir.
+///
+/// Ara eklemek burada değil, takvimde: bölmenin anlamı "şu saatten" ve o
+/// saat en iyi blokta, parmağın altında seçiliyor. Burası gözden geçirme ve
+/// geri alma yeri.
+class GapsRow extends StatelessWidget {
+  const GapsRow({
+    super.key,
+    required this.shape,
+    required this.open,
+    required this.onTap,
+    required this.onMerge,
+  });
+
+  /// Saati, süresi ve araları editördeki hâliyle iş.
+  final Task shape;
+  final bool open;
+  final VoidCallback onTap;
+  final ValueChanged<int> onMerge;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final gaps = shape.liveGaps;
+    final segs = shape.segments;
+    final total = gaps.fold(0.0, (sum, g) => sum + g.length);
+
+    return PropertyRow(
+      icon: Ic.scissors,
+      label: 'Aralar',
+      value: '${gaps.length} ara · ${Task.formatDuration(total)}',
+      open: open,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < gaps.length && i + 1 < segs.length; i++)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${Task.formatTime(segs[i].$2)}–'
+                    '${Task.formatTime(segs[i + 1].$1)} · '
+                    '${Task.formatDuration(gaps[i].length)}',
+                    style: TextStyle(color: c.ink, fontSize: T.body),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => onMerge(i),
+                  child: const Text('Birleştir'),
+                ),
+              ],
+            ),
+          Text(
+            'Yeni ara: takvimde işe uzun bas → İşi böl',
+            style: TextStyle(color: c.inkFaint, fontSize: T.caption),
+          ),
+        ],
+      ),
+    );
+  }
+}

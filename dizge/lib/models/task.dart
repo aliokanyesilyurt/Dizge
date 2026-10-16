@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'node.dart';
+import 'task_gap.dart';
+
+export 'task_gap.dart';
 
 /// Elle çizilmiş açıklama (kalem/parmak ile). Strokes, [size] uzayında saklanır.
 class Sketch {
@@ -264,6 +267,16 @@ class Task implements Node {
   /// çıkarmak kalanların geçmişini kaydırırdı.
   final Set<String> completedSlots;
 
+  /// İşin arasındaki boşluklar ("İşi böl"); boş => tek parça.
+  ///
+  /// [durationHours] **net çalışma süresi** olarak kalıyor: rapor, hedef ve
+  /// Pomodoro aralardan habersiz doğru sayar. Takvimde kapladığı yer
+  /// [spanHours], parçalar [segments].
+  ///
+  /// Çoklu saatte ([hasManyTimes]) ve süresiz işte aralar yok sayılır; ikisi
+  /// aynı işi başka bir eksende çoğaltıyor, birleşimleri tanımsız.
+  List<TaskGap> gaps;
+
   Color color;
   String categoryName;
   Repeat repeat;
@@ -391,6 +404,7 @@ class Task implements Node {
     this.windowEnd,
     List<double>? timesOfDay,
     Set<String>? completedSlots,
+    List<TaskGap>? gaps,
     required this.color,
     this.categoryName = '',
     this.repeat = const Repeat.once(),
@@ -421,6 +435,7 @@ class Task implements Node {
        dueDate = dueDate == null ? null : dayKey(dueDate),
        timesOfDay = _normalizeTimes(timesOfDay),
        completedSlots = completedSlots ?? <String>{},
+       gaps = gaps ?? <TaskGap>[],
        completedOn = completedOn ?? <DateTime>{},
        skippedOn = skippedOn ?? <DateTime>{},
        tags = tags ?? <String>{},
@@ -450,8 +465,112 @@ class Task implements Node {
   /// Saatli ama süresiz: takvimde bir blok değil, bir **an**.
   bool get isPointInTime => scheduled && !hasDuration;
 
+  /// Duvar saatinde bitiş: aralar dahil ([spanHours]).
   double? get endHour =>
-      startHour == null ? null : (startHour! + durationHours).clamp(0.0, 24.0);
+      startHour == null ? null : (startHour! + spanHours).clamp(0.0, 24.0);
+
+  /// Geçerli aralar; çoklu saatte ve süresiz işte hiç yok.
+  List<TaskGap> get liveGaps => (hasManyTimes || !hasDuration)
+      ? const []
+      : normalizeGaps(gaps, durationHours);
+
+  bool get hasGaps => liveGaps.isNotEmpty;
+
+  /// Aralar dahil takvimde kapladığı süre.
+  double get spanHours =>
+      durationHours + liveGaps.fold(0.0, (sum, g) => sum + g.length);
+
+  /// [start]'tan (yoksa [startHour]'dan) başlayan parçalar. Arasız işte tek
+  /// parça; saatsiz işte boş.
+  List<(double, double)> segmentsAt([double? start]) {
+    final s = start ?? startHour;
+    if (s == null) return const [];
+    return segmentsOf(s, durationHours, liveGaps);
+  }
+
+  List<(double, double)> get segments => segmentsAt();
+
+  /// Süre çekilirken son parçanın kısalabileceği en alt sınır.
+  double get minDurationWithGaps {
+    final live = liveGaps;
+    return live.isEmpty ? 0 : live.last.after + kMinPartHours;
+  }
+
+  /// [wallHour]'da [length] saatlik ara açar. Olmuyorsa `false` döner, iş
+  /// değişmez.
+  ///
+  /// [keepEnd] "Bitiş kalsın": ara bloğun içinden oyulur, çalışma süresi
+  /// kısalır (09–15 ders + 12–13 öğle). Değilse "Bitiş kaysın": çalışma
+  /// süresi korunur, iş ara kadar uzar.
+  bool splitAt(double wallHour, double length, {required bool keepEnd}) {
+    final s = startHour;
+    if (s == null || hasManyTimes || !hasDuration) return false;
+    if (length < kMinPartHours - 1e-9) return false;
+    const eps = 1e-9;
+    final live = liveGaps;
+    final segs = segmentsOf(s, durationHours, live);
+    var worked = 0.0;
+    for (var i = 0; i < segs.length; i++) {
+      final (a, b) = segs[i];
+      if (wallHour - a >= kMinPartHours - eps &&
+          b - wallHour >= kMinPartHours - eps) {
+        final tail = keepEnd ? b - (wallHour + length) : b - wallHour;
+        if (tail < kMinPartHours - eps) return false;
+        final at = worked + (wallHour - a);
+        final next = <TaskGap>[
+          ...live.take(i),
+          TaskGap(after: at, length: length, carved: keepEnd),
+          for (final g in live.skip(i))
+            keepEnd ? g.copyWith(after: g.after - length) : g,
+        ];
+        if (keepEnd) durationHours -= length;
+        gaps = next;
+        return true;
+      }
+      worked += b - a;
+    }
+    return false;
+  }
+
+  /// [index]'teki arayı kaldırır; iş o noktada yeniden birleşir. Oyulmuş
+  /// arada süre geri verilir — bölmenin tam tersi.
+  bool mergeGap(int index) {
+    final live = liveGaps;
+    if (index < 0 || index >= live.length) return false;
+    final g = live[index];
+    gaps = [
+      ...live.take(index),
+      for (final o in live.skip(index + 1))
+        g.carved ? o.copyWith(after: o.after + g.length) : o,
+    ];
+    if (g.carved) durationHours += g.length;
+    return true;
+  }
+
+  /// [index]'teki aranın uzunluğunu [length] yapar. Oyulmuş arada fark
+  /// sonraki parçadan alınır/ona verilir (bitiş yerinde kalır); değilse iş
+  /// kayar.
+  bool resizeGap(int index, double length) {
+    final live = liveGaps;
+    if (index < 0 || index >= live.length) return false;
+    if (length < kMinPartHours - 1e-9) return false;
+    final g = live[index];
+    final delta = length - g.length;
+    if (g.carved) {
+      final nextAfter = index + 1 < live.length
+          ? live[index + 1].after
+          : durationHours;
+      if (nextAfter - g.after - delta < kMinPartHours - 1e-9) return false;
+    }
+    gaps = [
+      ...live.take(index),
+      g.copyWith(length: length),
+      for (final o in live.skip(index + 1))
+        g.carved ? o.copyWith(after: o.after - delta) : o,
+    ];
+    if (g.carved) durationHours -= delta;
+    return true;
+  }
 
   /// Bu iş o gün birden çok kez mi tekrarlanıyor?
   bool get hasManyTimes => timesOfDay.length > 1;
@@ -609,6 +728,11 @@ class Task implements Node {
   String get startString => startHour == null ? '' : formatTime(startHour!);
   String get endString => endHour == null ? '' : formatTime(endHour!);
   String get durationString => formatDuration(durationHours);
+
+  /// Bölünmüş işin parçaları: "09:00–12:00 · 13:00–15:00".
+  String get segmentsString => [
+    for (final (a, b) in segments) '${formatTime(a)}–${formatTime(b)}',
+  ].join(' · ');
   String get timeString => !scheduled
       ? 'Saatsiz'
       // Süresiz işte "14:00 – 14:00" yazmak bir aralık varmış gibi okunurdu.
@@ -636,6 +760,7 @@ class Task implements Node {
     windowEnd: windowEnd,
     timesOfDay: [...timesOfDay],
     completedSlots: {...completedSlots},
+    gaps: [...gaps],
     color: color,
     categoryName: categoryName,
     repeat: repeat,
@@ -693,6 +818,8 @@ class Task implements Node {
     // Saatler devralınır; hangi tekrarın yapıldığı **devralınmaz** —
     // [completedOn] gibi o da kaynağa ait.
     timesOfDay: [...timesOfDay],
+    // Aralar da saatler gibi işin şekli: kopya aynı öğle arasıyla doğar.
+    gaps: [...gaps],
     color: color,
     categoryName: categoryName,
     repeat: repeat,
@@ -724,6 +851,10 @@ class Task implements Node {
     'windowEnd': windowEnd,
     'timesOfDay': timesOfDay,
     'completedSlots': completedSlots.toList(),
+    // Yalnız bölünmüş işte yazılır: işlerin JSON'u büyümesin. Payload'da
+    // duruyor, sunucu göçü gerekmiyor; eski sürüm anahtarı tanımaz ve işi tek
+    // parça görür.
+    if (gaps.isNotEmpty) 'gaps': [for (final g in gaps) g.toJson()],
     'colorHex': colorToHex(color),
     'categoryName': categoryName,
     'repeat': repeat.toJson(),
@@ -778,6 +909,10 @@ class Task implements Node {
     completedSlots: (j['completedSlots'] as List?)
         ?.map((e) => e as String)
         .toSet(),
+    gaps: (j['gaps'] as List?)
+        ?.map(TaskGap.fromJson)
+        .whereType<TaskGap>()
+        .toList(),
     color: colorFromHex(j['colorHex'] as String?),
     categoryName: (j['categoryName'] as String?) ?? '',
     repeat: j['repeat'] == null

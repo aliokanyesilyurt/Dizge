@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/gap_label_controller.dart';
 import '../../core/holidays.dart';
 import '../../core/theme_mode_controller.dart';
 import '../../core/usage_mode_controller.dart';
@@ -160,6 +161,8 @@ class UsageModeCard extends ConsumerWidget {
           ),
           const SizedBox(height: S.sm),
           const _HolidaysTile(),
+          const SizedBox(height: S.sm),
+          const _GapLabelTile(),
         ],
       ),
     );
@@ -171,6 +174,56 @@ class UsageModeCard extends ConsumerWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => const _CategoriesSheet(),
+    );
+  }
+}
+
+/// "Arayı yaz" (İşi böl): bölünmüş işin boşluğunda süre yazısı. Varsayılan
+/// kapalı.
+class _GapLabelTile extends ConsumerWidget {
+  const _GapLabelTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final on = ref.watch(gapLabelProvider);
+    return AccountCard(
+      child: Row(
+        children: [
+          Icon(Ic.scissors, size: I.md, color: c.accent),
+          const SizedBox(width: S.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Arayı yaz',
+                  style: TextStyle(
+                    color: c.ink,
+                    fontSize: T.strong,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: S.hair),
+                Text(
+                  'Bölünmüş işin boşluğunda "Ara · 1 sa" yazsın',
+                  style: TextStyle(
+                    color: c.inkFaint,
+                    fontSize: T.caption,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: S.sm),
+          Switch(
+            key: const ValueKey('gap-label-switch'),
+            value: on,
+            onChanged: (v) => ref.read(gapLabelProvider.notifier).set(v),
+          ),
+        ],
+      ),
     );
   }
 }

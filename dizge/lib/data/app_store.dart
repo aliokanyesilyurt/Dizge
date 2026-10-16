@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
@@ -618,7 +619,8 @@ class AppStore extends ChangeNotifier {
     required double newStartHour,
   }) {
     final fromDay = task.date;
-    final start = clampStartWithin(newStartHour, task.durationHours);
+    // Aralar dahil: bölünmüş işin son parçası gün sonundan taşmasın.
+    final start = clampStartWithin(newStartHour, task.spanHours);
     final targetDay = Task.dayKey(toDay);
 
     if (task.isRoutine) {
@@ -707,7 +709,14 @@ class AppStore extends ChangeNotifier {
     final duration = newDurationHours.clamp(kMinDurationHours, 24.0);
     final start = task.startHour ?? 0.0;
     // Gün sonunu taşmasın: 23:00'te başlayan iş en fazla 1 saat olabilir.
-    task.durationHours = duration.clamp(kMinDurationHours, 24.0 - start);
+    // Bölünmüş işte aralar da gün içinde yer kaplıyor ve son parça son
+    // aranın önüne geçemiyor.
+    final gapHours = task.spanHours - task.durationHours;
+    final floor = math.max(kMinDurationHours, task.minDurationWithGaps);
+    task.durationHours = duration.clamp(
+      floor,
+      math.max(floor, 24.0 - start - gapHours),
+    );
     task.updatedAt = DateTime.now();
     TaskRepository.update(task);
     _record(EntityKind.task, MutationOp.upsert, task.id, task.toJson());
@@ -715,6 +724,46 @@ class AppStore extends ChangeNotifier {
       Ev.taskResized,
       props: {'duration_min': (task.durationHours * 60).round()},
     );
+    _touched();
+  }
+
+  // --- İşi böl ---------------------------------------------------------------
+
+  /// [wallHour]'da [length] saatlik ara açar (bkz. [Task.splitAt]). Olmuyorsa
+  /// iş değişmez ve `false` döner.
+  bool splitTask(
+    Task task,
+    double wallHour,
+    double length, {
+    required bool keepEnd,
+  }) {
+    if (!task.splitAt(wallHour, length, keepEnd: keepEnd)) return false;
+    _saveGaps(task);
+    _telemetry.capture(
+      Ev.taskSplit,
+      props: {'gap_min': (length * 60).round(), 'keep_end': keepEnd},
+    );
+    return true;
+  }
+
+  /// [index]'teki arayı kaldırır; iş o noktada birleşir.
+  bool mergeTaskGap(Task task, int index) {
+    if (!task.mergeGap(index)) return false;
+    _saveGaps(task);
+    return true;
+  }
+
+  /// [index]'teki aranın uzunluğunu değiştirir.
+  bool resizeTaskGap(Task task, int index, double length) {
+    if (!task.resizeGap(index, length)) return false;
+    _saveGaps(task);
+    return true;
+  }
+
+  void _saveGaps(Task task) {
+    task.updatedAt = DateTime.now();
+    TaskRepository.update(task);
+    _record(EntityKind.task, MutationOp.upsert, task.id, task.toJson());
     _touched();
   }
 
