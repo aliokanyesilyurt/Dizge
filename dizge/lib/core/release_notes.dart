@@ -71,6 +71,10 @@ const List<Note> kNextNotes = [
     'çıkmayı sorar.',
   ),
   Note.improved('Menü çekmecesi kenar çubuğu genişliğinde.'),
+  Note.improved(
+    'Ekip listesi yüklenirken döngü yerine iskelet; yeni '
+    'ekranlar da tek vurgu ve köşe diline uyuyor.',
+  ),
   Note.fixed('Hızlı eklemede "Alışkanlık yap" işi de o güne yazıyor.'),
   Note.fixed('Kopyalanan iş düzenleyicide alışkanlık yapılabiliyor.'),
   Note.fixed('İçe aktarma sırası düzeldi.'),
@@ -81,7 +85,6 @@ const List<Note> kNextNotes = [
 const List<String> kPlannedNotes = [
   'Kalem modu: ekipte birinin haftasına öneriyi kalemle yazmak.',
   'Asistan: işleri yazıyla anlatıp programa koydurmak.',
-  'Görünümün kalan cilası (Taste planı).',
   'Alışkanlıkta gün seçimi, şeritten sürükleme, havuza ekleme.',
 ];
 

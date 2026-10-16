@@ -54,7 +54,7 @@ class GapTile extends ConsumerWidget {
                   ),
                   decoration: BoxDecoration(
                     color: c.surface,
-                    borderRadius: R.radiusPill,
+                    borderRadius: R.radiusXs,
                     border: Border.all(color: color.withValues(alpha: 0.5)),
                   ),
                   child: Text(

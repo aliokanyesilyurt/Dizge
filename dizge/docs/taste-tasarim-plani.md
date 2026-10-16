@@ -136,3 +136,18 @@ ikon değişimi bu planın getirisine değmez).
 | T11 geçiş | `SoftPageTransitionsBuilder`: 8 px kayma + solma, her platformda aynı |
 | T12 havuz | Döndürülmüş yazı kalktı |
 | Ek | Liste satırları kart değil, ince çizgiyle ayrılan düz satır; Hesap'ta kart içinde kart kalmadı; telefon alt menüsü köşeli seçim |
+
+## 8. Denetim (16 Ekim)
+
+11 Ekim'den sonra eklenen Renk, Hedef, Ekip, İşi böl ve Yenilikler kodu
+kabul ölçütlerine göre yeniden tarandı.
+
+- Elle köşe: `color_picker` kaydırıcı tutamağı `R.radiusHair`.
+- Hap: ara etiketi ve Yenilikler tür etiketi `R.radiusXs`. Hap yalnız sayaç,
+  avatar ve anahtarda kalıyor.
+- Tek vurgu: Yenilikler'deki pembe "İyi" etiketi `inkDim`.
+- T6: ekip listesi döngü yerine `SkeletonList`; grup kaydet düğmesindeki
+  tam boy döngü düğme içi küçük döngüye indi.
+
+Material ikonu ve süs parıltısı kalmadı; `free_band` parıltısı ortak boş
+saati gösteren bir durum, kalıyor. **Plan kapandı.**

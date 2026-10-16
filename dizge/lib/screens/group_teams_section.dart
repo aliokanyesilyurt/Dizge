@@ -9,6 +9,7 @@ import '../models/team.dart';
 import '../theme.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/proposal_sheets.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/user_avatar.dart';
 
 /// Ekibin rengi: seçildiyse o, yoksa kimlikten türeyen kararlı renk.
@@ -71,9 +72,10 @@ class GroupTeamsSection extends ConsumerWidget {
         ),
         const SizedBox(height: S.sm),
         teams.when(
+          // Taste T6: liste yüklenirken döngü değil, listenin şekli.
           loading: () => const Padding(
             padding: EdgeInsets.all(S.md),
-            child: Center(child: CircularProgressIndicator()),
+            child: SkeletonList(rows: 2),
           ),
           // Göç 09 çalışmadan da grup sayfası açılmalı; burası yalnız söyler.
           error: (e, _) => Text(

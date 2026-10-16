@@ -486,7 +486,11 @@ class _SettingsSectionState extends ConsumerState<_SettingsSection> {
           child: FilledButton(
             onPressed: _busy ? null : _save,
             child: _busy
-                ? const CircularProgressIndicator()
+                ? const SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Text('Kaydet'),
           ),
         ),

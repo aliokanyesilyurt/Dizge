@@ -508,7 +508,7 @@ class _HueStrip extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: R.radiusHair,
                         border: Border.all(color: c.ink, width: 1),
                       ),
                     ),

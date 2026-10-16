@@ -226,7 +226,7 @@ class _NoteRow extends StatelessWidget {
     final n = note;
     final color = switch (n?.kind) {
       NoteKind.added => c.accent,
-      NoteKind.improved => c.secondary,
+      NoteKind.improved => c.inkDim,
       NoteKind.fixed => c.warning,
       null => c.inkFaint,
     };
@@ -277,7 +277,7 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: S.xs, vertical: S.hair),
     decoration: BoxDecoration(
-      borderRadius: R.radiusPill,
+      borderRadius: R.radiusXs,
       border: Border.all(color: color.withValues(alpha: 0.6)),
     ),
     child: Text(
