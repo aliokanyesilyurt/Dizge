@@ -111,6 +111,27 @@ if ($Tur -ne 'yok') {
     }
     $version = $parts -join '.'
     $build = [string]([int]$build + 1)
+}
+
+# Notsuz sürüm çıkmasın (Yenilikler planı): en yeni kaydın numarası bu sürüm
+# olmalı. Numara pubspec'e yazılmadan önce bakılıyor; durursa hiçbir şey
+# değişmemiş olur.
+$notesPath = Join-Path $project 'lib\core\release_notes.dart'
+$notes = Get-Content $notesPath -Raw
+if ($notes -notmatch "(?s)kReleaseNotes = \[\s*ReleaseNote\(\s*version: '([^']+)',\s*build: (\d+),") {
+    Write-Error 'release_notes.dart içinde sürüm listesi okunamadı.'
+    exit 1
+}
+if ($Matches[1] -ne $version -or $Matches[2] -ne $build) {
+    Write-Error @"
+Yenilikler'de bu sürümün notu yok: $version+$build.
+lib\core\release_notes.dart'ta kReleaseNotes'un en üstüne bu sürümün kaydını
+yaz (kNextNotes'taki maddeleri taşı), sonra yeniden çalıştır.
+"@
+    exit 1
+}
+
+if ($Tur -ne 'yok') {
     $pubspec = $pubspec -replace '(?m)^version:\s*\S+', "version: $version+$build"
     [System.IO.File]::WriteAllText(
         (Join-Path $project 'pubspec.yaml'),

@@ -20,6 +20,11 @@ kurar. Windows, Android ve web aynı numarayı taşır.
 
 ## Yayın
 
+**Önce notu yaz.** `lib/core/release_notes.dart`'ta `kReleaseNotes`'un en
+üstüne yeni sürümün kaydını ekle, `kNextNotes`'taki maddeleri oraya taşı.
+Betik en üstteki kaydın numarası çıkacak sürümle aynı değilse pubspec'e
+dokunmadan durur. Notlar uygulamada Hesap → Sürüm → Yenilikler'de görünür.
+
 ```
 powershell -ExecutionPolicy Bypass -File tools\surum_cikar.ps1 -Target all -Tur ozellik -Yayinla
 ```

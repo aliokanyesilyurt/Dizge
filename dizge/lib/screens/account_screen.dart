@@ -14,6 +14,7 @@ import 'account/appearance_section.dart';
 import 'account/notifications_section.dart';
 import 'account/privacy_section.dart';
 import 'account/profile_section.dart';
+import 'account/release_notes_screen.dart';
 import 'account/release_section.dart';
 import 'account/session_section.dart';
 
@@ -119,6 +120,8 @@ class AccountScreen extends ConsumerWidget {
                 // --- Sürüm ---
                 const GroupLabel('Sürüm'),
                 const ReleaseCard(),
+                const SizedBox(height: S.sm),
+                const ReleaseNotesTile(),
                 const SizedBox(height: S.lg),
                 Center(
                   child: Text(

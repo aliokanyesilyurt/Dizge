@@ -1,0 +1,204 @@
+/// Sürüm notları: her sürümün getirdiği, sırada bekleyenler (Yenilikler
+/// planı, `docs/yenilikler-plani.md`).
+///
+/// Uygulamanın içinde duruyor, ağdan gelmiyor: notlar eski sürümde de
+/// internetsiz okunabilsin. Sürüm çıkarırken `surum_cikar.ps1` en üstte yeni
+/// numaranın kaydı yoksa durur — notsuz sürüm çıkmaz. "Sonraki sürümde"
+/// maddeleri o sırada yeni kayda taşınır.
+library;
+
+/// Maddenin türü; sayfada maddenin önündeki etiket.
+enum NoteKind {
+  added('Yeni'),
+  improved('İyi'),
+  fixed('Onarım');
+
+  const NoteKind(this.label);
+  final String label;
+}
+
+class Note {
+  const Note.added(this.text) : kind = NoteKind.added;
+  const Note.improved(this.text) : kind = NoteKind.improved;
+  const Note.fixed(this.text) : kind = NoteKind.fixed;
+
+  final NoteKind kind;
+  final String text;
+}
+
+class ReleaseNote {
+  const ReleaseNote({
+    required this.version,
+    required this.build,
+    required this.date,
+    required this.items,
+    this.footnote,
+  });
+
+  final String version;
+
+  /// Yapı numarası; sürüm sistemi öncesinin özeti için 1.
+  final int build;
+
+  /// Gösterilecek tarih; sürüm sistemi öncesi için bir dönem.
+  final String date;
+  final List<Note> items;
+  final String? footnote;
+}
+
+/// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
+const List<Note> kNextNotes = [
+  Note.added(
+    'İşi böl: bir işi aralarla parçalara ayır. Bloğa uzun bas, '
+    'bırak, menüden İşi böl.',
+  ),
+  Note.added('Hedefler: sıralı adımları programa yazdıkça dolan büyük görev.'),
+  Note.added(
+    'Ekipler: grup içinde ekipler, ekibe iş önerme, işi ekibe '
+    'bağlama.',
+  ),
+  Note.added(
+    '16 hazır renk ve ortak renk seçici. İşe, kategoriye, '
+    'alışkanlığa, rozete ve gruba özel renk.',
+  ),
+  Note.added('Hesap → Sürüm → Yenilikler: bu sayfa.'),
+  Note.improved(
+    'Telefonda kaydırarak gezinme: menü kenardan, sekmeler '
+    'sırayla, ay ve hafta tüm sayfadan.',
+  ),
+  Note.improved(
+    'Geri tuşu önce önceki sekmeye döner, ikinci basışta '
+    'çıkmayı sorar.',
+  ),
+  Note.improved('Menü çekmecesi kenar çubuğu genişliğinde.'),
+  Note.fixed('Hızlı eklemede "Alışkanlık yap" işi de o güne yazıyor.'),
+  Note.fixed('Kopyalanan iş düzenleyicide alışkanlık yapılabiliyor.'),
+  Note.fixed('İçe aktarma sırası düzeldi.'),
+];
+
+/// Planı yazılmış, henüz yapılmamış işler.
+const List<String> kPlannedNotes = [
+  'Kalem modu: ekipte birinin haftasına öneriyi kalemle yazmak.',
+  'Asistan: işleri yazıyla anlatıp programa koydurmak.',
+  'Görünümün kalan cilası (Taste planı).',
+  'Alışkanlıkta gün seçimi, şeritten sürükleme, havuza ekleme.',
+];
+
+/// Çıkan sürümler, en yeni en üstte.
+const List<ReleaseNote> kReleaseNotes = [
+  ReleaseNote(
+    version: '1.3.6',
+    build: 10,
+    date: '11 Ekim 2026',
+    items: [
+      Note.improved('İş tamamlanınca aynı adlı alışkanlık da işaretleniyor.'),
+    ],
+  ),
+  ReleaseNote(
+    version: '1.3.5',
+    build: 9,
+    date: '11 Ekim 2026',
+    items: [
+      Note.added('Alışkanlık bir güne ve saate eklenebiliyor.'),
+      Note.improved('Yıllık görünümde üç iş noktası, aylıkta özel gün tonu.'),
+      Note.improved('Doğum günü su yeşili; yukarı itince ayrıntılar açılıyor.'),
+    ],
+  ),
+  ReleaseNote(
+    version: '1.3.4',
+    build: 8,
+    date: '11 Ekim 2026',
+    items: [
+      Note.added(
+        'Yeni görünüm: Geist yazı tipi, Phosphor simgeler, sert '
+        'köşeler, düz listeler, iskelet yükleme.',
+      ),
+      Note.added(
+        'Sık eklenen işe alışkanlık önerisi; Rutin kutusu ikiye '
+        'bölündü.',
+      ),
+      Note.improved(
+        'Webde "Beni hatırla" Google girişinde de var, varsayılan '
+        'açık, 30 gün.',
+      ),
+      Note.improved('Özel gün tonu bütün görünümlerde: aylık, günlük, yıllık.'),
+      Note.fixed(
+        'Eşitleme, özel gün rengi, kadran etiketleri ve kategori '
+        'seçici onarıldı.',
+      ),
+    ],
+    footnote: '1.3.3 numarası atlandı: o derleme yarıda kaldı.',
+  ),
+  ReleaseNote(
+    version: '1.3.2',
+    build: 6,
+    date: '9 Ekim 2026',
+    items: [
+      Note.added('Özel günün türü: doğum günü, milli bayram, resmî tatil.'),
+    ],
+  ),
+  ReleaseNote(
+    version: '1.3.1',
+    build: 5,
+    date: '9 Ekim 2026',
+    items: [Note.added('Özel gün sütunu türüne göre renkleniyor.')],
+  ),
+  ReleaseNote(
+    version: '1.3.0',
+    build: 4,
+    date: '9 Ekim 2026',
+    items: [
+      Note.added('Üyenin haftası: işler Gizli, Başlık ya da Açık görünür.'),
+      Note.added(
+        'Ortak boş saatler: grubun hepsinin boş olduğu saatler '
+        'parlıyor.',
+      ),
+      Note.added('Göreve öneri ve onay.'),
+    ],
+  ),
+  ReleaseNote(
+    version: '1.2.0',
+    build: 3,
+    date: '7 Ekim 2026',
+    items: [
+      Note.added(
+        'Hesap → Sürüm: bu sürüm, yayındaki sürüm, APK ve Windows '
+        'indirme.',
+      ),
+      Note.improved(
+        'APK yayın anahtarıyla imzalı. 1.1.0\'dan geçerken bir '
+        'kez silip kurmak gerekiyor.',
+      ),
+    ],
+  ),
+  ReleaseNote(
+    version: '1.1.0',
+    build: 2,
+    date: '7 Ekim 2026',
+    items: [
+      Note.added('Sürüm numarası, güncelleme uyarısı ve indirme sayfası.'),
+      Note.added(
+        'Yıllık tekrar ve özel günler: doğum günü, yıldönümü, '
+        'bayramlar.',
+      ),
+      Note.improved(
+        'Kategoriler Hazır ve Özel diye ayrıldı; özel kategori '
+        'düzenlenip silinebiliyor.',
+      ),
+    ],
+  ),
+  ReleaseNote(
+    version: '1.0',
+    build: 1,
+    date: 'Ağustos–Eylül 2026',
+    items: [
+      Note.added('Haftalık ızgara, havuz ve Günü Kurtar.'),
+      Note.added('Alışkanlık şeridi ve enerji.'),
+      Note.added('Hesap ve eşitleme; gruplar, davet ve Google girişi.'),
+      Note.added('Ajanda modu ve el yazısı tanıma (Windows ve Android).'),
+      Note.added('Bildirimler, son gün, saat penceresi, gün içinde tekrar.'),
+      Note.added('Telefon düzeni ve web sürümü.'),
+    ],
+    footnote: 'Sürüm sistemi öncesi; tek özet.',
+  ),
+];
