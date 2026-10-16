@@ -377,22 +377,27 @@ class _EventBlockState extends State<EventBlock> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    for (final mark in marks) ...[
-                      mark,
-                      const SizedBox(width: S.xs),
-                    ],
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: titleStyle,
+                // Başlık kalan yüksekliğe sığdırılıyor: süre küçültülürken blok
+                // 34 px'in hemen üstündeyken iki satırlık başlık + saat
+                // satırı sığmıyordu (RenderFlex taşması). Saat satırı önde.
+                Flexible(
+                  child: Row(
+                    children: [
+                      for (final mark in marks) ...[
+                        mark,
+                        const SizedBox(width: S.xs),
+                      ],
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: titleStyle,
+                        ),
                       ),
-                    ),
-                    ...owner,
-                  ],
+                      ...owner,
+                    ],
+                  ),
                 ),
                 Text(
                   widget.timeLabel ?? task.timeString,

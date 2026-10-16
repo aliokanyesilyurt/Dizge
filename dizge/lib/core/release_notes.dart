@@ -74,6 +74,7 @@ const List<Note> kNextNotes = [
   Note.fixed('Hızlı eklemede "Alışkanlık yap" işi de o güne yazıyor.'),
   Note.fixed('Kopyalanan iş düzenleyicide alışkanlık yapılabiliyor.'),
   Note.fixed('İçe aktarma sırası düzeldi.'),
+  Note.fixed('İşi çok küçültürken blok bozulmuyor.'),
 ];
 
 /// Planı yazılmış, henüz yapılmamış işler.
