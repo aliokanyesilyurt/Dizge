@@ -153,8 +153,14 @@ const String kFeaturesKey = 'settings.features';
 /// ve sonraki [refresh]'te gönderilir. Bekleyen değişiklik varken sunucudan
 /// gelen eski kopya onu ezmez.
 class FeaturesController extends StateNotifier<FeaturePrefs> {
-  FeaturesController(this._store, this._gateway) : super(_read(_store).$1) {
-    _pending = _read(_store).$2;
+  /// [initial] yalnız testler için: diskte ne olursa olsun bu tercihle başla
+  /// (ör. kapı testlerinde Başlangıç'ı görülmüş say).
+  FeaturesController(
+    this._store,
+    this._gateway, {
+    @visibleForTesting FeaturePrefs? initial,
+  }) : super(initial ?? _read(_store).$1) {
+    _pending = initial == null && _read(_store).$2;
   }
 
   final LocalStore _store;

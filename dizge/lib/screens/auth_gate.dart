@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/auth_service.dart';
+import '../core/features.dart';
 import '../core/web_mode.dart';
 import '../data/app_store.dart';
 import '../data/local_store.dart';
@@ -13,6 +14,7 @@ import '../data/sync/remote_gateway.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
 import 'app_shell.dart';
+import 'onboarding_screen.dart';
 import 'password_screens.dart';
 import 'welcome_screen.dart';
 
@@ -64,7 +66,7 @@ class AuthGate extends ConsumerWidget {
       // Oturum akışı düşerse içeride sayılmak yanlış taraf: kapı kapanır.
       // Misafir bunun dışında — o zaten oturuma dayanmıyor, akış düştü diye
       // onu dışarı atmak sebepsiz bir ceza olurdu.
-      AsyncError() => isGuest ? const AppShell() : const WelcomeScreen(),
+      AsyncError() => isGuest ? const HomeGate() : const WelcomeScreen(),
 
       // Kurtarma kodu doğrulandı ama yeni parola henüz yok: takvimden önce
       // parola (P3). Yoksa kurtarma "sonra Hesap'tan değiştir" diye yarım
@@ -72,7 +74,7 @@ class AuthGate extends ConsumerWidget {
       AsyncValue(:final value) when value != null && resetPending =>
         const SetNewPasswordScreen(),
       AsyncValue(:final value) =>
-        value != null || isGuest ? const AppShell() : const WelcomeScreen(),
+        value != null || isGuest ? const HomeGate() : const WelcomeScreen(),
     };
 
     return AnimatedSwitcher(
@@ -206,6 +208,79 @@ Future<FirstSyncPlan?> _askWhichWins(BuildContext context, WidgetRef ref) {
       ],
     ),
   );
+}
+
+/// İçeri girmiş kullanıcının ilk ekranı: Başlangıç (Ö2) ya da takvim.
+///
+/// Akış yalnız **yeni** kullanıcıya açılır. Yeni olmanın ölçüsü iki şey:
+/// tercih "görüldü" demiyor ve cihazda hiç kayıt yok. Kaydı olan eski
+/// kullanıcıya zorla açılmaz; onun için tercih sessizce "görüldü" yapılır,
+/// başka cihazında da sorulmaz.
+///
+/// Karar bir kez verilir (kilit): ilk senkron arkadan veri indirirken
+/// akışın ortasında takvime atlamak, kullanıcının elinden ekranı çekmek olurdu.
+/// Önce sunucudaki tercih okunur — başka cihazda akışı bitirmiş biri burada
+/// tekrar görmesin. Okuma ağa takılırsa kısa sürede vazgeçilir.
+class HomeGate extends ConsumerStatefulWidget {
+  const HomeGate({super.key});
+
+  /// Sunucudaki tercihi beklemenin üst sınırı. Çevrimdışı açılış bunu
+  /// beklemez: tercih yerelde "görüldü" diyorsa hiç sorulmuyor.
+  static const settingsWait = Duration(seconds: 4);
+
+  @override
+  ConsumerState<HomeGate> createState() => _HomeGateState();
+}
+
+class _HomeGateState extends ConsumerState<HomeGate> {
+  /// null = karar bekleniyor.
+  bool? _onboard;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(featuresProvider).onboardingDone) {
+      _onboard = false;
+    } else {
+      _decide();
+    }
+  }
+
+  Future<void> _decide() async {
+    final features = ref.read(featuresProvider.notifier);
+    try {
+      await features.refresh().timeout(HomeGate.settingsWait);
+    } catch (_) {
+      // Zaman aşımı: yerel bilgiyle karar ver.
+    }
+    if (!mounted) return;
+    final prefs = ref.read(featuresProvider);
+    final store = ref.read(appStoreProvider);
+    final hasData =
+        store.tasks.isNotEmpty ||
+        store.notes.isNotEmpty ||
+        store.habits.isNotEmpty;
+    if (!prefs.onboardingDone && hasData) {
+      await features.replace(prefs.copyWith(onboardingDone: true));
+    }
+    if (!mounted) return;
+    setState(() => _onboard = !ref.read(featuresProvider).onboardingDone);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Akış bitince (onboardingDone) takvime geçilir.
+    final done = ref.watch(featuresProvider).onboardingDone;
+    final child = switch (_onboard) {
+      null => const _Splash(),
+      true when !done => const OnboardingScreen(),
+      _ => const AppShell(),
+    };
+    return AnimatedSwitcher(
+      duration: Motion.slow,
+      child: KeyedSubtree(key: ValueKey(child.runtimeType), child: child),
+    );
+  }
 }
 
 /// Oturum okunurken görünen ara kare.

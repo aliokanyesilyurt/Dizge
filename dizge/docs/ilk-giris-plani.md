@@ -1,6 +1,6 @@
 # İlk Giriş Planı — Başlangıç akışı ve özellik seçimi
 
-**Durum:** Onaylandı (18 Ekim 2026). Ö1 indi; göç 10 panoda bekliyor. Ö2 sırada.
+**Durum:** Onaylandı (18 Ekim 2026). Ö1 ve Ö2 indi; göç 10 panoda bekliyor. Sırada Etkinlik Bağlantısı B1–B3, sonra Ö3.
 
 ## İstek (kullanıcı, 18 Ekim)
 
@@ -102,3 +102,18 @@ arkasındaki sunucu işi ondan önce hazır olmalı.
   sunucuda kayıt yoksa taşınır.
 - Kapatılan bölüm kenar çubuğundan kalkar; o an açıksa haftaya dönülür;
   Alışkanlıklar kapalıyken haftalık şerit de gizlenir.
+
+## Ö2 — uygulama notları (indi, 18 Ekim)
+
+- `HomeGate` (`auth_gate.dart`): kapı içeri aldığında takvimden önce karar
+  verir. Yerelde "görüldü" ise hiç beklemez. Değilse sunucudaki tercihi en çok
+  4 sn bekler, sonra: cihazda kayıt varsa sessizce "görüldü" yapar (eski
+  kullanıcıya zorla açılmaz), yoksa akışı açar. Karar bir kez verilir; ilk
+  senkron arkadan veri indirse de akış yarıda kesilmez.
+- Adımlar Hesap'taki kartların **kendisi** (`ThemeCard`, `UsageModeCard`,
+  `FeaturesCard`): iki yerde iki ayrı düğme olmasın. Seçim anında yazılır.
+- Grup adımı mevcut `showAcceptInviteDialog` ve `GroupCreateSheet`'i açar.
+  Misafirde kilitli: "Giriş yapınca açılır" + Giriş yap (misafirlik biter,
+  akış girişten sonra yeniden sorulur).
+- Testler: `pumpApp` varsayılan olarak akışı görülmüş sayar
+  (`onboarded: true`); akışı sınayan `baslangic_test.dart` kapatır.

@@ -49,6 +49,10 @@ class ReleaseNote {
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
 const List<Note> kNextNotes = [
   Note.added(
+    'Başlangıç: yeni hesapta tema, bölümler ve grup bir kez sorulur. '
+    'Giriş yaptıysan yeni cihazda tekrar sorulmaz.',
+  ),
+  Note.added(
     "Özellikler: kullanmadığın bölümü Hesap → Özellikler'den gizle. "
     'Giriş yaptıysan seçimin bütün cihazlarına taşınır.',
   ),

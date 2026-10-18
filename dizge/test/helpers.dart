@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:dizge/core/auth_service.dart';
+import 'package:dizge/core/features.dart';
 import 'package:dizge/core/telemetry.dart';
 import 'package:dizge/data/app_store.dart';
+import 'package:dizge/data/persistence_providers.dart';
 import 'package:dizge/theme.dart';
 import 'package:dizge/theme/shad_bridge.dart';
 import 'package:flutter/material.dart';
@@ -66,8 +68,23 @@ Future<ProviderContainer> pumpApp(
   void Function(AppStore store)? seed,
   List<Override> overrides = const [],
   Brightness brightness = Brightness.dark,
+  bool onboarded = true,
 }) async {
-  final container = ProviderContainer(overrides: overrides);
+  // Başlangıç (Ö2) varsayılan olarak görülmüş: kapı testleri girişten sonra
+  // takvimi bekliyor. Akışın kendisini sınayan test `onboarded: false` verir.
+  final container = ProviderContainer(
+    overrides: [
+      if (onboarded)
+        featuresProvider.overrideWith(
+          (ref) => FeaturesController(
+            ref.watch(localStoreProvider),
+            const LocalOnlySettingsGateway(),
+            initial: const FeaturePrefs(onboardingDone: true),
+          ),
+        ),
+      ...overrides,
+    ],
+  );
   addTearDown(container.dispose);
 
   seed?.call(container.read(appStoreProvider));
