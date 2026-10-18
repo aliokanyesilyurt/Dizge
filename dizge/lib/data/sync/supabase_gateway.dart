@@ -1,4 +1,5 @@
 import '../../core/app_config.dart';
+import '../../core/features.dart';
 import '../../core/teams.dart';
 import '../../models/group.dart';
 import '../../models/node.dart';
@@ -15,7 +16,7 @@ import 'supabase_api.dart';
 /// Sorumluluğu üç şey: mutasyonu tele koymak, sunucunun cevabını
 /// [PushResult]'a çevirmek, çekilen satırları `AppStore.loadJson`'ın beklediği
 /// şekle derlemek. Ağ, kimlik ve paket tipleri [SupabaseApi]'nin arkasında.
-class SupabaseGateway implements RemoteGateway, TeamGateway {
+class SupabaseGateway implements RemoteGateway, TeamGateway, SettingsGateway {
   const SupabaseGateway(this._api);
 
   final SupabaseApi _api;
@@ -190,6 +191,24 @@ class SupabaseGateway implements RemoteGateway, TeamGateway {
   @override
   Future<void> setMyVisibility(String groupId, VisibilityLevel level) =>
       _api.rpc('set_my_visibility', {'gid': groupId, 'lvl': level.wire});
+
+  // --- Ayarlar (Ö1, göç 10) --------------------------------------------------
+
+  @override
+  Future<Map<String, dynamic>> fetchSettings() async {
+    if (!isConfigured) return const {};
+    final raw = await _api.rpc('my_settings', const {});
+    return raw is Map ? raw.cast<String, dynamic>() : const {};
+  }
+
+  /// Oturum yoksa hata: tercih `pending` kalsın, oturum açılınca gitsin.
+  @override
+  Future<void> saveSettings(Map<String, dynamic> patch) async {
+    if (!isConfigured) {
+      throw const RemoteException('Oturum yok.', fatal: true);
+    }
+    await _api.rpc('save_my_settings', {'p': patch});
+  }
 
   // --- Ekipler (B1, göç 09) ---------------------------------------------------
 

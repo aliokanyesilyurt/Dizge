@@ -11,6 +11,7 @@ import '../data/sync/sync_engine.dart';
 import '../theme.dart';
 import 'account/account_tiles.dart';
 import 'account/appearance_section.dart';
+import 'account/features_section.dart';
 import 'account/notifications_section.dart';
 import 'account/privacy_section.dart';
 import 'account/profile_section.dart';
@@ -58,6 +59,11 @@ class AccountScreen extends ConsumerWidget {
                 const ThemeCard(),
                 const SizedBox(height: S.md),
                 const UsageModeCard(),
+                const SizedBox(height: S.xl),
+
+                // --- Özellikler (Ö1) ---
+                const GroupLabel('Özellikler'),
+                const FeaturesCard(),
                 const SizedBox(height: S.xl),
 
                 // --- Bildirimler ---

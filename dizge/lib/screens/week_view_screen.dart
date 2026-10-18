@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/day_rescue.dart';
 import '../core/energy_filter_controller.dart';
+import '../core/features.dart';
 import '../core/grid_density_controller.dart';
 import '../core/holidays.dart';
 import '../core/member_calendar.dart';
@@ -598,7 +599,9 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
           // Şerit `PageView`'in dışında: hafta sayfaları kaysa da tik
           // her zaman bugüne yazılır (bkz. [DailyHabitStrip]). Alçak ekranda
           // yok: aynı tikler Ajanda'da ve Alışkanlıklar'da (plan K3).
-          if (!isShortScreen(context))
+          // Alışkanlıklar kapalıysa (Ö1) şerit de yok.
+          if (!isShortScreen(context) &&
+              ref.watch(featuresProvider).isOn(Feature.habits))
             DailyHabitStrip(
               habits: ref.watch(habitsProvider),
               day: today,

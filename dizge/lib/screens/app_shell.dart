@@ -8,6 +8,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../core/app_version.dart';
 import '../core/auth_service.dart';
 import '../core/connectivity.dart';
+import '../core/features.dart';
 import '../core/group_context.dart';
 import '../core/navigation_controller.dart';
 import '../core/pool_labels.dart';
@@ -100,6 +101,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       // Adlar da aynı anda (Y4.4d): profiller yalnız grup bağlamında görünüyor,
       // onlara ayrı bir tazeleme takvimi icat etmeye değmez.
       unawaited(ref.read(profileDirectoryProvider.notifier).refresh());
+      // Özellikler (Ö1) de: başka cihazda kapatılan bölüm burada da gizlensin.
+      unawaited(ref.read(featuresProvider.notifier).refresh());
     });
   }
 
@@ -227,6 +230,13 @@ class _AppShellState extends ConsumerState<AppShell> {
         ShadSonner.maybeOf(
           context,
         )?.show(ShadToast(title: Text(decisionMessage(p, name))));
+      }
+    });
+    // Açık olan bölüm başka cihazdan kapatıldıysa (Ö1) haftaya dön: gizli bir
+    // bölümün ekranında kalmak, çubukta karşılığı olmayan bir sayfa demek.
+    ref.listen(featuresProvider, (_, next) {
+      if (!next.shows(ref.read(navigationProvider).section)) {
+        _select(AppSection.week);
       }
     });
     final c = context.colors;
@@ -582,6 +592,16 @@ class _Sidebar extends ConsumerWidget {
     // Havuz rozeti: sayı canlı, çünkü iş haftalık ızgaradan sürüklenerek de
     // havuza düşebiliyor.
     final pooled = ref.watch(poolProvider).length;
+    // Kapatılan bölüm (Ö1) çubuktan kalkar; verisi yerinde durur.
+    final features = ref.watch(featuresProvider);
+    final listItems = [
+      for (final i in _listItems)
+        if (features.shows(i.section)) i,
+    ];
+    final knowledgeItems = [
+      for (final i in _knowledgeItems)
+        if (features.shows(i.section)) i,
+    ];
 
     return AnimatedContainer(
       duration: Motion.base,
@@ -626,7 +646,7 @@ class _Sidebar extends ConsumerWidget {
                         ),
                       const SizedBox(height: S.lg),
                       if (!collapsed) const _SectionLabel('Listeler'),
-                      for (final item in _listItems)
+                      for (final item in listItems)
                         _NavTile(
                           item: item,
                           selected: selected == item.section,
@@ -638,15 +658,17 @@ class _Sidebar extends ConsumerWidget {
                           // cevaplıyor.
                           badge: item.section == AppSection.pool ? pooled : 0,
                         ),
-                      const SizedBox(height: S.lg),
-                      if (!collapsed) const _SectionLabel('Bilgi & Analiz'),
-                      for (final item in _knowledgeItems)
-                        _NavTile(
-                          item: item,
-                          selected: selected == item.section,
-                          collapsed: collapsed,
-                          onTap: () => onSelect(item.section),
-                        ),
+                      if (knowledgeItems.isNotEmpty) ...[
+                        const SizedBox(height: S.lg),
+                        if (!collapsed) const _SectionLabel('Bilgi & Analiz'),
+                        for (final item in knowledgeItems)
+                          _NavTile(
+                            item: item,
+                            selected: selected == item.section,
+                            collapsed: collapsed,
+                            onTap: () => onSelect(item.section),
+                          ),
+                      ],
                       const SizedBox(height: S.md),
                     ],
                   ),

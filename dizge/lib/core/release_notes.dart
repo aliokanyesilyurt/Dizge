@@ -49,6 +49,10 @@ class ReleaseNote {
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
 const List<Note> kNextNotes = [
   Note.added(
+    "Özellikler: kullanmadığın bölümü Hesap → Özellikler'den gizle. "
+    'Giriş yaptıysan seçimin bütün cihazlarına taşınır.',
+  ),
+  Note.added(
     'İşi böl: bir işi aralarla parçalara ayır. Bloğa uzun bas, '
     'bırak, menüden İşi böl.',
   ),

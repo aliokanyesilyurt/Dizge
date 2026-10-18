@@ -120,7 +120,7 @@ void main() {
   group('hesap ekranı anahtarı', () {
     /// Ayarlar listesi uzun ve `ListView` tembel çiziyor.
     void useTallScreen(WidgetTester tester) =>
-        useScreenSize(tester, const Size(900, 1800));
+        useScreenSize(tester, const Size(900, 2400));
 
     testWidgets('geçit bağlıyken anahtar çevrilebilir', (tester) async {
       // Kusurun kendisi: geçit kurulmadığında `onChanged` null kalıyor ve
