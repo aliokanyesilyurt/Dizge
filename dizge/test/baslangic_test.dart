@@ -70,7 +70,7 @@ void main() {
     );
 
     expect(find.byType(OnboardingScreen), findsOneWidget);
-    expect(find.text('1/4'), findsOneWidget);
+    expect(find.text('1/5'), findsOneWidget);
 
     await tapText(tester, 'İleri'); // Görünüm
     // Özellikler: Notlar'ı kapat.
@@ -84,6 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapText(tester, 'İleri');
     await tapText(tester, 'Atla'); // Grup
+    await tapText(tester, 'Atla'); // Davetler
     expect(find.text('Notlar'), findsOneWidget); // özette kapalı bölüm
 
     await tapText(tester, 'Takvime geç');

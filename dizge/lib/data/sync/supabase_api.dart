@@ -98,6 +98,9 @@ abstract class SupabaseApi {
   /// sunucuya göndermemeli.
   Future<void> upsertProfile({String? displayName, int? avatarColor});
 
+  /// Bir Edge Function'ı oturumun kimliğiyle çağırır; gövdeyi döner.
+  Future<dynamic> invokeFunction(String name, Map<String, dynamic> body);
+
   /// "Sunucuda bir şey değişti" sinyali (Y2). Veri taşımaz.
   Stream<void> get remoteChanges;
 }
@@ -117,6 +120,12 @@ class LiveSupabaseApi implements SupabaseApi {
   @override
   Future<dynamic> rpc(String function, Map<String, dynamic> params) =>
       _guard(() => _client.rpc(function, params: params));
+
+  @override
+  Future<dynamic> invokeFunction(String name, Map<String, dynamic> body) =>
+      _guard(
+        () async => (await _client.functions.invoke(name, body: body)).data,
+      );
 
   @override
   Future<List<Map<String, dynamic>>> fetchAll(String table) async {
@@ -267,6 +276,13 @@ class LiveSupabaseApi implements SupabaseApi {
       throw RemoteException(e.message, fatal: true);
     } on PostgrestException catch (e) {
       throw RemoteException(e.message, fatal: _isPermanent(e));
+    } on FunctionException catch (e) {
+      // Fonksiyonun kendi hata metni (`{error: ...}`) varsa o; 5xx geçicidir.
+      final details = e.details;
+      final message = details is Map && details['error'] is String
+          ? details['error'] as String
+          : (e.reasonPhrase ?? 'Sunucu işlevi ${e.status} döndü');
+      throw RemoteException(message, fatal: e.status < 500);
     } catch (e) {
       // Ağ, DNS, zaman aşımı, TLS… hepsi geçici sayılır: kuyruk beklesin.
       throw RemoteException('$e');

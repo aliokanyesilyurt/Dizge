@@ -53,12 +53,21 @@ enum Feature {
 /// açık başlasın. Açık küme tutulsaydı yeni özellik kimsede görünmezdi.
 @immutable
 class FeaturePrefs {
-  const FeaturePrefs({this.off = const {}, this.onboardingDone = false});
+  const FeaturePrefs({
+    this.off = const {},
+    this.onboardingDone = false,
+    this.invitesOn = false,
+  });
 
   final Set<Feature> off;
 
   /// Başlangıç akışı (Ö2) tamamlandı ya da atlandı.
   final bool onboardingDone;
+
+  /// Mail davetleri takvime düşsün mü (etkinlik bağlantısı). Varsayılan
+  /// **kapalı**: kullanıcının isteğine bağlı. Sunucu da bu anahtara bakıyor
+  /// (göç 11, `event_sources_due`); kapalıyken hiçbir link çekilmez.
+  final bool invitesOn;
 
   bool isOn(Feature f) => !off.contains(f);
 
@@ -68,18 +77,23 @@ class FeaturePrefs {
     return f == null || isOn(f);
   }
 
-  bool get isDefault => off.isEmpty && !onboardingDone;
+  bool get isDefault => off.isEmpty && !onboardingDone && !invitesOn;
 
-  FeaturePrefs copyWith({Set<Feature>? off, bool? onboardingDone}) =>
-      FeaturePrefs(
-        off: off ?? this.off,
-        onboardingDone: onboardingDone ?? this.onboardingDone,
-      );
+  FeaturePrefs copyWith({
+    Set<Feature>? off,
+    bool? onboardingDone,
+    bool? invitesOn,
+  }) => FeaturePrefs(
+    off: off ?? this.off,
+    onboardingDone: onboardingDone ?? this.onboardingDone,
+    invitesOn: invitesOn ?? this.invitesOn,
+  );
 
   /// Sunucudaki `user_settings.payload` ile aynı anahtarlar.
   Map<String, dynamic> toJson() => {
     'featuresOff': [for (final f in off) f.name]..sort(),
     'onboardingDone': onboardingDone,
+    'invitesOn': invitesOn,
   };
 
   /// Tanınmayan ad atlanır: başka sürümün kapattığı bir bölüm burada yoksa
@@ -90,6 +104,7 @@ class FeaturePrefs {
         ?Feature.values.where((f) => f.name == name).firstOrNull,
     },
     onboardingDone: j['onboardingDone'] == true,
+    invitesOn: j['invitesOn'] == true,
   );
 
   /// Sunucu satırı bu tercihi hiç taşımıyor mu (hiç kaydedilmemiş).
@@ -100,10 +115,12 @@ class FeaturePrefs {
   bool operator ==(Object other) =>
       other is FeaturePrefs &&
       other.onboardingDone == onboardingDone &&
+      other.invitesOn == invitesOn &&
       setEquals(other.off, off);
 
   @override
-  int get hashCode => Object.hash(onboardingDone, Object.hashAllUnordered(off));
+  int get hashCode =>
+      Object.hash(onboardingDone, invitesOn, Object.hashAllUnordered(off));
 }
 
 /// Tercihin sunucu kapısı. [RemoteGateway]'den ayrı ([TeamGateway] gibi):
@@ -185,6 +202,9 @@ class FeaturesController extends StateNotifier<FeaturePrefs> {
     on ? off.remove(f) : off.add(f);
     return _change(state.copyWith(off: off));
   }
+
+  /// Mail davetlerini açar ya da kapatır.
+  Future<void> setInvites(bool on) => _change(state.copyWith(invitesOn: on));
 
   /// Başlangıç akışının sonunda (Ö2) bütün seçimler tek seferde yazılır.
   Future<void> replace(FeaturePrefs next) => _change(next);

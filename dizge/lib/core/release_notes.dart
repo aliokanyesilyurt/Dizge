@@ -49,6 +49,10 @@ class ReleaseNote {
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
 const List<Note> kNextNotes = [
   Note.added(
+    "Mail davetleri: Hesap → Bağlantı'dan Google Takvim linkini ekle; "
+    "davetler takvime kendiliğinden düşer, cevaplamadıkların Havuz'da bekler.",
+  ),
+  Note.added(
     'Başlangıç: yeni hesapta tema, bölümler ve grup bir kez sorulur. '
     'Giriş yaptıysan yeni cihazda tekrar sorulmaz.',
   ),

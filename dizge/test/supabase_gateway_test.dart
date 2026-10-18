@@ -36,6 +36,11 @@ class _FakeApi implements SupabaseApi {
     return result;
   }
 
+  /// Edge Function çağrıları da aynı deftere `fn:<ad>` olarak düşer.
+  @override
+  Future<dynamic> invokeFunction(String name, Map<String, dynamic> body) =>
+      rpc('fn:$name', body);
+
   @override
   Stream<void> get remoteChanges => const Stream.empty();
 
@@ -674,6 +679,59 @@ void main() {
         'joined': true,
       });
       expect(api.calls[3].params, {'tid': 't9'});
+    });
+  });
+
+  group('etkinlik kaynakları (B3, göç 11)', () {
+    test('liste maskeli linkle okunur', () async {
+      final api = _FakeApi()
+        ..onRpc = (fn, _) => fn == 'my_event_sources'
+            ? [
+                {
+                  'id': 's1',
+                  'label': 'Google',
+                  'url': 'calendar.google.com/…/ics',
+                  'colorHex': 'FF38BDF8',
+                  'lastSyncAt': '2026-10-18T10:00:00Z',
+                  'lastError': null,
+                  'lastCount': 4,
+                },
+              ]
+            : null;
+      final sources = await SupabaseGateway(api).fetchEventSources();
+
+      expect(api.calls.single.fn, 'my_event_sources');
+      expect(sources.single.maskedUrl, 'calendar.google.com/…/ics');
+      expect(sources.single.lastCount, 4);
+    });
+
+    test('ekleme, gizleme ve çekme doğru kapıya gider', () async {
+      final api = _FakeApi()
+        ..onRpc = (fn, _) => fn == 'add_event_source' ? 's9' : null;
+      final g = SupabaseGateway(api);
+
+      final id = await g.addEventSource(
+        label: 'Google',
+        url: 'https://calendar.google.com/x.ics',
+        colorHex: 'FF38BDF8',
+        timeZone: 'Europe/Istanbul',
+      );
+      await g.hideEventSource(id);
+      await g.pullEventSources(id: id);
+      await g.pullEventSources();
+
+      expect(id, 's9');
+      expect(api.calls.map((c) => c.fn), [
+        'add_event_source',
+        'hide_event_source',
+        'fn:etkinlik-cek',
+        'fn:etkinlik-cek',
+      ]);
+      expect(api.calls[0].params['p_tz'], 'Europe/Istanbul');
+      expect(api.calls[1].params, {'sid': 's9'});
+      expect(api.calls[2].params, {'source_id': 's9'});
+      // Kimliksiz çekim: bütün linkler; anahtar hiç gönderilmez.
+      expect(api.calls[3].params, isEmpty);
     });
   });
 }

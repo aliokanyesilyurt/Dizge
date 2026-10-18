@@ -1,4 +1,5 @@
 import '../../core/app_config.dart';
+import '../../core/event_sources.dart';
 import '../../core/features.dart';
 import '../../core/teams.dart';
 import '../../models/group.dart';
@@ -16,7 +17,8 @@ import 'supabase_api.dart';
 /// Sorumluluğu üç şey: mutasyonu tele koymak, sunucunun cevabını
 /// [PushResult]'a çevirmek, çekilen satırları `AppStore.loadJson`'ın beklediği
 /// şekle derlemek. Ağ, kimlik ve paket tipleri [SupabaseApi]'nin arkasında.
-class SupabaseGateway implements RemoteGateway, TeamGateway, SettingsGateway {
+class SupabaseGateway
+    implements RemoteGateway, TeamGateway, SettingsGateway, EventSourceGateway {
   const SupabaseGateway(this._api);
 
   final SupabaseApi _api;
@@ -209,6 +211,53 @@ class SupabaseGateway implements RemoteGateway, TeamGateway, SettingsGateway {
     }
     await _api.rpc('save_my_settings', {'p': patch});
   }
+
+  // --- Etkinlik kaynakları (B3, göç 11) --------------------------------------
+
+  @override
+  Future<List<EventSource>> fetchEventSources() async {
+    if (!isConfigured) return const [];
+    final rows = await _api.rpc('my_event_sources', const {});
+    return [
+      for (final r in (rows as List? ?? const []))
+        if (r is Map) EventSource.fromJson(r.cast<String, dynamic>()),
+    ];
+  }
+
+  @override
+  Future<String> addEventSource({
+    required String label,
+    required String url,
+    required String colorHex,
+    required String timeZone,
+  }) async {
+    final id = await _api.rpc('add_event_source', {
+      'p_label': label,
+      'p_url': url,
+      'p_color': colorHex,
+      'p_tz': timeZone,
+    });
+    return id as String;
+  }
+
+  @override
+  Future<void> updateEventSource(
+    String id, {
+    String? label,
+    String? colorHex,
+  }) => _api.rpc('update_event_source', {
+    'sid': id,
+    'p_label': label,
+    'p_color': colorHex,
+  });
+
+  @override
+  Future<void> hideEventSource(String id) =>
+      _api.rpc('hide_event_source', {'sid': id});
+
+  @override
+  Future<void> pullEventSources({String? id}) =>
+      _api.invokeFunction('etkinlik-cek', {'source_id': ?id});
 
   // --- Ekipler (B1, göç 09) ---------------------------------------------------
 

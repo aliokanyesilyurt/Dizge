@@ -12,6 +12,7 @@ import '../theme.dart';
 import 'account/account_tiles.dart';
 import 'account/appearance_section.dart';
 import 'account/features_section.dart';
+import 'account/invites_section.dart';
 import 'account/notifications_section.dart';
 import 'account/privacy_section.dart';
 import 'account/profile_section.dart';
@@ -64,6 +65,11 @@ class AccountScreen extends ConsumerWidget {
                 // --- Özellikler (Ö1) ---
                 const GroupLabel('Özellikler'),
                 const FeaturesCard(),
+                const SizedBox(height: S.xl),
+
+                // --- Bağlantı (B3): mail davetleri ---
+                const GroupLabel('Bağlantı'),
+                const InvitesCard(),
                 const SizedBox(height: S.xl),
 
                 // --- Bildirimler ---

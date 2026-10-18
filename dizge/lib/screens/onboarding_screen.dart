@@ -9,6 +9,7 @@ import '../widgets/group_dialogs.dart';
 import 'account/account_tiles.dart';
 import 'account/appearance_section.dart';
 import 'account/features_section.dart';
+import 'account/invites_section.dart';
 import 'auth_gate.dart';
 import 'group_create_sheet.dart';
 
@@ -34,6 +35,10 @@ enum _Step {
     'Kullanmayacağın bölümü kapat, menün sade kalsın. İçindekiler silinmez.',
   ),
   group('Grup', 'Ailenle, ekibinle ya da arkadaşlarınla ortak takvim.'),
+  invites(
+    'Davetler',
+    'Mailine gelen etkinlik davetleri takvimine düşsün mü? İstersen sonra.',
+  ),
   ready('Hazır', 'Seçimlerin aşağıda. Hepsi Hesap\'tan değiştirilebilir.');
 
   const _Step(this.title, this.subtitle);
@@ -149,6 +154,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ],
                           _Step.features => const [FeaturesCard()],
                           _Step.group => const [_GroupStep()],
+                          _Step.invites => const [InvitesCard()],
                           _Step.ready => const [_Summary()],
                         },
                       ),
@@ -323,6 +329,14 @@ class _Summary extends ConsumerWidget {
           line(
             'Kapalı bölümler',
             off.isEmpty ? 'Yok, hepsi açık' : off.join(', '),
+          ),
+          line(
+            'Mail davetleri',
+            guest
+                ? 'Giriş yapınca'
+                : prefs.invitesOn
+                ? 'Açık'
+                : 'Kapalı',
           ),
           line(
             'Grup',

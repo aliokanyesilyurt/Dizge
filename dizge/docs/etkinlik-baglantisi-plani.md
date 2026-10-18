@@ -1,6 +1,6 @@
 # Etkinlik Bağlantısı Planı
 
-**Durum:** Onaylandı (18 Ekim 2026). Sıra: İlk Giriş Ö1 → Ö2 → bu plan B1–B3.
+**Durum:** B1–B3 ve Ö3 indi (18 Ekim 2026). Sunucuda bekleyen: göç 11'i yapıştırmak, `etkinlik-cek`'i dağıtmak, zamanlayıcı sırları.
 
 ## İstek (kullanıcı, 18 Ekim)
 
@@ -173,3 +173,38 @@ Bağlantı
 
 - Cevaplanmamış davet → **havuza** (kullanıcı onayı, 18 Ekim).
 - Renk kaynak başına; posta adresi (B4) rafta.
+
+## Uygulama notları (indi, 18 Ekim)
+
+- **Göç 11** `event_sources` + `event_imports`. Sahibi okur, yazma yalnız
+  fonksiyonlardan. İstemci: `my_event_sources` (maskeli), `add_event_source`,
+  `update_event_source`, `hide_event_source`. Servis rolü:
+  `event_sources_due`, `import_events`, `mark_event_source`. Zamanlayıcı
+  `pg_cron` + `pg_net`, sırlar Vault'ta.
+- Sunucu kapısı `user_settings.payload.invitesOn` (Ö1'in tablosu): istemcideki
+  anahtar `FeaturePrefs.invitesOn`, bütün cihazlara taşınır.
+- **`supabase/functions/etkinlik-cek/`**: `ics.ts` (okuyucu, saat dilimi
+  `Intl` ile), `events.ts` (tekrar açılımı, katılım, işe çevirme), `index.ts`
+  (Deno; cron sırrı ya da kullanıcı JWT'si). Bağımlılıksız okuyucu Node ile
+  sınanıyor: `node --test supabase/functions/etkinlik-cek/events.test.ts`.
+  `index.ts` `npx deno@2.1.4 check` ile tür denetiminden geçti.
+- Takvim sahibi: Google'ın `X-WR-CALNAME`'i (birincil takvimde e-posta) ya da
+  oturum e-postası. Hiçbiri katılımcı listesinde yoksa kendi etkinliği sayılır.
+- Kullanıcının düzenlemesi kazanır: `event_imports.written_at` satırın
+  `updated_at`'ine eşit değilse sunucu dokunmaz. Kullanıcı sildiyse de.
+- Hiç yazılmamış iptal/ret havuza boş yere düşmez.
+- Uygulama: Hesap → **Bağlantı** (`invites_section.dart`), Başlangıç'ta
+  **Davetler** adımı (Ö3). Misafirde ikisi de kilitli.
+- Saat dilimi: Flutter IANA adı vermiyor; UTC+3 → `Europe/Istanbul`, öteki
+  tam saatler `Etc/GMT±N` (yaz saati uygulayan ülkede yarım yıl bir saat
+  kayar; gerekirse `flutter_timezone`).
+
+## Dağıtım (bir kez)
+
+1. Panoya göç 10 ve 11'i yapıştır (`supabase/panoya-yapistir.sh`).
+2. `supabase functions deploy etkinlik-cek --no-verify-jwt`
+3. Uzun rastgele bir dize üret; ikisine de aynısını yaz:
+   - `supabase secrets set ETKINLIK_CRON_SECRET=<dize>`
+   - panoda: `select vault.create_secret('https://<ref>.supabase.co', 'project_url');`
+     `select vault.create_secret('<dize>', 'etkinlik_cron_secret');`
+4. Uygulamada Hesap → Bağlantı → anahtarı aç → Google linkini ekle.
