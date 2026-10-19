@@ -47,78 +47,90 @@ class ReleaseNote {
 }
 
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
-const List<Note> kNextNotes = [
-  Note.improved(
-    'Var olan işte de Tür → Alışkanlık: iş yerinde kalır, rutin '
-    'rutin kalır.',
-  ),
-  Note.fixed('Şeritte alışkanlığı işaretleyince takvimdeki iş de tikleniyor.'),
-  Note.added(
-    "Mail davetleri: Hesap → Bağlantı'dan Google Takvim linkini ekle; "
-    "davetler takvime kendiliğinden düşer, cevaplamadıkların Havuz'da bekler.",
-  ),
-  Note.added(
-    'Başlangıç: yeni hesapta tema, bölümler ve grup bir kez sorulur. '
-    'Giriş yaptıysan yeni cihazda tekrar sorulmaz.',
-  ),
-  Note.added(
-    "Özellikler: kullanmadığın bölümü Hesap → Özellikler'den gizle. "
-    'Giriş yaptıysan seçimin bütün cihazlarına taşınır.',
-  ),
-  Note.added(
-    'İşi böl: bir işi aralarla parçalara ayır. Bloğa uzun bas, '
-    'bırak, menüden İşi böl.',
-  ),
-  Note.added('Hedefler: sıralı adımları programa yazdıkça dolan büyük görev.'),
-  Note.added(
-    'Ekipler: grup içinde ekipler, ekibe iş önerme, işi ekibe '
-    'bağlama.',
-  ),
-  Note.added(
-    '16 hazır renk ve ortak renk seçici. İşe, kategoriye, '
-    'alışkanlığa, rozete ve gruba özel renk.',
-  ),
-  Note.added('Hesap → Sürüm → Yenilikler: bu sayfa.'),
-  Note.added(
-    'Alışkanlıkta gün seçimi: seçilen günlere takvimde saatsiz '
-    'yazılır.',
-  ),
-  Note.added(
-    'Alışkanlık şeridindeki çipe uzun bas, haftaya sürükle: o gün '
-    'o saate eklenir.',
-  ),
-  Note.added('Alışkanlık kartında "Havuza ekle": haftanın açığı havuza düşer.'),
-  Note.improved(
-    'Alışkanlığa bağlı işin köşesinde ince "1/3": haftanın '
-    'yapılan/hedefi.',
-  ),
-  Note.improved(
-    'Telefonda kaydırarak gezinme: menü kenardan, sekmeler '
-    'sırayla, ay ve hafta tüm sayfadan.',
-  ),
-  Note.improved(
-    'Geri tuşu önce önceki sekmeye döner, ikinci basışta '
-    'çıkmayı sorar.',
-  ),
-  Note.improved('Menü çekmecesi kenar çubuğu genişliğinde.'),
-  Note.improved(
-    'Ekip listesi yüklenirken döngü yerine iskelet; yeni '
-    'ekranlar da tek vurgu ve köşe diline uyuyor.',
-  ),
-  Note.fixed('Hızlı eklemede "Alışkanlık yap" işi de o güne yazıyor.'),
-  Note.fixed('Kopyalanan iş düzenleyicide alışkanlık yapılabiliyor.'),
-  Note.fixed('İçe aktarma sırası düzeldi.'),
-  Note.fixed('İşi çok küçültürken blok bozulmuyor.'),
-];
+const List<Note> kNextNotes = [];
 
 /// Planı yazılmış, henüz yapılmamış işler.
 const List<String> kPlannedNotes = [
-  'Kalem modu: ekipte birinin haftasına öneriyi kalemle yazmak.',
+  'Kalem modu: takvimin tamamına kalemle yazmak.',
   'Asistan: işleri yazıyla anlatıp programa koydurmak.',
 ];
 
 /// Çıkan sürümler, en yeni en üstte.
 const List<ReleaseNote> kReleaseNotes = [
+  ReleaseNote(
+    version: '1.4.0',
+    build: 11,
+    date: '19 Ekim 2026',
+    items: [
+      Note.improved(
+        'Var olan işte de Tür → Alışkanlık: iş yerinde kalır, rutin '
+        'rutin kalır.',
+      ),
+      Note.fixed(
+        'Şeritte alışkanlığı işaretleyince takvimdeki iş de tikleniyor.',
+      ),
+      Note.added(
+        "Mail davetleri: Hesap → Bağlantı'dan Google Takvim linkini ekle; "
+        "davetler takvime kendiliğinden düşer, cevaplamadıkların Havuz'da bekler.",
+      ),
+      Note.added(
+        'Başlangıç: yeni hesapta tema, bölümler ve grup bir kez sorulur. '
+        'Giriş yaptıysan yeni cihazda tekrar sorulmaz.',
+      ),
+      Note.added(
+        "Özellikler: kullanmadığın bölümü Hesap → Özellikler'den gizle. "
+        'Giriş yaptıysan seçimin bütün cihazlarına taşınır.',
+      ),
+      Note.added(
+        'İşi böl: bir işi aralarla parçalara ayır. Bloğa uzun bas, '
+        'bırak, menüden İşi böl.',
+      ),
+      Note.added(
+        'Hedefler: sıralı adımları programa yazdıkça dolan büyük görev.',
+      ),
+      Note.added(
+        'Ekipler: grup içinde ekipler, ekibe iş önerme, işi ekibe '
+        'bağlama.',
+      ),
+      Note.added(
+        '16 hazır renk ve ortak renk seçici. İşe, kategoriye, '
+        'alışkanlığa, rozete ve gruba özel renk.',
+      ),
+      Note.added('Hesap → Sürüm → Yenilikler: bu sayfa.'),
+      Note.added(
+        'Alışkanlıkta gün seçimi: seçilen günlere takvimde saatsiz '
+        'yazılır.',
+      ),
+      Note.added(
+        'Alışkanlık şeridindeki çipe uzun bas, haftaya sürükle: o gün '
+        'o saate eklenir.',
+      ),
+      Note.added(
+        'Alışkanlık kartında "Havuza ekle": haftanın açığı havuza düşer.',
+      ),
+      Note.improved(
+        'Alışkanlığa bağlı işin köşesinde ince "1/3": haftanın '
+        'yapılan/hedefi.',
+      ),
+      Note.improved(
+        'Telefonda kaydırarak gezinme: menü kenardan, sekmeler '
+        'sırayla, ay ve hafta tüm sayfadan.',
+      ),
+      Note.improved(
+        'Geri tuşu önce önceki sekmeye döner, ikinci basışta '
+        'çıkmayı sorar.',
+      ),
+      Note.improved('Menü çekmecesi kenar çubuğu genişliğinde.'),
+      Note.improved(
+        'Ekip listesi yüklenirken döngü yerine iskelet; yeni '
+        'ekranlar da tek vurgu ve köşe diline uyuyor.',
+      ),
+      Note.fixed('Hızlı eklemede "Alışkanlık yap" işi de o güne yazıyor.'),
+      Note.fixed('Kopyalanan iş düzenleyicide alışkanlık yapılabiliyor.'),
+      Note.fixed('İçe aktarma sırası düzeldi.'),
+      Note.fixed('İşi çok küçültürken blok bozulmuyor.'),
+    ],
+  ),
   ReleaseNote(
     version: '1.3.6',
     build: 10,
