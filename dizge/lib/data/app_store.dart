@@ -371,6 +371,26 @@ class AppStore extends ChangeNotifier {
     }
   }
 
+  /// [_syncHabitWithTask]'ın tersi (D2): alışkanlık şeritten ya da ısı
+  /// haritasından işaretlenince o gün takvimde duran aynı adlı iş de tiklenir.
+  /// Birden çok iş varsa yalnız ilki; tik kalkınca hepsi kalkar.
+  void _syncTasksWithHabit(Habit habit, DateTime day) {
+    final key = _titleKey(habit.title);
+    final done = habit.isDoneOn(day);
+    final same = TaskRepository.all
+        .where(
+          (t) => _titleKey(t.title) == key && !t.inPool && t.occursOn(day),
+        )
+        .toList();
+    if (done && same.any((t) => t.isDoneOn(day))) return;
+    for (final t in done ? same.take(1) : same) {
+      if (t.isDoneOn(day) == done) continue;
+      t.setDone(day, done);
+      t.updatedAt = DateTime.now();
+      _record(EntityKind.task, MutationOp.upsert, t.id, t.toJson());
+    }
+  }
+
   // --- Havuz ("Kenarda Bekleyenler") ----------------------------------------
 
   /// İşi havuza alır: takvimden çekilir ama **silinmez**.
@@ -1058,6 +1078,7 @@ class AppStore extends ChangeNotifier {
     // kuyruğa eski damgalı bir kayıt girerdi.
     habit.touch();
     _record(EntityKind.habit, MutationOp.upsert, habit.id, habit.toJson());
+    _syncTasksWithHabit(habit, day);
     _telemetry.capture(
       Ev.habitToggled,
       props: {

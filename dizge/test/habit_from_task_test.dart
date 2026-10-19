@@ -237,4 +237,66 @@ void main() {
       hasLength(1),
     );
   });
+
+  test('şeritte alışkanlık işaretlenince o günkü aynı adlı iş de tiklenir', () {
+    final store = AppStore();
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
+    final a = reading(day);
+    final b = reading(day);
+    store
+      ..addTask(a)
+      ..addTask(b);
+    final h = store.addHabitFromHistory(
+      title: 'Kitap Okuma',
+      color: Colors.amber,
+      targetPerWeek: 4,
+    );
+
+    store.toggleHabit(h, day);
+    expect(h.isDoneOn(day), isTrue);
+    // Yalnız biri: ikinci okuma hâlâ yapılabilir.
+    expect([a, b].where((t) => t.isDoneOn(day)), hasLength(1));
+
+    store.toggleHabit(h, day);
+    expect(a.isDoneOn(day) || b.isDoneOn(day), isFalse);
+  });
+
+  testWidgets('var olan rutin düzenleyicide alışkanlığa bağlanır, rutin '
+      'bozulmaz', (tester) async {
+    useScreenSize(tester, const Size(1400, 1000));
+    late Task routine;
+    final (container, ctx) = await pumpBlank(
+      tester,
+      seed: (s) {
+        routine = Task(
+          title: 'Gitar Çalma',
+          color: Colors.amber,
+          date: DateTime(2026, 10, 5),
+          startHour: 19,
+          repeat: const Repeat(RepeatType.weekly, weekdays: {1, 3}),
+        );
+        s.addTask(routine);
+      },
+    );
+    unawaited(
+      showTaskEditor(ctx, date: DateTime(2026, 10, 12), existing: routine),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tür'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tur-aliskanlik')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('tur-aliskanlik')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+
+    final store = container.read(appStoreProvider);
+    expect(store.habits.single.title, 'Gitar Çalma');
+    expect(store.tasks.single, same(routine));
+    expect(routine.repeat.type, RepeatType.weekly);
+    expect(routine.repeat.weekdays, {1, 3});
+    expect(routine.startHour, 19);
+  });
 }

@@ -48,6 +48,11 @@ class ReleaseNote {
 
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
 const List<Note> kNextNotes = [
+  Note.improved(
+    'Var olan işte de Tür → Alışkanlık: iş yerinde kalır, rutin '
+    'rutin kalır.',
+  ),
+  Note.fixed('Şeritte alışkanlığı işaretleyince takvimdeki iş de tikleniyor.'),
   Note.added(
     "Mail davetleri: Hesap → Bağlantı'dan Google Takvim linkini ekle; "
     "davetler takvime kendiliğinden düşer, cevaplamadıkların Havuz'da bekler.",

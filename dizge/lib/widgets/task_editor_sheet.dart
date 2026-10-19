@@ -129,9 +129,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
   late bool _special;
   late SpecialKind _specialKind;
 
-  /// Yeni kayıt iş değil alışkanlık olarak açılacak. Yalnız yeni kayıtta
-  /// seçilebiliyor: var olan bir işi alışkanlığa çevirmek onu takvimden
-  /// silmek mi, kopyalamak mı sorusunu açardı.
+  /// Kayıt bir alışkanlığa bağlanacak. Yeni kayıtta alışkanlık açılır ve
+  /// güne bir iş yazılır; var olan işte iş yerinde kalır (rutinse tekrarı
+  /// da), yalnız aynı adlı alışkanlık geçmişiyle açılır (D1).
   bool _habit = false;
   int _habitTarget = 7;
   late bool _showPresetCategories = AppData.categories.any(
@@ -215,14 +215,16 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
       ).showSnackBar(const SnackBar(content: Text('İşin bir başlığı olmalı.')));
       return;
     }
-    // Taze kopya zaten depoda: alışkanlık açılır, kopya da aşağıda tek
-    // günlük iş olarak güncellenir (ikinci bir iş yazılmaz).
-    if (_habit && !widget.copy) return _saveHabit(title);
+    // Taze kopya ve düzenlenen iş zaten depoda: alışkanlık açılır, iş de
+    // aşağıda güncellenir (ikinci bir iş yazılmaz). Kopya tek günlük olur;
+    // düzenlenen iş türünü korur, rutin rutin kalır.
+    if (_habit && widget.existing == null) return _saveHabit(title);
     if (_habit) _addHabitIfMissing(title);
+    final editing = widget.existing != null && !widget.copy;
     final special = _special;
     final repeat = special
         ? const Repeat(RepeatType.yearly)
-        : _habit || _repeatType == RepeatType.once
+        : (_habit && !editing) || _repeatType == RepeatType.once
         ? const Repeat.once()
         : Repeat(
             _repeatType,
@@ -610,39 +612,31 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
             ),
             const SizedBox(width: S.sm),
             Expanded(
-              // Yeni kayıtta Rutin kutusu ikiye bölünüyor: tekrar eden iş ya
-              // da alışkanlık. İkisi de "sürekli yaptığım şey"; fark takvimde
-              // saati olup olmaması.
-              child: widget.existing != null && !widget.copy
-                  ? BigChoice(
-                      icon: Ic.repeat,
-                      title: 'Rutin',
-                      subtitle: 'Tekrar ederek gelir',
-                      selected: _isRoutine && !_special,
-                      onTap: _chooseRoutine,
-                    )
-                  : SplitChoice(
-                      options: [
-                        SplitOption(
-                          key: const ValueKey('tur-rutin'),
-                          icon: Ic.repeat,
-                          title: 'Rutin',
-                          selected: _isRoutine && !_special && !_habit,
-                          onTap: _chooseRoutine,
-                        ),
-                        SplitOption(
-                          key: const ValueKey('tur-aliskanlik'),
-                          icon: Ic.flameFill,
-                          title: 'Alışkanlık',
-                          selected: _habit,
-                          onTap: () => setState(() {
-                            _habit = true;
-                            _special = false;
-                            _open = 'habitTarget';
-                          }),
-                        ),
-                      ],
-                    ),
+              // Rutin kutusu ikiye bölünüyor: tekrar eden iş ya da alışkanlık.
+              // İkisi de "sürekli yaptığım şey"; fark takvimde saati olup
+              // olmaması. Var olan işte de bölünür (D1).
+              child: SplitChoice(
+                options: [
+                  SplitOption(
+                    key: const ValueKey('tur-rutin'),
+                    icon: Ic.repeat,
+                    title: 'Rutin',
+                    selected: _isRoutine && !_special && !_habit,
+                    onTap: _chooseRoutine,
+                  ),
+                  SplitOption(
+                    key: const ValueKey('tur-aliskanlik'),
+                    icon: Ic.flameFill,
+                    title: 'Alışkanlık',
+                    selected: _habit,
+                    onTap: () => setState(() {
+                      _habit = true;
+                      _special = false;
+                      _open = 'habitTarget';
+                    }),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(width: S.sm),
             Expanded(
@@ -672,9 +666,10 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   void _chooseRoutine() => setState(() {
     if (!_isRoutine || _special || _habit) {
+      // Alışkanlıktan dönen rutin tekrarını korur; günleri sıfırlanmasın.
+      if (!_isRoutine || _special) _repeatType = RepeatType.daily;
       _special = false;
       _habit = false;
-      _repeatType = RepeatType.daily;
       _open = 'repeat';
     }
   });
