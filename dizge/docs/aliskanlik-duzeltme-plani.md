@@ -1,6 +1,6 @@
 # Alışkanlık düzeltmeleri (sürüm öncesi)
 
-**Durum:** Onaylandı (19 Ekim 2026). D1 ve D2 indi; sırada D3 (sürüm).
+**Durum:** Kapandı (19 Ekim 2026). D1, D2 indi; D3 = sürüm 1.4.0+11 (numara özellik sürümü olduğu için 1.3.7 değil).
 
 ## Bulgular
 
