@@ -12,3 +12,17 @@ const double shortScreenMaxHeight = 500;
 /// her parça (üst çubuk, alt menü, alt şerit) kenara taşınmalı.
 bool isShortScreen(BuildContext context) =>
     MediaQuery.sizeOf(context).height < shortScreenMaxHeight;
+
+/// Bu genişlikten itibaren kabuk kalıcı kenar çubuğu kurar; altında alt menü.
+const double wideScreenMinWidth = 900;
+
+/// Alt menünün (Material 3 `NavigationBar`) varsayılan yüksekliği.
+const double bottomNavHeight = 80;
+
+/// Kabuk alt menü gösteriyor mu? Kabuğun kuralı: ne geniş ne alçak.
+///
+/// Kabuğun dışında da okunuyor: bildirim yuvası uygulamanın en üstünde durur
+/// ve alt menünün üstüne oturmak için onun orada olup olmadığını bilmeli.
+bool showsBottomNav(BuildContext context) =>
+    !isShortScreen(context) &&
+    MediaQuery.sizeOf(context).width < wideScreenMinWidth;

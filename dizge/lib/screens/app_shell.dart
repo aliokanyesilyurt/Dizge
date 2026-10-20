@@ -86,7 +86,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   bool _collapsed = false;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  static const _breakpoint = 900.0;
+  static const _breakpoint = wideScreenMinWidth;
 
   @override
   void initState() {

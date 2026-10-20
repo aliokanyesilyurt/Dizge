@@ -7,6 +7,7 @@ import 'package:dizge/data/app_store.dart';
 import 'package:dizge/data/persistence_providers.dart';
 import 'package:dizge/theme.dart';
 import 'package:dizge/theme/shad_bridge.dart';
+import 'package:dizge/widgets/undo_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +48,7 @@ Widget testApp({
       // sarmıyor, geri alma bildirimleri buraya iniyor. Testte de olmalı ki
       // "geri al" akışı gerçek ağaçtaki gibi koşsun.
       builder: (context, child) =>
-          ShadSonner(child: child ?? const SizedBox.shrink()),
+          ToastHost(child: child ?? const SizedBox.shrink()),
       home: home,
     ),
   );

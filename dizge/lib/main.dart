@@ -13,6 +13,7 @@ import 'core/theme_mode_controller.dart';
 import 'screens/auth_gate.dart';
 import 'theme.dart';
 import 'theme/shad_bridge.dart';
+import 'widgets/undo_toast.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -107,7 +108,7 @@ class DizgeApp extends ConsumerWidget {
             //
             // Yeri bilinçli: MaterialApp'in `builder`'ı içinde, yani
             // Directionality ve yerelleştirme hazırken ama ekranların üstünde.
-            child: ShadSonner(child: child ?? const SizedBox.shrink()),
+            child: ToastHost(child: child ?? const SizedBox.shrink()),
           ),
         );
       },
