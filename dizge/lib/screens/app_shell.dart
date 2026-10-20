@@ -24,6 +24,7 @@ import '../widgets/brand_mark.dart';
 import '../widgets/group_switcher.dart';
 import '../widgets/pressable.dart';
 import '../widgets/proposal_sheets.dart';
+import '../widgets/undo_toast.dart';
 import '../widgets/update_notice.dart';
 import '../widgets/user_avatar.dart';
 import 'account_screen.dart';
@@ -227,9 +228,10 @@ class _AppShellState extends ConsumerState<AppShell> {
         me,
       )) {
         final name = ref.read(profileProvider(p.toUser))?.label ?? 'Üye';
-        ShadSonner.maybeOf(
-          context,
-        )?.show(ShadToast(title: Text(decisionMessage(p, name))));
+        final sonner = ShadSonner.maybeOf(context);
+        if (sonner != null) {
+          showToast(sonner, title: Text(decisionMessage(p, name)));
+        }
       }
     });
     // Açık olan bölüm başka cihazdan kapatıldıysa (Ö1) haftaya dön: gizli bir

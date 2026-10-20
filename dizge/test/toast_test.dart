@@ -52,4 +52,51 @@ void main() {
     expect(rect.right, greaterThan(1300));
     expect(rect.bottom, greaterThan(800));
   });
+
+  // Kaydırarak kapatma (plan K2).
+  for (final size in const [Size(400, 800), Size(1400, 900)]) {
+    testWidgets('yana kaydırılan bildirim kapanır (${size.width})', (
+      tester,
+    ) async {
+      useScreenSize(tester, size);
+      await show(tester);
+      expect(find.text('İş taşındı'), findsOneWidget);
+
+      await tester.drag(find.text('İş taşındı'), const Offset(300, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('İş taşındı'), findsNothing);
+      // Kaydırmak geri almak değil: iş yerinde kalır.
+      expect(undone, 0);
+    });
+  }
+
+  testWidgets('az kaydırılan bildirim yerine döner', (tester) async {
+    useScreenSize(tester, const Size(400, 800));
+    await show(tester);
+    final before = tester.getRect(find.byType(ShadToast).last);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('İş taşındı')),
+    );
+    for (var i = 0; i < 4; i++) {
+      await gesture.moveBy(const Offset(10, 0));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('İş taşındı'), findsOneWidget);
+    expect(tester.getRect(find.byType(ShadToast).last), before);
+  });
+
+  testWidgets('geri al düğmesi kaydırma sarmalının içinde de çalışır', (
+    tester,
+  ) async {
+    useScreenSize(tester, const Size(400, 800));
+    await show(tester);
+    await tester.tap(find.text('Geri al'));
+    await tester.pumpAndSettle();
+    expect(undone, 1);
+    expect(find.text('İş taşındı'), findsNothing);
+  });
 }
