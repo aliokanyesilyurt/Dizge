@@ -59,6 +59,7 @@ class WeekTimeGrid extends StatefulWidget {
     this.onSplit,
     this.onTapGap,
     this.habitProgressOf,
+    this.carry,
   });
 
   /// Gösterilen haftanın pazartesisi (saat kırpılmış).
@@ -150,6 +151,11 @@ class WeekTimeGrid extends StatefulWidget {
   /// Alışkanlığa bağlı bloğun köşesindeki ince "1/3"; null dönerse yazı yok.
   final String? Function(Task task, DateTime day)? habitProgressOf;
 
+  /// Sayfalar arasında taşınan sürükleme (kenar planı K1). Izgara tutulan
+  /// bloğu buraya bildirir; sayfa çevrildiyse hayaleti buradan okur. Null ise
+  /// sürükleme sayfanın içinde kalır.
+  final DragCarry? carry;
+
   @override
   State<WeekTimeGrid> createState() => _WeekTimeGridState();
 }
@@ -163,6 +169,9 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
 
   DragState? _drag;
   ResizeState? _resize;
+
+  /// Başka sayfada tutulup buraya taşınan bloğun hayaleti (kenar planı K1).
+  DragState? _carryGhost;
 
   /// Havuzdan sürüklenen iş şu an hangi gün sütununun üstünde (yoksa null).
   int? _poolDropDay;
@@ -196,6 +205,22 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       if (mounted) setState(() => _now = DateTime.now());
     });
     _scroll.addListener(_publishScrollOffset);
+    widget.carry?.addListener(_onCarry);
+    // Kenarda beklenip açılan sayfa: parmak kıpırdamadan da hayalet görünsün.
+    if (widget.carry?.carried ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onCarry();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(WeekTimeGrid old) {
+    super.didUpdateWidget(old);
+    if (old.carry != widget.carry) {
+      old.carry?.removeListener(_onCarry);
+      widget.carry?.addListener(_onCarry);
+    }
   }
 
   void _publishScrollOffset() {
@@ -209,6 +234,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
   void dispose() {
     _clock?.cancel();
     _autoScroll?.cancel();
+    widget.carry?.removeListener(_onCarry);
     _scroll.removeListener(_publishScrollOffset);
     _scroll.dispose();
     super.dispose();
@@ -260,6 +286,13 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         startHour: start,
       );
     });
+    widget.carry?.begin(
+      task: task,
+      sourceDay: _dayAt(dayIndex),
+      sourceHour: start,
+      grabDy: _drag!.grabDy,
+      global: details.globalPosition,
+    );
   }
 
   void _onDragUpdate(LongPressMoveUpdateDetails details) {
@@ -311,6 +344,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     if (drag == null) return;
     setState(() => _drag = null);
     widget.poolHover?.value = false;
+    widget.carry?.end();
 
     // Havuzun üstünde bırakıldı: gün/saat hesabı hiç yapılmıyor, iş takvimden
     // çekiliyor. Rutinler bu yola giremez (bkz. plan K2) — blok sürüklenebilir
@@ -325,6 +359,72 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     if (!movedDay && !movedTime) return; // yerinde bırakıldı
 
     widget.onMove(drag.task, _dayAt(drag.dayIndex), drag.startHour);
+  }
+
+  // --- Sayfalar arası taşıma (kenar planı K1) ----------------------------------
+
+  /// Taşınan sürükleme değişti: parmak bu sayfanın üstündeyse hayaleti çiz,
+  /// hedefi taşımaya yaz; değilse hayaleti kaldır.
+  void _onCarry() {
+    final carry = widget.carry!;
+    final task = carry.task;
+    if (task == null || !carry.carried) return _clearCarryGhost();
+
+    // Sayfa çevrildi: tutulan blok artık ekranın. Buradaki yerel sürükleme
+    // biter ama bırakma kararını bu ızgara vermez.
+    if (_drag != null) {
+      _stopAutoScroll();
+      setState(() => _drag = null);
+    }
+
+    final box = _canvasKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return;
+    final local = box.globalToLocal(carry.global);
+    final width = box.size.width;
+    if (carry.overPool || local.dx < 0 || local.dx >= width) {
+      return _clearCarryGhost();
+    }
+
+    final dayIndex = _dayIndexAt(local.dx, width);
+    final hour = clampStartWithin(
+      snapHour(_m.hourAt(local.dy - carry.grabDy)),
+      task.spanHours,
+      dayStart: _m.dayStart,
+      dayEnd: _m.dayEnd,
+    );
+    carry
+      ..day = _dayAt(dayIndex)
+      ..hour = hour;
+
+    final ghost = _carryGhost;
+    if (ghost == null ||
+        ghost.dayIndex != dayIndex ||
+        ghost.startHour != hour) {
+      if (ghost != null) HapticFeedback.selectionClick();
+      setState(
+        () => _carryGhost = DragState(
+          task: task,
+          sourceDayIndex: -1,
+          grabDy: carry.grabDy,
+          dayIndex: dayIndex,
+          startHour: hour,
+        ),
+      );
+    }
+    _updateAutoScroll(carry.global);
+  }
+
+  void _clearCarryGhost() {
+    if (_carryGhost == null) return;
+    _stopAutoScroll();
+    setState(() => _carryGhost = null);
+  }
+
+  /// Bu iş şu an tutuluyor mu — burada ya da başka bir sayfada.
+  bool _isDragged(Task task) {
+    if (_drag?.task.id == task.id) return true;
+    final carry = widget.carry;
+    return carry != null && carry.carried && carry.task?.id == task.id;
   }
 
   // --- Kenarda otomatik kaydırma ---------------------------------------------
@@ -354,7 +454,9 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
   }
 
   void _tickAutoScroll() {
-    if (!_scroll.hasClients || _drag == null) return _stopAutoScroll();
+    if (!_scroll.hasClients || (_drag == null && _carryGhost == null)) {
+      return _stopAutoScroll();
+    }
     final target = (_scroll.offset + _autoScrollVelocity).clamp(
       0.0,
       _scroll.position.maxScrollExtent,
@@ -532,7 +634,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
             columnCount: widget.tasksByDay.length,
             // Vurgulanan sütun ya taşınan bloğun ya da havuzdan gelen işin
             // hedefi; ikisi aynı anda olamaz.
-            dropDayIndex: _drag?.dayIndex ?? _poolDropDay,
+            dropDayIndex: (_drag ?? _carryGhost)?.dayIndex ?? _poolDropDay,
           ),
         ),
       ),
@@ -562,7 +664,8 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       if (_todayIndex != null) _nowIndicator(c, width, _todayIndex!),
 
       // 6) Sürüklenen bloğun hayaleti (en üstte).
-      if (_drag != null && !_drag!.overPool) _dragGhost(width, _drag!),
+      if (_drag case final drag? when !drag.overPool) _dragGhost(width, drag),
+      if (_carryGhost case final ghost?) _dragGhost(width, ghost),
     ],
   );
 
@@ -732,7 +835,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         // Saatler düzenleyiciden değişiyor; blok yine açılıyor, işaretleniyor,
         // kopyalanıyor, siliniyor.
         final many = task.hasManyTimes;
-        final dragging = _drag?.task.id == task.id;
+        final dragging = _isDragged(task);
         final dimmed = task.exceedsEnergy(widget.energyLimit);
         final skipped = task.isSkippedOn(day);
 
@@ -888,7 +991,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
               width: box.$2,
               height: math.max(0.0, _m.yFor(segs[i + 1].$1) - top),
               child: Opacity(
-                opacity: _drag?.task.id == task.id ? 0.28 : 1,
+                opacity: _isDragged(task) ? 0.28 : 1,
                 child: GapTile(
                   color: task.color,
                   length: gaps[i].length,
