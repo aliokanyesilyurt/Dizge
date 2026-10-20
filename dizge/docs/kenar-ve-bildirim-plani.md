@@ -1,6 +1,6 @@
 # Kenar ve Bildirim Planı — Sayfa Atlatan Sürükleme, Kaydırılan Bildirim
 
-**Durum:** Onay bekliyor
+**Durum:** N1–N4 indi (20 Ekim 2026); sürüm bekliyor
 **Tarih:** 20 Ekim 2026
 **Önceki:** `havuz-ve-surukleme-plani.md` (uzun basma = taşıma)
 
@@ -94,5 +94,5 @@ Her dilim ayrı commit; tam test takımı her dilimden sonra.
 
 ## 5. Açık soru
 
-- K1'in 7 günlük görünümde de çalışması uygun mu, yoksa yalnız 3 gün mü?
+- ~~K1 7 günde de mi?~~ Onaylandı: iki görünümde de.
   (Öneri: ikisinde de — aynı hareket, aynı beklenti.)

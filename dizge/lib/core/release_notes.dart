@@ -47,7 +47,17 @@ class ReleaseNote {
 }
 
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
-const List<Note> kNextNotes = [];
+const List<Note> kNextNotes = [
+  Note.added(
+    'Takvimde tuttuğun işi ekranın kenarında beklet: sonraki ya da önceki '
+    'günlere geçer, işi orada bırakırsın.',
+  ),
+  Note.improved('Geri al bildirimleri yana kaydırınca kapanıyor.'),
+  Note.fixed(
+    'Telefonda bildirimler alt menünün altında kalıyordu; artık menünün '
+    'üstünde, tam görünüyor.',
+  ),
+];
 
 /// Planı yazılmış, henüz yapılmamış işler.
 const List<String> kPlannedNotes = [
