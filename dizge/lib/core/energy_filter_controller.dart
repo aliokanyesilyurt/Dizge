@@ -5,6 +5,7 @@ import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
 import '../models/node.dart';
 import '../models/task.dart';
+import 'account_settings.dart';
 
 /// "Bugün enerjim" tercihinin saklandığı anahtar. Değer `gün|kademe` biçiminde
 /// yazılır — neden gün de yazıldığı için bkz. [EnergyFilterController].
@@ -21,9 +22,15 @@ const String kEnergyFilterKey = 'settings.energyToday';
 ///
 /// Gün içinde ise kalıcı: uygulama kapanıp açılsa da seçim yerinde durur.
 class EnergyFilterController extends StateNotifier<Energy?> {
-  EnergyFilterController(this._store) : super(_read(_store));
+  EnergyFilterController(this._store, {this.onChanged}) : super(_read(_store));
 
   final LocalStore _store;
+
+  /// Yerel yazmadan sonra çağrılır; ayarı hesaba taşır (A1).
+  final VoidCallback? onChanged;
+
+  /// Değer başka yerden (hesaptan) diske yazıldı: yeniden oku.
+  void reload() => state = _read(_store);
 
   static Energy? _read(LocalStore store) {
     try {
@@ -50,6 +57,7 @@ class EnergyFilterController extends StateNotifier<Energy?> {
       kEnergyFilterKey,
       energy == null ? '' : '${dateToKey(DateTime.now())}|${energy.name}',
     );
+    onChanged?.call();
   }
 
   /// Testlerin çözümlemeyi sabit bir "bugün" ile sınayabilmesi için.
@@ -60,5 +68,8 @@ class EnergyFilterController extends StateNotifier<Energy?> {
 
 final energyFilterProvider =
     StateNotifierProvider<EnergyFilterController, Energy?>(
-      (ref) => EnergyFilterController(ref.watch(localStoreProvider)),
+      (ref) => EnergyFilterController(
+        ref.watch(localStoreProvider),
+        onChanged: pushSetting(ref, SyncedSetting.energy),
+      ),
     );

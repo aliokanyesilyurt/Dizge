@@ -1,9 +1,12 @@
 /// Veri ve gizlilik bölümü: telemetri rızası ve cihazdaki veriyi silme.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/account_settings.dart';
 import '../../core/app_config.dart';
 import '../../core/telemetry.dart';
 import '../../data/app_store.dart';
@@ -80,6 +83,12 @@ class _TelemetryTileState extends ConsumerState<TelemetryTile> {
             onChanged: available
                 ? (v) async {
                     await gate.setEnabled(v);
+                    // Rıza da hesabın (A1): başka cihazda yeniden sorulmasın.
+                    unawaited(
+                      ref
+                          .read(accountSettingsProvider)
+                          .push(SyncedSetting.telemetry),
+                    );
                     if (mounted) setState(() {});
                   }
                 : null,

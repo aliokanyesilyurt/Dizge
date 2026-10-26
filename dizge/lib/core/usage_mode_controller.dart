@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
+import 'account_settings.dart';
 
 /// Kullanım modu tercihinin saklandığı anahtar. Tema tercihi gibi, kullanıcı
 /// verisiyle aynı şifreli kutuda durur.
@@ -46,9 +48,15 @@ enum UsageMode {
 /// yalnızca veriyle birlikte yüklenir, değişiklik de debounce penceresi
 /// dolana kadar diske inmezdi.
 class UsageModeController extends StateNotifier<UsageMode> {
-  UsageModeController(this._store) : super(_read(_store));
+  UsageModeController(this._store, {this.onChanged}) : super(_read(_store));
 
   final LocalStore _store;
+
+  /// Yerel yazmadan sonra çağrılır; ayarı hesaba taşır (A1).
+  final VoidCallback? onChanged;
+
+  /// Değer başka yerden (hesaptan) diske yazıldı: yeniden oku.
+  void reload() => state = _read(_store);
 
   static UsageMode _read(LocalStore store) {
     // Depo henüz açılmamışsa (ya da bozuksa) varsayılana düş.
@@ -73,9 +81,13 @@ class UsageModeController extends StateNotifier<UsageMode> {
     if (mode == state) return;
     state = mode;
     await _store.writeString(kUsageModeKey, encode(mode));
+    onChanged?.call();
   }
 }
 
 final usageModeProvider = StateNotifierProvider<UsageModeController, UsageMode>(
-  (ref) => UsageModeController(ref.watch(localStoreProvider)),
+  (ref) => UsageModeController(
+    ref.watch(localStoreProvider),
+    onChanged: pushSetting(ref, SyncedSetting.usageMode),
+  ),
 );

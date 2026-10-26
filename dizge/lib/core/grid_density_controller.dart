@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
 import '../theme.dart';
+import 'account_settings.dart';
 
 /// Izgara yoğunluğu tercihinin saklandığı anahtar. Tema kipiyle aynı şifreli
 /// kutuda durur; ayrı bir tercih dosyası açmaya değmez.
@@ -15,9 +17,15 @@ const String kGridDensityKey = 'settings.gridDensity';
 /// anlık görüntüsüne koysaydık, tercih yalnızca veriyle birlikte yüklenir ve
 /// ekran önce yanlış yoğunlukla çizilip sonra zıplardı.
 class GridDensityController extends StateNotifier<GridDensity> {
-  GridDensityController(this._store) : super(_read(_store));
+  GridDensityController(this._store, {this.onChanged}) : super(_read(_store));
 
   final LocalStore _store;
+
+  /// Yerel yazmadan sonra çağrılır; ayarı hesaba taşır (A1).
+  final VoidCallback? onChanged;
+
+  /// Değer başka yerden (hesaptan) diske yazıldı: yeniden oku.
+  void reload() => state = _read(_store);
 
   static GridDensity _read(LocalStore store) {
     // Depo henüz açılmamışsa (ya da bozuksa) ortadaki seçeneğe düş.
@@ -42,10 +50,14 @@ class GridDensityController extends StateNotifier<GridDensity> {
     if (density == state) return;
     state = density;
     await _store.writeString(kGridDensityKey, density.name);
+    onChanged?.call();
   }
 }
 
 final gridDensityProvider =
     StateNotifierProvider<GridDensityController, GridDensity>(
-      (ref) => GridDensityController(ref.watch(localStoreProvider)),
+      (ref) => GridDensityController(
+        ref.watch(localStoreProvider),
+        onChanged: pushSetting(ref, SyncedSetting.gridDensity),
+      ),
     );

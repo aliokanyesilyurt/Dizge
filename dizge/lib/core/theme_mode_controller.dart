@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
+import 'account_settings.dart';
 
 /// Tema tercihinin saklandığı anahtar. Kullanıcı verisiyle aynı şifreli
 /// kutuda durur; ayrı bir tercih dosyası açmaya değmez.
@@ -15,9 +16,15 @@ const String kThemeModeKey = 'settings.themeMode';
 /// yüklenir ve "Hesap → Görünüm" ekranındaki değişiklik debounce penceresi
 /// dolana kadar diske inmezdi.
 class ThemeModeController extends StateNotifier<ThemeMode> {
-  ThemeModeController(this._store) : super(_read(_store));
+  ThemeModeController(this._store, {this.onChanged}) : super(_read(_store));
 
   final LocalStore _store;
+
+  /// Yerel yazmadan sonra çağrılır; ayarı hesaba taşır (A1).
+  final VoidCallback? onChanged;
+
+  /// Değer başka yerden (hesaptan) diske yazıldı: yeniden oku.
+  void reload() => state = _read(_store);
 
   static ThemeMode _read(LocalStore store) {
     // Depo henüz açılmamışsa (ya da bozuksa) sistem tercihine düş.
@@ -44,6 +51,7 @@ class ThemeModeController extends StateNotifier<ThemeMode> {
     if (mode == state) return;
     state = mode;
     await _store.writeString(kThemeModeKey, _encode(mode));
+    onChanged?.call();
   }
 
   /// Kenar çubuğundaki tek dokunuşluk anahtar: açık ↔ koyu.
@@ -61,5 +69,8 @@ class ThemeModeController extends StateNotifier<ThemeMode> {
 }
 
 final themeModeProvider = StateNotifierProvider<ThemeModeController, ThemeMode>(
-  (ref) => ThemeModeController(ref.watch(localStoreProvider)),
+  (ref) => ThemeModeController(
+    ref.watch(localStoreProvider),
+    onChanged: pushSetting(ref, SyncedSetting.theme),
+  ),
 );

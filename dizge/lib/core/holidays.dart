@@ -4,10 +4,12 @@
 /// şey yok. Kullanıcı yalnız görünüp görünmeyeceğini seçiyor.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
+import 'account_settings.dart';
 
 /// Takvimde bir günün başlığına yazılan bayram ya da anma günü.
 class Holiday {
@@ -168,9 +170,15 @@ class HolidayPrefs {
 }
 
 class HolidaysController extends StateNotifier<HolidayPrefs> {
-  HolidaysController(this._store) : super(_read(_store));
+  HolidaysController(this._store, {this.onChanged}) : super(_read(_store));
 
   final LocalStore _store;
+
+  /// Yerel yazmadan sonra çağrılır; ayarı hesaba taşır (A1).
+  final VoidCallback? onChanged;
+
+  /// Değer başka yerden (hesaptan) diske yazıldı: yeniden oku.
+  void reload() => state = _read(_store);
 
   static HolidayPrefs _read(LocalStore store) {
     try {
@@ -193,10 +201,14 @@ class HolidaysController extends StateNotifier<HolidayPrefs> {
   Future<void> _write(HolidayPrefs next) async {
     state = next;
     await _store.writeString(kHolidaysKey, next.encode());
+    onChanged?.call();
   }
 }
 
 final holidaysProvider =
     StateNotifierProvider<HolidaysController, HolidayPrefs>(
-      (ref) => HolidaysController(ref.watch(localStoreProvider)),
+      (ref) => HolidaysController(
+        ref.watch(localStoreProvider),
+        onChanged: pushSetting(ref, SyncedSetting.holidays),
+      ),
     );

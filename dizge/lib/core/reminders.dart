@@ -15,12 +15,14 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/app_store.dart';
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
 import '../models/task.dart';
+import 'account_settings.dart';
 import 'auth_service.dart';
 
 // --- Ayarlar -----------------------------------------------------------------
@@ -87,9 +89,16 @@ class ReminderSettings {
 }
 
 class ReminderSettingsController extends StateNotifier<ReminderSettings> {
-  ReminderSettingsController(this._store) : super(_read(_store));
+  ReminderSettingsController(this._store, {this.onChanged})
+    : super(_read(_store));
 
   final LocalStore _store;
+
+  /// Yerel yazmadan sonra çağrılır; ayarı hesaba taşır (A1).
+  final VoidCallback? onChanged;
+
+  /// Değer başka yerden (hesaptan) diske yazıldı: yeniden oku.
+  void reload() => state = _read(_store);
 
   static ReminderSettings _read(LocalStore store) {
     final raw = store.readString(kReminderSettingsKey);
@@ -107,12 +116,16 @@ class ReminderSettingsController extends StateNotifier<ReminderSettings> {
     if (next == state) return;
     state = next;
     await _store.writeString(kReminderSettingsKey, jsonEncode(next.toJson()));
+    onChanged?.call();
   }
 }
 
 final reminderSettingsProvider =
     StateNotifierProvider<ReminderSettingsController, ReminderSettings>(
-      (ref) => ReminderSettingsController(ref.watch(localStoreProvider)),
+      (ref) => ReminderSettingsController(
+        ref.watch(localStoreProvider),
+        onChanged: pushSetting(ref, SyncedSetting.reminders),
+      ),
     );
 
 // --- Plan --------------------------------------------------------------------

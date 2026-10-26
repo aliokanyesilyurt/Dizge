@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../core/account_settings.dart';
 import '../core/app_version.dart';
 import '../core/auth_service.dart';
 import '../core/connectivity.dart';
@@ -104,6 +105,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       unawaited(ref.read(profileDirectoryProvider.notifier).refresh());
       // Özellikler (Ö1) de: başka cihazda kapatılan bölüm burada da gizlensin.
       unawaited(ref.read(featuresProvider.notifier).refresh());
+      // Ayarlar (A1) da: tema, sıklık… hesabın, hangi cihazdan girilirse.
+      unawaited(ref.read(accountSettingsProvider).refresh());
     });
   }
 

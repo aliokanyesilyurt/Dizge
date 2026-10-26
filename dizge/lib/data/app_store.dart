@@ -378,9 +378,7 @@ class AppStore extends ChangeNotifier {
     final key = _titleKey(habit.title);
     final done = habit.isDoneOn(day);
     final same = TaskRepository.all
-        .where(
-          (t) => _titleKey(t.title) == key && !t.inPool && t.occursOn(day),
-        )
+        .where((t) => _titleKey(t.title) == key && !t.inPool && t.occursOn(day))
         .toList();
     if (done && same.any((t) => t.isDoneOn(day))) return;
     for (final t in done ? same.take(1) : same) {
