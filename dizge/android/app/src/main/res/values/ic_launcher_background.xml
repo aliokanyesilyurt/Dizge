@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0F0F11</color>
+    <!-- Logonun kendi zemini (ic_launcher_foreground.png'nin her köşesi).
+         Simge, açılış ve Flutter'ın ara karesi bu tek siyahı paylaşır;
+         ayrışırsa logo zeminden bir kare gibi ayrılır. -->
+    <color name="ic_launcher_background">#0E0E10</color>
 </resources>

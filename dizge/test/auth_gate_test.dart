@@ -117,7 +117,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.byType(Splash), findsOneWidget);
       expect(find.byType(WelcomeScreen), findsNothing);
       expect(find.byType(AppShell), findsNothing);
     });

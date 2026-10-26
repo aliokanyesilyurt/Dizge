@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/account_settings.dart';
 import '../core/auth_service.dart';
+import '../core/connectivity.dart';
 import '../core/features.dart';
 import '../core/web_mode.dart';
 import '../data/app_store.dart';
@@ -11,6 +13,7 @@ import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
 import '../data/sync/first_sync.dart';
 import '../data/sync/remote_gateway.dart';
+import '../data/sync/sync_engine.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
 import 'app_shell.dart';
@@ -61,7 +64,7 @@ class AuthGate extends ConsumerWidget {
     final child = switch (auth) {
       // Jeton güvenli kasadan geri yüklenirken bir kare "Hoş geldin" gösterip
       // sonra takvime atlamak, her açılışta bir yanıp sönme olurdu.
-      AsyncLoading() => const _Splash(),
+      AsyncLoading() => const Splash(),
 
       // Oturum akışı düşerse içeride sayılmak yanlış taraf: kapı kapanır.
       // Misafir bunun dışında — o zaten oturuma dayanmıyor, akış düştü diye
@@ -224,9 +227,10 @@ Future<FirstSyncPlan?> _askWhichWins(BuildContext context, WidgetRef ref) {
 class HomeGate extends ConsumerStatefulWidget {
   const HomeGate({super.key});
 
-  /// Sunucudaki tercihi beklemenin üst sınırı. Çevrimdışı açılış bunu
-  /// beklemez: tercih yerelde "görüldü" diyorsa hiç sorulmuyor.
-  static const settingsWait = Duration(seconds: 4);
+  /// Açılışta beklemenin üst sınırı: sunucudaki tercih ve (hesapla
+  /// açılışta) güncelleme bundan uzun sürerse yerel bilgiyle açılır, çekim
+  /// arkada sürer. Açılışı hiçbir zaman kilitlemez.
+  static const settingsWait = Duration(seconds: 3);
 
   @override
   ConsumerState<HomeGate> createState() => _HomeGateState();
@@ -239,17 +243,49 @@ class _HomeGateState extends ConsumerState<HomeGate> {
   @override
   void initState() {
     super.initState();
-    if (ref.read(featuresProvider).onboardingDone) {
+    final catchUp = _resumesAccount();
+    if (ref.read(featuresProvider).onboardingDone && !catchUp) {
       _onboard = false;
     } else {
-      _decide();
+      _decide(catchUp: catchUp);
     }
   }
 
-  Future<void> _decide() async {
+  /// Son açılış bir hesaptaydı ve bu cihaz o hesapla daha önce eşitlendi mi
+  /// (A4). İmleç yalnız başarılı bir çekimden sonra yazılıyor; yoksa ya
+  /// misafiriz ya da bu cihazdaki ilk giriş — onu ilk senkron karşılıyor,
+  /// burada araya girmek onun kararını öne almak olurdu.
+  bool _resumesAccount() {
+    if (ref.read(guestModeProvider)) return false;
+    if (ref.read(authUserProvider).value == null) return false;
+    try {
+      return ref.read(localStoreProvider).readString(kSyncCursorKey) != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Hesapla açılışta takvim **güncellenmiş** açılır: açılış karesi dururken
+  /// kuyruk gönderilir, karşı cihazların değişikliği çekilir, ayarlar ve
+  /// bölümler hesaptan gelir. Çevrimdışıysa beklenmez.
+  Future<void> _catchUp() async {
+    final online =
+        await ref.read(connectivityServiceProvider).current() ==
+        NetworkStatus.online;
+    if (!online) return;
+    await Future.wait([
+      ref.read(featuresProvider.notifier).refresh(),
+      ref.read(accountSettingsProvider).refresh(),
+      ref.read(syncEngineProvider)?.syncNow() ?? Future<void>.value(),
+    ]);
+  }
+
+  Future<void> _decide({required bool catchUp}) async {
     final features = ref.read(featuresProvider.notifier);
     try {
-      await features.refresh().timeout(HomeGate.settingsWait);
+      await (catchUp ? _catchUp() : features.refresh()).timeout(
+        HomeGate.settingsWait,
+      );
     } catch (_) {
       // Zaman aşımı: yerel bilgiyle karar ver.
     }
@@ -272,7 +308,7 @@ class _HomeGateState extends ConsumerState<HomeGate> {
     // Akış bitince (onboardingDone) takvime geçilir.
     final done = ref.watch(featuresProvider).onboardingDone;
     final child = switch (_onboard) {
-      null => const _Splash(),
+      null => const Splash(),
       true when !done => const OnboardingScreen(),
       _ => const AppShell(),
     };
@@ -283,36 +319,33 @@ class _HomeGateState extends ConsumerState<HomeGate> {
   }
 }
 
-/// Oturum okunurken görünen ara kare.
-class _Splash extends StatelessWidget {
-  const _Splash();
+/// Açılışın Flutter'daki devamı (A3): oturum okunurken ve hesap
+/// güncellenirken (A4) görünen ara kare.
+///
+/// Android'in sistem açılışının **aynısı** olmak zorunda: aynı siyah, aynı
+/// yerde aynı boyda logo. Ayrışırsa ilk karede logo zıplar ya da zemin renk
+/// değiştirir — tam kaçındığımız şey. Bu yüzden temayı izlemiyor; açık temada
+/// da logonun siyahı. Yükleme çizgisi yok: açılışta yalnız logo görünsün.
+@visibleForTesting
+class Splash extends StatelessWidget {
+  const Splash({super.key});
+
+  /// Sistem açılışında ikon 288 dp'lik bir kutuya çiziliyor ve logo o kutunun
+  /// %61,3'ünü kaplıyor (ic_launcher_foreground.png, ölçüldü). [BrandMark]
+  /// görselinde logo diskin %69,5'i; aynı genişliğe gelmesi için disk 254.
+  static const markSize = 254.0;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-
-    return Scaffold(
-      backgroundColor: c.bg,
+    return const Scaffold(
+      backgroundColor: BrandMark.ground,
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const BrandMark(size: I.hero),
-            const SizedBox(height: S.xl),
-            // Dönen daire yerine ince bir çizgi: açılışın beklediği şey
-            // bir "iş" değil, kısa bir geçiş.
-            SizedBox(
-              width: I.hero,
-              child: ClipRRect(
-                borderRadius: R.radiusHair,
-                child: LinearProgressIndicator(
-                  minHeight: R.hair,
-                  color: c.accent,
-                  backgroundColor: c.lineSoft,
-                ),
-              ),
-            ),
-          ],
+        // Disk zeminle aynı renkte, kenarı görünmüyor; gölge de yok.
+        child: Image(
+          image: AssetImage(BrandMark.markAsset),
+          width: markSize,
+          height: markSize,
+          filterQuality: FilterQuality.high,
         ),
       ),
     );

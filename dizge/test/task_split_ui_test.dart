@@ -90,11 +90,7 @@ void main() {
 
   testWidgets('uzun bas, oynatmadan bırak → menü → İşi böl', (tester) async {
     double? hour;
-    await pumpGrid(
-      tester,
-      rapor(split: false),
-      onSplit: (_, _, h) => hour = h,
-    );
+    await pumpGrid(tester, rapor(split: false), onSplit: (_, _, h) => hour = h);
 
     // 09:00–12:00 bloğunun 10:30 hizası: blok tepesinden 90 px aşağı.
     final top = tester.getTopLeft(find.text('Rapor'));

@@ -28,6 +28,10 @@ class BrandMark extends StatelessWidget {
 
   static const markAsset = 'assets/brand/dizge_mark.png';
 
+  /// Logonun kendi siyahı: diskin ve Android simgesinin zemini. Açılışta
+  /// (sistem + Flutter) tek zemin bu; Android'de `ic_launcher_background`.
+  static const ground = Color(0xFF0E0E10);
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;

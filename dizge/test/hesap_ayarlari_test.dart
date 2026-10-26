@@ -75,22 +75,25 @@ void main() {
     expect(c.read(gapLabelProvider), isTrue);
   });
 
-  test('çevrimdışı değişiklik bekler, hesaptaki eski kopya onu ezmez', () async {
-    server.remote = {'themeMode': 'light'};
-    server.offline = true;
-    final c = device();
-    await c.read(themeModeProvider.notifier).set(ThemeMode.dark);
-    await settle();
-    expect(server.saves, 0);
+  test(
+    'çevrimdışı değişiklik bekler, hesaptaki eski kopya onu ezmez',
+    () async {
+      server.remote = {'themeMode': 'light'};
+      server.offline = true;
+      final c = device();
+      await c.read(themeModeProvider.notifier).set(ThemeMode.dark);
+      await settle();
+      expect(server.saves, 0);
 
-    // Uygulama yeniden açıldı, ağ geldi.
-    server.offline = false;
-    final reopened = device();
-    await reopened.read(accountSettingsProvider).refresh();
+      // Uygulama yeniden açıldı, ağ geldi.
+      server.offline = false;
+      final reopened = device();
+      await reopened.read(accountSettingsProvider).refresh();
 
-    expect(reopened.read(themeModeProvider), ThemeMode.dark);
-    expect(server.remote['themeMode'], 'dark');
-  });
+      expect(reopened.read(themeModeProvider), ThemeMode.dark);
+      expect(server.remote['themeMode'], 'dark');
+    },
+  );
 
   test('hesapta hiç yoksa yerel ayar hesaba taşınır', () async {
     await disk.writeString(kThemeModeKey, 'light');

@@ -141,7 +141,16 @@ class SyncEngine {
   ///
   /// Kuyruk boşken de koşar: artımlı çekimin bütün amacı, **hiçbir yerel
   /// değişiklik olmadan** karşı taraftan geleni almak.
-  Future<void> syncNow() async {
+  ///
+  /// Tur sürerken çağrılırsa yeni tur açmaz, **süreni** döndürür: açılış
+  /// kapısı (A4) "güncelleme bitsin" diye beklerken motorun kendi başlattığı
+  /// turun sonunu bekleyebilsin.
+  Future<void> syncNow() =>
+      _inFlight ??= _round().whenComplete(() => _inFlight = null);
+
+  Future<void>? _inFlight;
+
+  Future<void> _round() async {
     if (_running || _stopped || !_gateway.isConfigured) return;
 
     final hasPending = !_outbox.isEmpty;

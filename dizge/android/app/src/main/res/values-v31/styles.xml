@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ sistem açılışı (A3): kendi giriş animasyonu, ortada yalnız
+     logo. Simgenin zemini logonun kendi siyahı; dairesel maske kenarı bu
+     yüzden görünmez. Logo maskeye sığıyor (en uç nokta merkezden %31,
+     maske yarıçapı %33). values-night-v31 aynısı: gece niteleyicisi sürüm
+     niteleyicisinden önce geldiği için ayrıca yazılmazsa values-night kazanır. -->
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
+        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
+    </style>
+</resources>

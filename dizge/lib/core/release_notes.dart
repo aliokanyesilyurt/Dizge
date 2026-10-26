@@ -53,6 +53,14 @@ const List<Note> kNextNotes = [
     'günlere geçer, işi orada bırakırsın.',
   ),
   Note.improved('Geri al bildirimleri yana kaydırınca kapanıyor.'),
+  Note.improved(
+    'Tema ve öteki ayarların hesabında duruyor: webde, telefonda, '
+    'bilgisayarda aynı.',
+  ),
+  Note.improved(
+    'Yeni açılış ekranı. Hesabınla açınca planların takvim gelmeden '
+    'güncelleniyor.',
+  ),
   Note.fixed(
     'Telefonda bildirimler alt menünün altında kalıyordu; artık menünün '
     'üstünde, tam görünüyor.',
