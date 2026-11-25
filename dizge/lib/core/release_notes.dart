@@ -52,6 +52,19 @@ const List<Note> kNextNotes = [
     'Takvimde tuttuğun işi ekranın kenarında beklet: sonraki ya da önceki '
     'günlere geçer, işi orada bırakırsın.',
   ),
+  Note.added(
+    'Rutini silerken seç: sadece bu gün, sadece bu hafta ya da tüm '
+    'tekrarlar. Vize haftası gibi günlerde ders saatleri takvimden kalkar, '
+    'sonraki haftalar yerinde durur.',
+  ),
+  Note.added(
+    'Alışkanlıklar ekranında her alışkanlığın menüsü: düzenle, havuza ekle, '
+    'takvime ekle ya da haftanın açığını tek seferde havuza at.',
+  ),
+  Note.added(
+    'Havuz panelinde alışkanlıklar da var: dokununca havuza eklenir, '
+    'sürükleyince takvime yerleşir.',
+  ),
   Note.improved('Geri al bildirimleri yana kaydırınca kapanıyor.'),
   Note.improved(
     'Tema ve öteki ayarların hesabında duruyor: webde, telefonda, '
