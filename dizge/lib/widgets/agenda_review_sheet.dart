@@ -234,8 +234,16 @@ class _AgendaReviewSheetState extends ConsumerState<_AgendaReviewSheet> {
                       ),
                     ),
             ),
+            // Sayfanın zemini saydam: gezinme çubuğunun payı dışarıda değil
+            // burada, kutunun içinde kalmalı ki çubuğun arkası boyalı olsun.
+            // Klavye açıkken bu pay sıfırdır; klavyeyi dıştaki dolgu taşır.
             Padding(
-              padding: const EdgeInsets.fromLTRB(S.xl, S.sm, S.xl, S.xl),
+              padding: EdgeInsets.fromLTRB(
+                S.xl,
+                S.sm,
+                S.xl,
+                S.xl + MediaQuery.paddingOf(context).bottom,
+              ),
               child: Row(
                 children: [
                   Expanded(

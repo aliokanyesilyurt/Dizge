@@ -27,6 +27,7 @@ class Preview extends StatelessWidget {
     required this.onToggleDone,
     this.cancelled = false,
     this.onCancel,
+    this.onDeleteWeek,
     this.onSplit,
   });
 
@@ -50,6 +51,9 @@ class Preview extends StatelessWidget {
   /// rutinde günü atlamak, tek günlük işte havuza almak demek ama kart bunu
   /// bilmiyor (plan K3). Havuz bağlanmamışken null.
   final VoidCallback? onCancel;
+
+  /// Rutini bu haftanın tüm günlerinden siler / gizler.
+  final VoidCallback? onDeleteWeek;
 
   /// "İşi böl" — dokunmatikte sağ tık yok, uzun basmayı bilmeyen de buradan
   /// ulaşsın. Bölünemeyen işte null.
@@ -186,6 +190,14 @@ class Preview extends StatelessWidget {
                     size: ShadButtonSize.sm,
                     onPressed: onCancel,
                     child: Text(cancelLabel(cancelled)),
+                  ),
+                ),
+              if (onDeleteWeek != null && task.isRoutine)
+                Pressable(
+                  child: ShadButton.ghost(
+                    size: ShadButtonSize.sm,
+                    onPressed: onDeleteWeek,
+                    child: const Text('Bu haftayı sil'),
                   ),
                 ),
               if (onSplit != null)

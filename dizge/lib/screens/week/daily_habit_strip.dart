@@ -106,6 +106,7 @@ extension on DailyHabitStrip {
     if (draft == null) return chip;
     return LongPressDraggable<Task>(
       data: draft,
+      delay: const Duration(milliseconds: 150),
       feedback: Material(
         color: Colors.transparent,
         child: Opacity(opacity: 0.85, child: chip),

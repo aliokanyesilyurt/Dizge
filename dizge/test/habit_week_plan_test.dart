@@ -130,6 +130,70 @@ void main() {
 
       expect(store.habitPoolGap(h, now: wed), 2);
     });
+
+    test('count parametresi verilince açık ne olursa olsun tam o kadar ekler', () {
+      final store = AppStore();
+      final h = guitar(target: 5);
+      store.addHabit(h);
+
+      expect(store.habitPoolGap(h, now: wed), 5);
+
+      // Tek tek ekleme: count = 1
+      final added1 = store.addHabitToPool(h, now: wed, count: 1);
+      expect(added1, hasLength(1));
+      expect(added1.first.title, 'Gitar');
+      expect(added1.first.inPool, isTrue);
+
+      // Açık 4'e indi
+      expect(store.habitPoolGap(h, now: wed), 4);
+
+      // Tekrar tek ekle
+      final added2 = store.addHabitToPool(h, now: wed, count: 1);
+      expect(added2, hasLength(1));
+      expect(store.habitPoolGap(h, now: wed), 3);
+    });
+
+    test('açık 0 iken de count: 1 ile havuza eklenebilir', () {
+      final store = AppStore();
+      final h = guitar(target: 1)..setDone(mon, true);
+      store.addHabit(h);
+
+      expect(store.habitPoolGap(h, now: wed), 0);
+      final added = store.addHabitToPool(h, now: wed, count: 1);
+      expect(added, hasLength(1));
+      expect(added.first.title, 'Gitar');
+      expect(added.first.inPool, isTrue);
+    });
+  });
+
+  group('Alışkanlık düzenleme ve takvime tekil yerleştirme', () {
+    test('updateHabit başlık ve hedef günceller', () {
+      final store = AppStore();
+      final h = guitar(target: 3);
+      store.addHabit(h);
+
+      h.title = 'Elektro Gitar';
+      h.targetPerWeek = 4;
+      store.updateHabit(h);
+
+      final found = store.habitDraft(h);
+      expect(found.title, 'Elektro Gitar');
+    });
+
+    test('placeHabitDraft takvime yerleştirir ve görevi döner', () {
+      final store = AppStore();
+      final h = guitar();
+      store.addHabit(h);
+
+      final draft = store.habitDraft(h);
+      final placed = store.placeHabitDraft(draft, wed, startHour: 14);
+
+      expect(placed.id, draft.id);
+      expect(placed.inPool, isFalse);
+      expect(placed.date, wed);
+      expect(placed.startHour, 14);
+      expect(store.taskById(placed.id), isNotNull);
+    });
   });
 
   group('H5 şeritten sürükleme', () {

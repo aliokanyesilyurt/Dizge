@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/event_sources.dart';
 import '../../core/features.dart';
+import '../../core/screen_shape.dart';
 import '../../data/sync/supabase_api.dart';
 import '../../models/node.dart';
 import '../../models/task.dart';
@@ -307,7 +308,7 @@ class _AddSourceSheetState extends ConsumerState<_AddSourceSheet> {
         S.xl,
         S.xl,
         S.xl,
-        S.xl + MediaQuery.viewInsetsOf(context).bottom,
+        S.xl + sheetBottomInset(context),
       ),
       child: SingleChildScrollView(
         child: Column(

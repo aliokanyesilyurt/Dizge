@@ -532,6 +532,61 @@ class AppStore extends ChangeNotifier {
     _touched();
   }
 
+  /// Rutinin tek bir gününü takvimden siler (görünmeyecek şekilde gizler) veya geri alır.
+  void excludeRoutineOn(
+    Task task,
+    DateTime day,
+    bool excluded, {
+    String source = 'block',
+  }) {
+    if (task.isExcludedOn(day) == excluded) return;
+
+    task.setExcluded(day, excluded);
+    task.updatedAt = DateTime.now();
+    TaskRepository.update(task);
+    _record(EntityKind.task, MutationOp.upsert, task.id, task.toJson());
+    _touched();
+  }
+
+  /// Rutini verilen haftanın tüm günlerinden siler / görünmeyecek şekilde gizler.
+  ///
+  /// Gelecek ve geçmiş haftaların tekrarlarına dokunmaz (vize/sınav haftası için).
+  void excludeRoutineForWeek(
+    Task task,
+    DateTime anyDayInWeek,
+    bool excluded, {
+    String source = 'block',
+  }) {
+    final d = Task.dayKey(anyDayInWeek);
+    final monday = d.subtract(Duration(days: d.weekday - 1));
+    var changed = false;
+    for (var i = 0; i < 7; i++) {
+      final day = monday.add(Duration(days: i));
+      if (task.matchesDay(day)) {
+        if (task.isExcludedOn(day) != excluded) {
+          task.setExcluded(day, excluded);
+          changed = true;
+        }
+      }
+    }
+    if (!changed) return;
+
+    task.updatedAt = DateTime.now();
+    TaskRepository.update(task);
+    _record(EntityKind.task, MutationOp.upsert, task.id, task.toJson());
+    _touched();
+  }
+
+  /// Rutinin tüm hariç tutulan (silinen) günlerini temizler ve hepsini geri getirir.
+  void clearRoutineExclusions(Task task) {
+    if (task.excludedOn.isEmpty) return;
+    task.excludedOn.clear();
+    task.updatedAt = DateTime.now();
+    TaskRepository.update(task);
+    _record(EntityKind.task, MutationOp.upsert, task.id, task.toJson());
+    _touched();
+  }
+
   // --- "Bugün iptal" (tek kapı) ---------------------------------------------
 
   /// İş o gün için iptal edilmiş mi?
@@ -867,6 +922,13 @@ class AppStore extends ChangeNotifier {
   /// [title] ile aynı adı taşıyan işleri sayar (büyük/küçük harf ve
   /// kenar boşlukları yok sayılır). Hızlı eklemenin "alışkanlık yap" önerisi
   /// buna bakıyor.
+  /// Alışkanlığı günceller, değişiklik damgasını tazeler ve senkronu tetikler.
+  void updateHabit(Habit habit) {
+    habit.touch();
+    _record(EntityKind.habit, MutationOp.upsert, habit.id, habit.toJson());
+    _touched();
+  }
+
   int countTasksTitled(String title) {
     final key = _titleKey(title);
     if (key.isEmpty) return 0;
@@ -957,13 +1019,14 @@ class AppStore extends ChangeNotifier {
   }
 
   /// Şeritten sürüklenen taslağı o güne (saat verildiyse o saate) yazar (H5).
-  void placeHabitDraft(Task draft, DateTime day, {double? startHour}) {
+  Task placeHabitDraft(Task draft, DateTime day, {double? startHour}) {
     draft.inPool = false;
     draft.date = Task.dayKey(day);
     draft.startHour = startHour == null
         ? null
         : clampStartWithin(startHour, draft.durationHours);
     addTask(draft);
+    return draft;
   }
 
   /// Bu hafta havuza düşmesi gereken iş sayısı (H6): hedef − yapılan −
@@ -989,14 +1052,17 @@ class AppStore extends ChangeNotifier {
 
   /// Haftalık açığı havuza iş olarak düşürür (H6); eklenenleri döner
   /// (geri alma için).
-  List<Task> addHabitToPool(Habit habit, {DateTime? now}) {
-    final n = habitPoolGap(habit, now: now);
+  List<Task> addHabitToPool(Habit habit, {DateTime? now, int? count}) {
+    final gap = habitPoolGap(habit, now: now);
+    final n = count ?? gap;
+    if (n <= 0) return const [];
     final added = [for (var i = 0; i < n; i++) habitDraft(habit)];
     for (final t in added) {
       addTask(t);
     }
     return added;
   }
+
 
   /// Alışkanlığın gün seçiminden doğan, hâlâ süren haftalık rutini (H4).
   Task? habitRoutine(Habit habit, {DateTime? now}) {

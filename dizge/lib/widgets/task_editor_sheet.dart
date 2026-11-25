@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/due_labels.dart';
+import '../core/screen_shape.dart';
 import '../core/special_days.dart';
 import '../core/teams.dart';
 import '../core/telemetry.dart';
@@ -313,11 +314,15 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
               child: const Text('Vazgeç'),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(ctx, 'skip'),
+              onPressed: () => Navigator.pop(ctx, 'day'),
               child: const Text('Sadece bu gün'),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(ctx, 'day'),
+              onPressed: () => Navigator.pop(ctx, 'week'),
+              child: const Text('Sadece bu hafta'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'from_now'),
               child: const Text('Bu günden itibaren'),
             ),
             TextButton(
@@ -332,10 +337,12 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
       if (choice == 'all') {
         store.removeTask(e);
-      } else if (choice == 'day') {
+      } else if (choice == 'from_now') {
         store.endRoutineBefore(e, widget.date);
-      } else if (choice == 'skip') {
-        store.skipRoutineOn(e, widget.date, true);
+      } else if (choice == 'day') {
+        store.excludeRoutineOn(e, widget.date, true);
+      } else if (choice == 'week') {
+        store.excludeRoutineForWeek(e, widget.date, true);
       }
     } else {
       ref.read(appStoreProvider).removeTask(e);
@@ -351,9 +358,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
+        padding: EdgeInsets.only(bottom: sheetBottomInset(context)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -402,6 +407,48 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                           _weekdays = {...r.weekdays};
                           _until = r.until;
                         }),
+                      ),
+                    if (widget.existing case final ex?
+                        when ex.isRoutine && ex.excludedOn.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: S.md,
+                          vertical: S.xs,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: S.sm,
+                            vertical: S.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.surfaceAlt,
+                            borderRadius: R.radiusSm,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Ic.info, size: I.xs, color: c.inkDim),
+                              const SizedBox(width: S.xs),
+                              Expanded(
+                                child: Text(
+                                  '${ex.excludedOn.length} gün takvimden gizlendi',
+                                  style: TextStyle(
+                                    color: c.inkDim,
+                                    fontSize: T.caption,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  ref
+                                      .read(appStoreProvider)
+                                      .clearRoutineExclusions(ex);
+                                  setState(() {});
+                                },
+                                child: const Text('Tümünü göster'),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     _dateRow(),
                     if (_special && _specialKind == SpecialKind.birthday)

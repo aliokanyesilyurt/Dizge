@@ -55,7 +55,7 @@ void main() {
             onMove: (_, _, _) {},
             onResize: (_, _) {},
             onDuplicate: (_, _) {},
-            onDelete: (_) {},
+            onDelete: (_, _) {},
           ),
         ),
       ),

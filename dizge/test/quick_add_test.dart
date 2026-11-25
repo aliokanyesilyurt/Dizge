@@ -92,6 +92,29 @@ void main() {
     expect(find.text('1 sa'), findsNothing);
   });
 
+  testWidgets('düğmeler sistem gezinme çubuğunun üstünde kalır', (
+    tester,
+  ) async {
+    // Android 15+ uygulamayı ekranın en altına dek çizer: üç düğmeli
+    // gezinme çubuğu (48 dp) sayfanın son satırının üstüne biniyordu.
+    const nav = 48.0;
+    final dpr = tester.view.devicePixelRatio;
+    tester.view.padding = FakeViewPadding(bottom: nav * dpr);
+    tester.view.viewPadding = FakeViewPadding(bottom: nav * dpr);
+    addTearDown(tester.view.reset);
+
+    await openSheet(tester);
+
+    final screen = tester.view.physicalSize.height / dpr;
+    for (final label in ['Ekle', 'Ayrıntılar']) {
+      expect(
+        tester.getBottomLeft(find.text(label)).dy,
+        lessThanOrEqualTo(screen - nav),
+        reason: '$label gezinme çubuğunun altında kalmamalı',
+      );
+    }
+  });
+
   testWidgets('boş başlıkla Ekle düğmesi pasiftir', (tester) async {
     final container = await openSheet(tester);
 

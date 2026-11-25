@@ -6,6 +6,7 @@ import '../core/due_labels.dart';
 import '../core/holidays.dart';
 import '../core/navigation_controller.dart';
 import '../core/pool_panel_controller.dart';
+import '../core/screen_shape.dart';
 import '../core/special_days.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
@@ -1302,7 +1303,12 @@ class _RoutinesSheet extends ConsumerWidget {
     final routines = ref.watch(routinesProvider);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(S.lg, S.lg, S.lg, S.xl),
+      padding: EdgeInsets.fromLTRB(
+        S.lg,
+        S.lg,
+        S.lg,
+        S.xl + sheetBottomInset(context),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

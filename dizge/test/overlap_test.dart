@@ -234,7 +234,7 @@ void main() {
               onMove: (_, _, _) {},
               onResize: (_, _) {},
               onDuplicate: (_, _) {},
-              onDelete: (_) {},
+              onDelete: (_, _) {},
               freeSlots: [
                 const [FreeSlot(0, 9, 10), FreeSlot(0, 12, 14)],
                 for (var i = 1; i < 7; i++) const <FreeSlot>[],

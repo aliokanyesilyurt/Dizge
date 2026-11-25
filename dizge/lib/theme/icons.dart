@@ -38,6 +38,7 @@ abstract final class Ic {
   static const calendarBlank = PhosphorIconsRegular.calendarBlank;
   static const calendarCheck = PhosphorIconsRegular.calendarCheck;
   static const calendarDot = PhosphorIconsRegular.calendarDot;
+  static const calendarPlus = PhosphorIconsRegular.calendarPlus;
   static const calendarX = PhosphorIconsRegular.calendarX;
   static const cardsThree = PhosphorIconsRegular.cardsThree;
   static const caretDoubleLeft = PhosphorIconsRegular.caretDoubleLeft;
@@ -108,6 +109,8 @@ abstract final class Ic {
   static const slidersHorizontal = PhosphorIconsRegular.slidersHorizontal;
   static const sparkle = PhosphorIconsRegular.sparkle;
   static const squaresFour = PhosphorIconsRegular.squaresFour;
+  static const starAndCrescent = PhosphorIconsRegular.starAndCrescent;
+  static const starAndCrescentFill = PhosphorIconsFill.starAndCrescent;
   static const starFill = PhosphorIconsFill.star;
   static const sun = PhosphorIconsRegular.sun;
   static const tag = PhosphorIconsRegular.tag;

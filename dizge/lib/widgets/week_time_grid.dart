@@ -44,6 +44,7 @@ class WeekTimeGrid extends StatefulWidget {
     required this.onResize,
     required this.onDuplicate,
     required this.onDelete,
+    this.onDeleteWeek,
     this.scrollOffset,
     this.initialScrollHour,
     this.energyLimit,
@@ -88,7 +89,8 @@ class WeekTimeGrid extends StatefulWidget {
 
   /// Sağ tık menüsünün eylemleri.
   final void Function(Task task, DateTime day) onDuplicate;
-  final void Function(Task task) onDelete;
+  final void Function(Task task, DateTime day) onDelete;
+  final void Function(Task task, DateTime day)? onDeleteWeek;
 
   /// Haftalar arasında geçerken dikey kaydırma konumunu koruyan paylaşımlı
   /// değer. Her sayfa kendi controller'ını buradan besler.
@@ -190,6 +192,22 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
   /// koyu, "bugün bu değil" diyecek kadar geride.
   static const double _dimmedOpacity = 0.4;
   static const double _maxAutoScrollPerTick = 14.0;
+
+  /// Açık olan blok önizlemesini/seçenek menüsünü kapatma işlevi.
+  /// Çizimi etkilemiyor; `setState` gerekmez (blok kapanırken dispose
+  /// sırasında da çağrılıyor, orada `setState` patlardı).
+  VoidCallback? _closeActivePopover;
+
+  void _onBlockPopoverOpened(VoidCallback close) {
+    if (_closeActivePopover != null && _closeActivePopover != close) {
+      _closeActivePopover!();
+    }
+    _closeActivePopover = close;
+  }
+
+  void _onBlockPopoverClosed() {
+    _closeActivePopover = null;
+  }
 
   double _initialOffset() {
     final hour = widget.initialScrollHour;
@@ -537,7 +555,23 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
 
   // --- Boş alana dokunma -----------------------------------------------------
 
+  /// Bu dokunuş başladığında bir blok önizlemesi/menüsü açıktı: dokunuş onu
+  /// kapatmak içindi, arkadaki saate iş eklememeli.
+  bool _swallowEmptyTap = false;
+
+  /// Parmak inerken bakılır: önizleme "dışarı dokunuldu" diye kendini
+  /// kapatmadan önce. Olay önce yaprağa (bu dinleyiciye), sonra kökteki
+  /// dokunma bölgesine ulaşır; o yüzden burada önizleme hâlâ açık görünür.
+  void _onEmptyPointerDown(PointerDownEvent _) {
+    _swallowEmptyTap = _closeActivePopover != null;
+  }
+
   void _onEmptyTap(Offset localPosition, double canvasWidth) {
+    if (_swallowEmptyTap) {
+      _swallowEmptyTap = false;
+      _closeActivePopover?.call();
+      return;
+    }
     final dayIndex = _dayIndexAt(localPosition.dx, canvasWidth);
     // Boş slot dokunuşu tam/yarım saate oturur; 15 dakikalık hassasiyet burada
     // fazla kırılgan olurdu (kullanıcı 09:00 isterken 09:15 açılmasın).
@@ -646,11 +680,16 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       // altındaki boş alana dokunmakla aynı şey — o saatte iş açar.
       ..._buildFreeBands(width),
 
-      // 2) Boş alan dokunuşları (bloklardan ÖNCE, altta kalsın).
+      // 2) Boş alan dokunuşları (bloklardan ÖNCE, altta kalsın). Önizleme
+      // açıkken gelen dokunuş yalnız onu kapatır; iş eklemek ikinci dokunuş.
       Positioned.fill(
-        child: GestureDetector(
+        child: Listener(
           behavior: HitTestBehavior.translucent,
-          onTapUp: (d) => _onEmptyTap(d.localPosition, width),
+          onPointerDown: _onEmptyPointerDown,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTapUp: (d) => _onEmptyTap(d.localPosition, width),
+          ),
         ),
       ),
 
@@ -925,7 +964,12 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                 onToggleDone: () =>
                     widget.onToggleDone(task, day, many ? hour : null),
                 onDuplicate: () => widget.onDuplicate(task, day),
-                onDelete: () => widget.onDelete(task),
+                onDelete: () => widget.onDelete(task, day),
+                onDeleteWeek: widget.onDeleteWeek == null
+                    ? null
+                    : () => widget.onDeleteWeek!(task, day),
+                onPopoverOpened: _onBlockPopoverOpened,
+                onPopoverClosed: _onBlockPopoverClosed,
                 onLongPressStart: many
                     ? (_) {}
                     : (d) => _onDragStart(task, dayIndex, d),

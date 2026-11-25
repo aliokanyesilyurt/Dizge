@@ -26,3 +26,14 @@ const double bottomNavHeight = 80;
 bool showsBottomNav(BuildContext context) =>
     !isShortScreen(context) &&
     MediaQuery.sizeOf(context).width < wideScreenMinWidth;
+
+/// Alttan açılan sayfanın en altta boş bırakması gereken pay: klavye açıksa
+/// klavye, kapalıysa sistem gezinme çubuğu.
+///
+/// Android 15'ten beri uygulama ekranın en altına dek çizilir; yalnız
+/// klavyeyi hesaba katan sayfanın son satırı (Ekle, Kaydet…) üç düğmeli
+/// gezinme çubuğunun altında kalıyordu. Klavye açıkken `padding.bottom`
+/// sıfıra iner, ikisini toplamak çubuğu iki kez saymaz.
+double sheetBottomInset(BuildContext context) =>
+    MediaQuery.viewInsetsOf(context).bottom +
+    MediaQuery.paddingOf(context).bottom;

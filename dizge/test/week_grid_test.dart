@@ -61,7 +61,7 @@ void main() {
             onMove: (t, d, h) => rec.moved = (t, d, h),
             onResize: (t, dur) => rec.resized = (t, dur),
             onDuplicate: (t, d) => rec.duplicated = (t, d),
-            onDelete: (t) => rec.deleted = t,
+            onDelete: (t, d) => rec.deleted = t,
           ),
         ),
       ),
@@ -173,6 +173,48 @@ void main() {
     expect(rec.emptyTap!.$1, monday.add(const Duration(days: 1)));
     // Boş slot dokunuşu 30 dakikaya yuvarlanır.
     expect(rec.emptyTap!.$2, 3.0);
+  });
+
+  testWidgets('önizleme açıkken boş alana dokunmak yalnız önizlemeyi kapatır', (
+    tester,
+  ) async {
+    final toplanti = Task(
+      title: 'Toplantı',
+      color: const Color(0xFF38BDF8),
+      date: monday,
+      startHour: 1.0,
+      durationHours: 2.0,
+      place: 'Oda 3',
+    );
+    final rec = await pumpGrid(
+      tester,
+      byDay: {
+        0: [toplanti],
+      },
+    );
+
+    await tester.tap(find.text('Toplantı'));
+    await tester.pumpAndSettle();
+    expect(find.text('Oda 3'), findsOneWidget);
+
+    // Cumartesi 07:00 — önizlemeden uzak, boş bir yer.
+    const columnWidth = (800 - kTimeGutterWidth) / 7;
+    const empty = Offset(
+      kTimeGutterWidth + columnWidth * 5.5,
+      7 * hourHeight + 6,
+    );
+
+    // İlk dokunuş: önizleme kapanır, arkadaki saate iş eklenmez.
+    await tester.tapAt(empty);
+    await tester.pumpAndSettle();
+    expect(find.text('Oda 3'), findsNothing);
+    expect(rec.emptyTap, isNull, reason: 'kapatma dokunuşu iş eklememeli');
+
+    // İkinci dokunuş: artık bilerek dokunuluyor, ekleme açılır.
+    await tester.tapAt(empty);
+    await tester.pumpAndSettle();
+    expect(rec.emptyTap, isNotNull);
+    expect(rec.emptyTap!.$2, 7.0);
   });
 
   testWidgets('bloğu sürüklemek gün ve saati değiştirir', (tester) async {

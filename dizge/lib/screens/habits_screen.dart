@@ -146,9 +146,104 @@ class _HabitCard extends ConsumerWidget {
                 onTap: () => store.toggleHabit(habit, today),
               ),
               const SizedBox(width: S.hair),
-              IconButton(
-                onPressed: () => _confirmDelete(context, store, habit),
+              PopupMenuButton<String>(
                 icon: Icon(Ic.dotsThree, size: I.md, color: c.inkFaint),
+                tooltip: 'Seçenekler',
+                color: c.surface,
+                onSelected: (action) {
+                  switch (action) {
+                    case 'edit':
+                      _showEditHabit(context, store, habit);
+                      break;
+                    case 'add_one':
+                      final added = store.addHabitToPool(habit, count: 1);
+                      offerUndo(
+                        context,
+                        '${habit.title} havuza eklendi',
+                        () {
+                          for (final t in added) {
+                            store.removeTask(t);
+                          }
+                        },
+                      );
+                      break;
+                    case 'add_calendar':
+                      _showAddToDayDialog(context, store, habit);
+                      break;
+                    case 'add_all':
+                      final added = store.addHabitToPool(habit);
+                      offerUndo(
+                        context,
+                        'Havuza ${added.length} iş eklendi',
+                        () {
+                          for (final t in added) {
+                            store.removeTask(t);
+                          }
+                        },
+                      );
+                      break;
+                    case 'delete':
+                      _confirmDelete(context, store, habit);
+                      break;
+                  }
+                },
+                itemBuilder: (context) {
+                  final gap = store.habitPoolGap(habit);
+                  return [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          Icon(Ic.pencilSimple, size: I.sm, color: c.inkDim),
+                          const SizedBox(width: S.sm),
+                          const Expanded(child: Text('Düzenle')),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'add_one',
+                      child: Row(
+                        children: [
+                          Icon(Ic.plus, size: I.sm, color: c.inkDim),
+                          const SizedBox(width: S.sm),
+                          const Expanded(child: Text('Havuza 1 adet ekle')),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'add_calendar',
+                      child: Row(
+                        children: [
+                          Icon(Ic.calendarPlus, size: I.sm, color: c.inkDim),
+                          const SizedBox(width: S.sm),
+                          const Expanded(child: Text('Takvime ekle')),
+                        ],
+                      ),
+                    ),
+                    if (gap > 1)
+                      PopupMenuItem(
+                        value: 'add_all',
+                        child: Row(
+                          children: [
+                            Icon(Ic.tray, size: I.sm, color: c.inkDim),
+                            const SizedBox(width: S.sm),
+                            Expanded(child: Text('Tüm açığı havuza ekle ($gap)')),
+                          ],
+                        ),
+                      ),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(Ic.trash, size: I.sm, color: c.danger),
+                          const SizedBox(width: S.sm),
+                          Text('Sil', style: TextStyle(color: c.danger)),
+                        ],
+                      ),
+                    ),
+                  ];
+                },
               ),
             ],
           ),
@@ -213,8 +308,7 @@ class _HabitCard extends ConsumerWidget {
   }
 }
 
-/// "Havuza ekle" (H6): bu haftanın açığı kadar iş havuza düşer. Açık yoksa
-/// pasif ve sebebini söylüyor.
+/// Alışkanlığı havuza ya da doğrudan takvime tek tek veya topluca ekleme alanı.
 class _PoolButton extends StatelessWidget {
   const _PoolButton({required this.habit, required this.store});
 
@@ -223,32 +317,74 @@ class _PoolButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     final gap = store.habitPoolGap(habit);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Pressable(
-        child: ShadButton.outline(
-          size: ShadButtonSize.sm,
-          onPressed: gap == 0
-              ? null
-              : () {
-                  final added = store.addHabitToPool(habit);
-                  offerUndo(
-                    context,
-                    added.length == 1
-                        ? 'Havuza 1 iş eklendi'
-                        : 'Havuza ${added.length} iş eklendi',
-                    () {
-                      for (final t in added) {
-                        store.removeTask(t);
-                      }
-                    },
-                  );
+
+    return Wrap(
+      spacing: S.sm,
+      runSpacing: S.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Pressable(
+          child: ShadButton.outline(
+            size: ShadButtonSize.sm,
+            onPressed: () {
+              final added = store.addHabitToPool(habit, count: 1);
+              offerUndo(
+                context,
+                '${habit.title} havuza eklendi',
+                () {
+                  for (final t in added) {
+                    store.removeTask(t);
+                  }
                 },
-          leading: const Icon(Ic.tray, size: I.sm),
-          child: Text(gap == 0 ? 'Bu haftalık yerleşti' : 'Havuza ekle ($gap)'),
+              );
+            },
+            leading: const Icon(Ic.plus, size: I.sm),
+            child: const Text('Havuza 1 ekle'),
+          ),
         ),
-      ),
+        Pressable(
+          child: ShadButton.outline(
+            size: ShadButtonSize.sm,
+            onPressed: () => _showAddToDayDialog(context, store, habit),
+            leading: const Icon(Ic.calendarPlus, size: I.sm),
+            child: const Text('Takvime ekle'),
+          ),
+        ),
+        if (gap > 1)
+          Pressable(
+            child: ShadButton.ghost(
+              size: ShadButtonSize.sm,
+              onPressed: () {
+                final added = store.addHabitToPool(habit);
+                offerUndo(
+                  context,
+                  'Havuza ${added.length} iş eklendi',
+                  () {
+                    for (final t in added) {
+                      store.removeTask(t);
+                    }
+                  },
+                );
+              },
+              leading: const Icon(Ic.tray, size: I.sm),
+              child: Text('Tümünü ekle ($gap)'),
+            ),
+          ),
+        if (gap == 0)
+          Padding(
+            padding: const EdgeInsets.only(left: S.xs),
+            child: Text(
+              'Bu haftalık hedef tamamlandı',
+              style: TextStyle(
+                color: c.inkFaint,
+                fontSize: T.micro,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -350,29 +486,194 @@ class _Stat extends StatelessWidget {
   }
 }
 
-// --- Ekleme diyaloğu ---------------------------------------------------------
+// --- Ekleme ve düzenleme akışları ------------------------------------------
 
 void _showAddHabit(BuildContext context, AppStore store) {
   showDialog(
     context: context,
-    builder: (_) => _AddHabitDialog(store: store),
+    builder: (_) => _HabitFormDialog(store: store),
   );
 }
 
-class _AddHabitDialog extends StatefulWidget {
-  final AppStore store;
-  const _AddHabitDialog({required this.store});
-
-  @override
-  State<_AddHabitDialog> createState() => _AddHabitDialogState();
+void _showEditHabit(BuildContext context, AppStore store, Habit habit) {
+  showDialog(
+    context: context,
+    builder: (_) => _HabitFormDialog(store: store, habit: habit),
+  );
 }
 
-class _AddHabitDialogState extends State<_AddHabitDialog> {
-  final _controller = TextEditingController();
-  Color _color = kTaskColors.first;
+void _showAddToDayDialog(BuildContext context, AppStore store, Habit habit) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final tomorrow = today.add(const Duration(days: 1));
 
-  int _target = 3;
-  final Set<int> _days = {};
+  const weekDays = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const months = [
+    'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+    'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+  ];
+
+  String dayLabel(DateTime d) {
+    final dOnly = DateTime(d.year, d.month, d.day);
+    if (dOnly == today) return 'Bugün (${weekDays[d.weekday - 1]})';
+    if (dOnly == tomorrow) return 'Yarın (${weekDays[d.weekday - 1]})';
+    return '${d.day} ${months[d.month - 1]} (${weekDays[d.weekday - 1]})';
+  }
+
+  void place(DateTime day) {
+    final task = store.placeHabitDraft(store.habitDraft(habit), day);
+    offerUndo(
+      context,
+      '"${habit.title}" ${dayLabel(day)} takvimine eklendi',
+      () => store.removeTask(task),
+    );
+  }
+
+  // Hızlı seçim için günler: Bugün, Yarın ve bu haftanın kalan günleri
+  final quickDays = <DateTime>[today, tomorrow];
+  final monday = Habit.weekStart(today);
+  for (var i = 0; i < 7; i++) {
+    final d = monday.add(Duration(days: i));
+    final dOnly = DateTime(d.year, d.month, d.day);
+    if (dOnly.isAfter(tomorrow) &&
+        !quickDays.any((q) => DateTime(q.year, q.month, q.day) == dOnly)) {
+      quickDays.add(dOnly);
+    }
+  }
+
+  showDialog(
+    context: context,
+    builder: (ctx) {
+      final c = ctx.colors;
+      return AlertDialog(
+        title: Row(
+          children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: habit.color,
+                borderRadius: R.radiusXs,
+              ),
+            ),
+            const SizedBox(width: S.sm),
+            const Expanded(
+              child: Text(
+                'Takvime ekle',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 320,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '"${habit.title}" hangi güne eklensin?',
+                style: TextStyle(color: c.inkDim, fontSize: T.caption),
+              ),
+              const SizedBox(height: S.md),
+              for (final d in quickDays)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: S.xs),
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      place(d);
+                    },
+                    borderRadius: R.radiusSm,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: S.md,
+                        vertical: S.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.surfaceAlt,
+                        borderRadius: R.radiusSm,
+                        border: Border.all(color: c.lineSoft),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Ic.calendarCheck, size: I.sm, color: habit.color),
+                          const SizedBox(width: S.sm),
+                          Expanded(
+                            child: Text(
+                              dayLabel(d),
+                              style: TextStyle(
+                                color: c.ink,
+                                fontSize: T.body,
+                                fontWeight:
+                                    DateTime(d.year, d.month, d.day) == today
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                              ),
+                            ),
+                          ),
+                          Icon(Ic.caretRight, size: I.xs, color: c.inkFaint),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: S.xs),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: today,
+                    firstDate: today.subtract(const Duration(days: 30)),
+                    lastDate: today.add(const Duration(days: 365)),
+                  );
+                  if (picked != null && ctx.mounted) {
+                    Navigator.pop(ctx);
+                    place(picked);
+                  }
+                },
+                icon: const Icon(Ic.calendar, size: I.sm),
+                label: const Text('Farklı bir tarih seç...'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Vazgeç'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _HabitFormDialog extends StatefulWidget {
+  final AppStore store;
+  final Habit? habit;
+  const _HabitFormDialog({required this.store, this.habit});
+
+  @override
+  State<_HabitFormDialog> createState() => _HabitFormDialogState();
+}
+
+class _HabitFormDialogState extends State<_HabitFormDialog> {
+  late final TextEditingController _controller;
+  late Color _color;
+  late int _target;
+  late final Set<int> _days;
+
+  @override
+  void initState() {
+    super.initState();
+    final h = widget.habit;
+    _controller = TextEditingController(text: h?.title ?? '');
+    _color = h?.color ?? kTaskColors.first;
+    _target = h?.targetPerWeek ?? 3;
+    _days = h != null ? {...h.weekdays} : {};
+  }
 
   @override
   void dispose() {
@@ -383,91 +684,89 @@ class _AddHabitDialogState extends State<_AddHabitDialog> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final isEdit = widget.habit != null;
 
     return AlertDialog(
-      title: const Text('Yeni alışkanlık'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            style: TextStyle(color: c.ink),
-            decoration: const InputDecoration(hintText: 'Ör. Sabah koşusu'),
-          ),
-          const SizedBox(height: S.lg),
-          Text('Renk', style: Theme.of(context).textTheme.labelSmall),
-          const SizedBox(height: S.sm),
-          ColorDots(
-            colors: kTaskColors,
-            names: kTaskColorNames,
-            selected: _color,
-            onPick: (color) => setState(() => _color = color),
-          ),
-          const SizedBox(height: S.lg),
-          // Ritim tek eksen: haftada kaç kez. "Günlük mü haftalık mı" diye
-          // ayrı bir soru yok — 7 zaten "her gün" (plan §Zc).
-          Text('Ritim', style: Theme.of(context).textTheme.labelSmall),
-          const SizedBox(height: S.xs),
-          Text(
-            'Alışkanlık süreksiz olan iştir: haftada kaç kez yeteceğini sen '
-            'söylersin. Her gün belli bir saatte yapılacak bir şey ise onu '
-            'rutin olarak ekle.',
-            style: TextStyle(color: c.inkFaint, fontSize: T.caption),
-          ),
-          const SizedBox(height: S.md),
-          Row(
-            children: [
-              Text(
-                'Hedef',
-                style: TextStyle(color: c.inkDim, fontSize: T.body),
-              ),
-              Expanded(
-                child: Slider(
-                  value: _target.toDouble(),
-                  min: 1,
-                  max: 7,
-                  divisions: 6,
-                  label: '$_target',
-                  onChanged: (v) => setState(() {
-                    _target = v.round();
-                    // Hedef seçili gün sayısının altına inemez.
-                    if (_target < _days.length) _target = _days.length;
-                  }),
+      title: Text(isEdit ? 'Alışkanlığı düzenle' : 'Yeni alışkanlık'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _controller,
+              autofocus: !isEdit,
+              style: TextStyle(color: c.ink),
+              decoration: const InputDecoration(hintText: 'Ör. Sabah koşusu'),
+            ),
+            const SizedBox(height: S.lg),
+            Text('Renk', style: Theme.of(context).textTheme.labelSmall),
+            const SizedBox(height: S.sm),
+            ColorDots(
+              colors: kTaskColors,
+              names: kTaskColorNames,
+              selected: _color,
+              onPick: (color) => setState(() => _color = color),
+            ),
+            const SizedBox(height: S.lg),
+            Text('Ritim', style: Theme.of(context).textTheme.labelSmall),
+            const SizedBox(height: S.xs),
+            Text(
+              'Alışkanlık süreksiz olan iştir: haftada kaç kez yeteceğini sen '
+              'söylersin. Her gün belli bir saatte yapılacak bir şey ise onu '
+              'rutin olarak ekle.',
+              style: TextStyle(color: c.inkFaint, fontSize: T.caption),
+            ),
+            const SizedBox(height: S.md),
+            Row(
+              children: [
+                Text(
+                  'Hedef',
+                  style: TextStyle(color: c.inkDim, fontSize: T.body),
                 ),
-              ),
-              // Ucundaki 7'yi "7/hafta" diye yazmak eksenin tek olduğunu
-              // gizlerdi: kullanıcı orada "her gün"ü arıyor, sayıyı değil.
-              Text(
-                _target >= 7 ? 'Her gün' : '$_target/hafta',
-                style: TextStyle(
-                  color: c.ink,
-                  fontSize: T.body,
-                  fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Slider(
+                    value: _target.toDouble(),
+                    min: 1,
+                    max: 7,
+                    divisions: 6,
+                    label: '$_target',
+                    onChanged: (v) => setState(() {
+                      _target = v.round();
+                      if (_target < _days.length) _target = _days.length;
+                    }),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: S.md),
-          Text('Günler', style: Theme.of(context).textTheme.labelSmall),
-          const SizedBox(height: S.xs),
-          Text(
-            'İstersen günleri seç: takvime o günlere saatsiz yazılır.',
-            style: TextStyle(color: c.inkFaint, fontSize: T.caption),
-          ),
-          const SizedBox(height: S.sm),
-          WeekdayPicker(
-            height: 32,
-            selected: _days,
-            onChanged: (days) => setState(() {
-              _days
-                ..clear()
-                ..addAll(days);
-              if (_days.length > _target) _target = _days.length;
-            }),
-          ),
-        ],
+                Text(
+                  _target >= 7 ? 'Her gün' : '$_target/hafta',
+                  style: TextStyle(
+                    color: c.ink,
+                    fontSize: T.body,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: S.md),
+            Text('Günler', style: Theme.of(context).textTheme.labelSmall),
+            const SizedBox(height: S.xs),
+            Text(
+              'İstersen günleri seç: takvime o günlere saatsiz yazılır.',
+              style: TextStyle(color: c.inkFaint, fontSize: T.caption),
+            ),
+            const SizedBox(height: S.sm),
+            WeekdayPicker(
+              height: 32,
+              selected: _days,
+              onChanged: (days) => setState(() {
+                _days
+                  ..clear()
+                  ..addAll(days);
+                if (_days.length > _target) _target = _days.length;
+              }),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -478,18 +777,36 @@ class _AddHabitDialogState extends State<_AddHabitDialog> {
           onPressed: () {
             final title = _controller.text.trim();
             if (title.isEmpty) return;
-            final habit = Habit(
-              title: title,
-              color: _color,
-              targetPerWeek: _target,
-            );
-            widget.store.addHabit(habit);
-            if (_days.isNotEmpty) {
-              widget.store.setHabitWeekdays(habit, {..._days});
+            if (widget.habit == null) {
+              final habit = Habit(
+                title: title,
+                color: _color,
+                targetPerWeek: _target,
+              );
+              widget.store.addHabit(habit);
+              if (_days.isNotEmpty) {
+                widget.store.setHabitWeekdays(habit, {..._days});
+              }
+            } else {
+              final h = widget.habit!;
+              final oldTitle = h.title;
+              h.title = title;
+              h.color = _color;
+              h.targetPerWeek = _target;
+              widget.store.updateHabit(h);
+              widget.store.setHabitWeekdays(h, {..._days});
+              if (oldTitle != title) {
+                final routine = widget.store.habitRoutine(h);
+                if (routine != null) {
+                  routine.title = title;
+                  routine.color = _color;
+                  widget.store.updateTask(routine);
+                }
+              }
             }
             Navigator.pop(context);
           },
-          child: const Text('Ekle'),
+          child: Text(isEdit ? 'Kaydet' : 'Ekle'),
         ),
       ],
     );

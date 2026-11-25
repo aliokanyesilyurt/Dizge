@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:dizge/core/holidays.dart';
 import 'package:dizge/core/reminders.dart';
 import 'package:dizge/core/special_days.dart';
+
 import 'package:dizge/models/task.dart';
+import 'package:dizge/theme/icons.dart';
 import 'package:dizge/widgets/task_editor_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -361,6 +363,16 @@ void main() {
       final old = arda().toJson()..remove('specialKind');
       expect(Task.fromJson(old).specialKind, SpecialKind.birthday);
       expect(arda().toJson().containsKey('specialKind'), isFalse);
+    });
+
+    test('milli bayram simgesi hilal ve yildiz (starAndCrescentFill)', () {
+      expect(specialKindIcon(SpecialKind.national), Ic.starAndCrescentFill);
+      final marks = dayMarksOn(
+        DateTime(2026, 10, 29),
+        tasks: const [],
+        holidays: const HolidayPrefs(),
+      );
+      expect(marks.single.icon, Ic.starAndCrescentFill);
     });
 
     test('yalnız dört bayram milli', () {

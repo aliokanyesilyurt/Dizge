@@ -65,6 +65,14 @@ const List<Note> kNextNotes = [
     'Telefonda bildirimler alt menünün altında kalıyordu; artık menünün '
     'üstünde, tam görünüyor.',
   ),
+  Note.fixed(
+    'Bir işin kartını kapatmak için boş yere dokununca arkadaki saate iş '
+    'ekleniyordu; artık yalnız kart kapanıyor.',
+  ),
+  Note.fixed(
+    'Android\'de alttan açılan sayfaların Ekle ve Kaydet düğmeleri gezinme '
+    'çubuğunun altında kalıyordu; artık çubuğun üstünde.',
+  ),
 ];
 
 /// Planı yazılmış, henüz yapılmamış işler.

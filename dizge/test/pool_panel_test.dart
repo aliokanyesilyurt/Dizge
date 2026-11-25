@@ -3,6 +3,7 @@ import 'package:dizge/core/time_grid.dart';
 import 'package:dizge/data/app_store.dart';
 import 'package:dizge/data/local_store.dart';
 import 'package:dizge/data/persistence_providers.dart';
+import 'package:dizge/models/habit.dart';
 import 'package:dizge/models/task.dart';
 import 'package:dizge/screens/week/pool_panel.dart';
 import 'package:dizge/screens/week_view_screen.dart';
@@ -158,6 +159,43 @@ void main() {
       );
 
       expect(find.text('3 gündür bekliyor'), findsOneWidget);
+    });
+
+    testWidgets('panelde alışkanlık çipi görünür ve dokununca havuza 1 eklenir', (
+      tester,
+    ) async {
+      wide(tester);
+      final habit = Habit(
+        title: 'Gitar Çal',
+        color: const Color(0xFFE5C04B),
+        targetPerWeek: 3,
+      );
+
+      final container = await pumpApp(
+        tester,
+        const WeekViewScreen(),
+        overrides: [
+          poolPanelOpenProvider.overrideWith(
+            (ref) => PoolPanelController(InMemoryStore())..set(true),
+          ),
+        ],
+        seed: (s) => s.addHabit(habit),
+      );
+
+      expect(find.text('ALIŞKANLIKLAR'), findsOneWidget);
+      final chip = find.descendant(
+        of: find.byType(PoolPanel),
+        matching: find.text('Gitar Çal'),
+      );
+      expect(chip, findsOneWidget);
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+
+      final pooled = container.read(poolProvider);
+      expect(pooled, hasLength(1));
+      expect(pooled.single.title, 'Gitar Çal');
+      expect(pooled.single.inPool, isTrue);
     });
   });
 

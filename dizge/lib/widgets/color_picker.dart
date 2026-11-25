@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/screen_shape.dart';
 import '../data/local_store.dart';
 import '../data/persistence_providers.dart';
 import '../models/node.dart' show colorToHex;
@@ -342,7 +343,7 @@ class _CustomColorSheetState extends State<CustomColorSheet> {
         S.lg,
         0,
         S.lg,
-        S.lg + MediaQuery.viewInsetsOf(context).bottom,
+        S.lg + sheetBottomInset(context),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

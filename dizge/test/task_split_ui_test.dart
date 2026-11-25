@@ -51,7 +51,7 @@ void main() {
           onMove: onMove ?? (_, _, _) {},
           onResize: (_, _) {},
           onDuplicate: (_, _) {},
-          onDelete: (_) {},
+          onDelete: (_, _) {},
           onSplit: onSplit ?? (_, _, _) {},
           onTapGap: onTapGap,
         ),

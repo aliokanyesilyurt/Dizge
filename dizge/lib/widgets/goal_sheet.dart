@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/screen_shape.dart';
 import '../data/app_store.dart';
 import '../models/node.dart';
 import '../models/task.dart' show kTaskColors;
@@ -97,7 +98,7 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
         S.lg,
         0,
         S.lg,
-        S.lg + MediaQuery.viewInsetsOf(context).bottom,
+        S.lg + sheetBottomInset(context),
       ),
       child: SingleChildScrollView(
         child: Column(

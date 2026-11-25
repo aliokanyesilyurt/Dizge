@@ -213,10 +213,71 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     );
   }
 
-  void _delete(Task task) {
+  Future<void> _delete(Task task, DateTime day) async {
     final store = ref.read(appStoreProvider);
-    store.removeTask(task);
-    _offerUndo('İş silindi', () => store.restoreTask(task));
+    if (!task.isRoutine) {
+      store.removeTask(task);
+      _offerUndo('İş silindi', () => store.restoreTask(task));
+      return;
+    }
+
+    final title = task.title.isEmpty ? 'Rutin' : task.title;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rutini sil'),
+        content: Text(
+          '"$title" bir rutin. Nasıl silmek istersiniz?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'day'),
+            child: const Text('Sadece bu gün'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'week'),
+            child: const Text('Sadece bu hafta'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'all'),
+            child: Text('Tüm tekrarlar', style: TextStyle(color: ctx.colors.danger)),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || choice == null) return;
+
+    if (choice == 'day') {
+      store.excludeRoutineOn(task, day, true);
+      _offerUndo(
+        '$title bu günden silindi',
+        () => store.excludeRoutineOn(task, day, false),
+      );
+    } else if (choice == 'week') {
+      store.excludeRoutineForWeek(task, day, true);
+      _offerUndo(
+        '$title bu haftadan silindi',
+        () => store.excludeRoutineForWeek(task, day, false),
+      );
+    } else if (choice == 'all') {
+      store.removeTask(task);
+      _offerUndo('Rutin silindi', () => store.restoreTask(task));
+    }
+  }
+
+  void _deleteWeek(Task task, DateTime day) {
+    final store = ref.read(appStoreProvider);
+    store.excludeRoutineForWeek(task, day, true);
+    final title = task.title.isEmpty ? 'Rutin' : task.title;
+    _offerUndo(
+      '$title bu haftadan silindi',
+      () => store.excludeRoutineForWeek(task, day, false),
+    );
   }
 
   Future<void> _duplicate(Task task, DateTime day) async {
@@ -821,6 +882,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                                 onResize: _resize,
                                 onDuplicate: _duplicate,
                                 onDelete: _delete,
+                                onDeleteWeek: _deleteWeek,
                                 onSplit: _split,
                                 onTapGap: _tapGap,
                                 isOverPool: _isOverPool,
@@ -946,6 +1008,20 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
           ? PoolPanel(
               tasks: pooled,
               hover: _poolHover,
+              habits: ref.watch(habitsProvider),
+              onAddHabit: (habit) {
+                final store = ref.read(appStoreProvider);
+                final added = store.addHabitToPool(habit, count: 1);
+                _offerUndo(
+                  '${habit.title} havuza eklendi',
+                  () {
+                    for (final t in added) {
+                      store.removeTask(t);
+                    }
+                  },
+                );
+              },
+              draftOf: ref.read(appStoreProvider).habitDraft,
               onCollapse: () =>
                   ref.read(poolPanelOpenProvider.notifier).set(false),
               onOpenTask: (task) => _openEditor(task.date, existing: task),
@@ -971,6 +1047,20 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     return PoolDrawer(
       tasks: ref.watch(poolProvider),
       open: open,
+      habits: ref.watch(habitsProvider),
+      onAddHabit: (habit) {
+        final store = ref.read(appStoreProvider);
+        final added = store.addHabitToPool(habit, count: 1);
+        _offerUndo(
+          '${habit.title} havuza eklendi',
+          () {
+            for (final t in added) {
+              store.removeTask(t);
+            }
+          },
+        );
+      },
+      draftOf: ref.read(appStoreProvider).habitDraft,
       onToggle: () => ref.read(poolPanelOpenProvider.notifier).set(!open),
       onOpenTask: (task) => _openEditor(task.date, existing: task),
       onAdd: () => showQuickAdd(context, date: DateTime.now(), toPool: true),

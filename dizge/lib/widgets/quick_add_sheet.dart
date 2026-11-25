@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/due_labels.dart';
 import '../core/goal_progress.dart';
 import '../core/navigation_controller.dart';
+import '../core/screen_shape.dart';
 import '../core/telemetry.dart';
 import '../core/time_grid.dart';
 import '../core/usage_mode_controller.dart';
@@ -246,7 +247,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
+    final bottomInset = sheetBottomInset(context);
 
     // Sayfayı yukarı itmek "Ayrıntılar" demek: küçük sayfa büyümek isteyen
     // bir hareketi geri itiyordu, bozuk hissettiriyordu. Aşağı itmek eskisi
@@ -261,16 +262,16 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
           Navigator.pop(context, false);
         }
       },
-      child: _content(c, viewInsets),
+      child: _content(c, bottomInset),
     );
   }
 
   /// Bir kaydırmanın "yukarı/aşağı it" sayılacağı hız (px/sn).
   static const double _swipeVelocity = 250;
 
-  Widget _content(AppPalette c, double viewInsets) {
+  Widget _content(AppPalette c, double bottomInset) {
     return Padding(
-      padding: EdgeInsets.only(bottom: viewInsets),
+      padding: EdgeInsets.only(bottom: bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

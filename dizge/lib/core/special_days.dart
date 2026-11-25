@@ -56,7 +56,9 @@ List<DayMark> dayMarksOn(
         DayMark(
           title: h.title,
           color: h.national ? kHolidayColor : kOfficialHolidayColor,
-          icon: h.religious ? Ic.moonStars : Ic.flagFill,
+          icon: h.religious
+              ? Ic.moonStars
+              : (h.national ? Ic.starAndCrescentFill : Ic.calendarCheck),
           kind: h.national ? DayMarkKind.national : DayMarkKind.official,
         ),
     for (final t in tasks)
@@ -80,7 +82,7 @@ List<DayMark> dayMarksOn(
 /// Özel günün türünün simgesi: başlıkta da düzenleyicide de aynı.
 IconData specialKindIcon(SpecialKind kind) => switch (kind) {
   SpecialKind.birthday => Ic.cakeFill,
-  SpecialKind.national => Ic.flagFill,
+  SpecialKind.national => Ic.starAndCrescentFill,
   SpecialKind.official => Ic.calendarCheck,
 };
 

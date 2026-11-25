@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/profile_directory.dart';
+import '../core/screen_shape.dart';
 import '../core/teams.dart';
 import '../data/sync/supabase_api.dart';
 import '../models/group.dart';
@@ -432,7 +433,7 @@ class _TeamEditorState extends ConsumerState<_TeamEditor> {
         S.lg,
         0,
         S.lg,
-        S.lg + MediaQuery.viewInsetsOf(context).bottom,
+        S.lg + sheetBottomInset(context),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

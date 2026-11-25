@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/group_context.dart';
+import '../core/screen_shape.dart';
 import '../models/group.dart';
 import '../theme.dart';
 import '../widgets/color_picker.dart';
@@ -100,7 +101,7 @@ class _GroupCreateSheetState extends ConsumerState<GroupCreateSheet> {
         left: S.lg,
         right: S.lg,
         top: S.lg,
-        bottom: S.lg + MediaQuery.of(context).viewInsets.bottom,
+        bottom: S.lg + sheetBottomInset(context),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/due_labels.dart';
 import '../../core/pool_labels.dart';
+import '../../models/habit.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import '../../widgets/due_badge.dart';
@@ -31,6 +32,9 @@ class PoolPanel extends StatelessWidget {
     this.onComplete,
     this.onAdd,
     this.hover,
+    this.habits,
+    this.onAddHabit,
+    this.draftOf,
   });
 
   final List<Task> tasks;
@@ -49,6 +53,15 @@ class PoolPanel extends StatelessWidget {
   /// Izgaradan sürüklenen blok panelin üstünde mi? Sürükleme sırasında
   /// ızgara yazıyor, panel dinliyor — aradaki ekranı yeniden çizmeden.
   final ValueListenable<bool>? hover;
+
+  /// Alışkanlıklar listesi (tek tek havuza ekleme veya takvime sürükleme için).
+  final List<Habit>? habits;
+
+  /// Alışkanlığa tıklandığında havuza 1 adet ekleme geri çağrısı.
+  final ValueChanged<Habit>? onAddHabit;
+
+  /// Takvime sürükleme için alışkanlık taslağı oluşturucu.
+  final Task Function(Habit habit)? draftOf;
 
   static const double width = 248;
 
@@ -71,6 +84,12 @@ class PoolPanel extends StatelessWidget {
             children: [
               _Header(count: tasks.length, onCollapse: onCollapse),
               if (onAdd != null) PoolAddField(onAdd: onAdd!),
+              if (habits != null && habits!.isNotEmpty)
+                _HabitQuickRow(
+                  habits: habits!,
+                  onAddHabit: onAddHabit,
+                  draftOf: draftOf,
+                ),
               Expanded(
                 child: tasks.isEmpty
                     ? const _EmptyPool()
@@ -510,6 +529,9 @@ class PoolDrawer extends StatelessWidget {
     required this.onToggle,
     required this.onOpenTask,
     required this.onAdd,
+    this.habits,
+    this.onAddHabit,
+    this.draftOf,
   });
 
   final List<Task> tasks;
@@ -519,6 +541,10 @@ class PoolDrawer extends StatelessWidget {
 
   /// Havuza yeni iş yazar (hızlı ekleme, "Havuz" seçili açılır).
   final VoidCallback onAdd;
+
+  final List<Habit>? habits;
+  final ValueChanged<Habit>? onAddHabit;
+  final Task Function(Habit habit)? draftOf;
 
   static const double barHeight = 40;
   static const double trayHeight = 64;
@@ -580,6 +606,12 @@ class PoolDrawer extends StatelessWidget {
               ),
             ),
           ),
+          if (open && habits != null && habits!.isNotEmpty)
+            _HabitQuickRow(
+              habits: habits!,
+              onAddHabit: onAddHabit,
+              draftOf: draftOf,
+            ),
           if (open)
             SizedBox(
               height: trayHeight,
@@ -677,6 +709,151 @@ class _DrawerChip extends StatelessWidget {
         childWhenDragging: Opacity(opacity: 0.3, child: chip),
         child: GestureDetector(onTap: onTap, child: chip),
       ),
+    );
+  }
+}
+
+/// Havuz panelinde alışkanlıkları yatay liste olarak sunar.
+class _HabitQuickRow extends StatelessWidget {
+  const _HabitQuickRow({
+    required this.habits,
+    this.onAddHabit,
+    this.draftOf,
+  });
+
+  final List<Habit> habits;
+  final ValueChanged<Habit>? onAddHabit;
+  final Task Function(Habit habit)? draftOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(S.sm, 0, S.sm, S.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: S.xs, vertical: S.hair),
+            child: Row(
+              children: [
+                Icon(Ic.flameFill, size: I.xs, color: c.inkFaint),
+                const SizedBox(width: S.xs),
+                Text(
+                  'ALIŞKANLIKLAR',
+                  style: TextStyle(
+                    color: c.inkFaint,
+                    fontSize: T.micro,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: S.hair),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final habit in habits)
+                  Padding(
+                    padding: const EdgeInsets.only(right: S.xs),
+                    child: _HabitQuickChip(
+                      habit: habit,
+                      onAdd: onAddHabit == null ? null : () => onAddHabit!(habit),
+                      draft: draftOf?.call(habit),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: S.xs),
+          Divider(height: 1, color: c.lineSoft),
+        ],
+      ),
+    );
+  }
+}
+
+class _HabitQuickChip extends StatelessWidget {
+  const _HabitQuickChip({
+    required this.habit,
+    this.onAdd,
+    this.draft,
+  });
+
+  final Habit habit;
+  final VoidCallback? onAdd;
+  final Task? draft;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final tagStyle = c.tag(habit.color, selected: false);
+
+    final chipWidget = Tooltip(
+      message: '${habit.title} — Takvime sürükle veya havuza 1 ekle',
+      child: InkWell(
+        onTap: onAdd,
+        borderRadius: R.radiusSm,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: S.sm, vertical: S.xs),
+          decoration: BoxDecoration(
+            color: tagStyle.fill,
+            borderRadius: R.radiusSm,
+            border: Border.all(
+              color: habit.color.withValues(alpha: 0.35),
+              width: 0.8,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: habit.color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: S.xs),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 100),
+                child: Text(
+                  habit.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: tagStyle.text,
+                    fontSize: T.micro,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: S.xs),
+              Icon(
+                Ic.plus,
+                size: I.xs,
+                color: tagStyle.text.withValues(alpha: 0.7),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (draft == null) return chipWidget;
+
+    return LongPressDraggable<Task>(
+      data: draft!,
+      delay: const Duration(milliseconds: 150),
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: _DragFeedback(task: draft!),
+      childWhenDragging: Opacity(opacity: 0.35, child: chipWidget),
+      child: chipWidget,
     );
   }
 }

@@ -40,7 +40,7 @@ void main() {
                 onMove: (task, day, hour) {},
                 onResize: (task, duration) {},
                 onDuplicate: (task, day) {},
-                onDelete: (task) {},
+                onDelete: (task, day) {},
               ),
             ),
           ),

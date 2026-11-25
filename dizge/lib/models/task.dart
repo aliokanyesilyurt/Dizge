@@ -352,6 +352,13 @@ class Task implements Node {
   /// tıpkı [completedOn] gibi.
   final Set<DateTime> skippedOn;
 
+  /// Rutinin **görünmeyecek şekilde silindiği** (takvimden gizlendiği) günler.
+  ///
+  /// [skippedOn]'dan farkı: atlanan gün üstü çizili görünür, silinen gün
+  /// [occursOn]'dan düşer ve takvimde hiç yer kaplamaz (ör. vize haftasında
+  /// ders saatlerini gizlemek için). Gelecek haftaların tekrarları bozulmaz.
+  final Set<DateTime> excludedOn;
+
   /// Özel gün mü (G2): doğum günü, yıldönümü, kullanıcının kendi bayramı.
   ///
   /// Özel gün bir iş değil, takvimde bir işaret: [occursOn] onu hiçbir günde
@@ -414,6 +421,7 @@ class Task implements Node {
     DateTime? dueDate,
     Set<DateTime>? completedOn,
     Set<DateTime>? skippedOn,
+    Set<DateTime>? excludedOn,
     Set<String>? tags,
     this.status = TaskStatus.todo,
     this.priority = 0,
@@ -438,6 +446,7 @@ class Task implements Node {
        gaps = gaps ?? <TaskGap>[],
        completedOn = completedOn ?? <DateTime>{},
        skippedOn = skippedOn ?? <DateTime>{},
+       excludedOn = excludedOn ?? <DateTime>{},
        tags = tags ?? <String>{},
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
@@ -649,6 +658,17 @@ class Task implements Node {
     skipped ? skippedOn.add(k) : skippedOn.remove(k);
   }
 
+  /// Rutin bu günde görünmeyecek şekilde silindi mi?
+  bool isExcludedOn(DateTime day) => excludedOn.contains(dayKey(day));
+
+  void setExcluded(DateTime day, bool excluded) {
+    final k = dayKey(day);
+    excluded ? excludedOn.add(k) : excludedOn.remove(k);
+  }
+
+  /// Tekrar kuralına göre verilen güne düşüyor mu?
+  bool matchesDay(DateTime day) => _matchesDay(day);
+
   /// "Günü kurtar" bu işe [day] gününde dokunabilir mi?
   ///
   /// Üç kapı, üçü de plan §6'nın sözleşmesinden: sabit iş yerinde kalır,
@@ -665,6 +685,8 @@ class Task implements Node {
     if (inPool) return false;
     // Özel gün de aynı kapıdan çıkıyor; o başlıkta görünür (G2).
     if (special) return false;
+    // Görünmeyecek şekilde silinen günler (vize haftası gibi).
+    if (isExcludedOn(day)) return false;
     return _matchesDay(day);
   }
 
@@ -770,6 +792,7 @@ class Task implements Node {
     dueDate: dueDate,
     completedOn: {...completedOn},
     skippedOn: {...skippedOn},
+    excludedOn: {...excludedOn},
     tags: {...tags},
     status: status,
     priority: priority,
@@ -865,6 +888,8 @@ class Task implements Node {
     'dueDate': dueDate == null ? null : dateToKey(dueDate!),
     'completedOn': completedOn.map(dateToKey).toList(),
     'skippedOn': skippedOn.map(dateToKey).toList(),
+    if (excludedOn.isNotEmpty)
+      'excludedOn': excludedOn.map(dateToKey).toList(),
     'tags': tags.toList(),
     'status': status.name,
     'priority': priority,
@@ -928,6 +953,7 @@ class Task implements Node {
     dueDate: dateFromKeyOrNull(j['dueDate'] as String?),
     completedOn: _readDays(j['completedOn']),
     skippedOn: _readDays(j['skippedOn']),
+    excludedOn: _readDays(j['excludedOn']),
     tags: readTags(j['tags']),
     status: TaskStatus.values.firstWhere(
       (s) => s.name == j['status'],

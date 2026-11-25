@@ -31,6 +31,7 @@ class EventBlock extends StatefulWidget {
     required this.onToggleDone,
     required this.onDuplicate,
     required this.onDelete,
+    this.onDeleteWeek,
     required this.onLongPressStart,
     required this.onLongPressMoveUpdate,
     required this.onLongPressEnd,
@@ -42,6 +43,8 @@ class EventBlock extends StatefulWidget {
     this.resizable = true,
     this.onSplit,
     this.habitProgress,
+    this.onPopoverOpened,
+    this.onPopoverClosed,
   });
 
   final Task task;
@@ -80,6 +83,7 @@ class EventBlock extends StatefulWidget {
 
   final VoidCallback onDuplicate;
   final VoidCallback onDelete;
+  final VoidCallback? onDeleteWeek;
 
   final void Function(LongPressStartDetails) onLongPressStart;
   final void Function(LongPressMoveUpdateDetails) onLongPressMoveUpdate;
@@ -109,6 +113,12 @@ class EventBlock extends StatefulWidget {
   /// Aynı adlı alışkanlığın bu haftaki yapılan/hedefi ("1/3"); null ise yok.
   final String? habitProgress;
 
+  /// Önizleme ya da seçenek menüsü açıldığında çağrılır; kapatma işlevini iletir.
+  final void Function(VoidCallback close)? onPopoverOpened;
+
+  /// Önizleme ve seçenek menüsünün ikisi de kapandığında çağrılır.
+  final VoidCallback? onPopoverClosed;
+
   @override
   State<EventBlock> createState() => _EventBlockState();
 }
@@ -122,6 +132,30 @@ class _EventBlockState extends State<EventBlock> {
   /// Uzun basıp **oynatmadan** bırakınca açılan seçenek menüsü (16 Ekim
   /// kararı). Sağ tık menüsüyle aynı satırlar; dokunmatikte sağ tık yok.
   final _menu = ShadContextMenuController();
+  bool _popoverReportedOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _preview.addListener(_onPopoverChanged);
+    _menu.addListener(_onPopoverChanged);
+  }
+
+  void _onPopoverChanged() {
+    final isOpen = _preview.isOpen || _menu.isOpen;
+    if (isOpen && !_popoverReportedOpen) {
+      _popoverReportedOpen = true;
+      widget.onPopoverOpened?.call(_closePopover);
+    } else if (!isOpen && _popoverReportedOpen) {
+      _popoverReportedOpen = false;
+      widget.onPopoverClosed?.call();
+    }
+  }
+
+  void _closePopover() {
+    if (_preview.isOpen) _preview.hide();
+    if (_menu.isOpen) _menu.hide();
+  }
   Offset? _pressAt;
   Offset? _menuAt;
 
@@ -184,6 +218,12 @@ class _EventBlockState extends State<EventBlock> {
           onPressed: () => close(cancel),
           child: Text(cancelLabel(widget.skipped)),
         ),
+      if (widget.task.isRoutine && widget.onDeleteWeek != null)
+        ShadContextMenuItem(
+          leading: const Icon(Ic.calendarX, size: I.sm),
+          onPressed: () => close(widget.onDeleteWeek!),
+          child: const Text('Bu haftayı sil'),
+        ),
       ShadContextMenuItem(
         leading: const Icon(Ic.trash, size: I.sm),
         onPressed: () => close(widget.onDelete),
@@ -215,6 +255,11 @@ class _EventBlockState extends State<EventBlock> {
 
   @override
   void dispose() {
+    if (_popoverReportedOpen) {
+      widget.onPopoverClosed?.call();
+    }
+    _preview.removeListener(_onPopoverChanged);
+    _menu.removeListener(_onPopoverChanged);
     _focusNode.dispose();
     _preview.dispose();
     _menu.dispose();
@@ -492,6 +537,12 @@ class _EventBlockState extends State<EventBlock> {
                             : () {
                                 _preview.hide();
                                 widget.onCancel!();
+                              },
+                        onDeleteWeek: widget.onDeleteWeek == null
+                            ? null
+                            : () {
+                                _preview.hide();
+                                widget.onDeleteWeek!();
                               },
                       ),
                       // Sağ tık menüsü: içerideki uzun basma sürükleme başlatıyor ve

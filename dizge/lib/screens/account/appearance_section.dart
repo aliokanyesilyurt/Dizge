@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/gap_label_controller.dart';
 import '../../core/holidays.dart';
+import '../../core/screen_shape.dart';
 import '../../core/theme_mode_controller.dart';
 import '../../core/usage_mode_controller.dart';
 import '../../data/app_store.dart';
@@ -304,7 +305,12 @@ class _HolidaysSheet extends ConsumerWidget {
         color: c.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(R.lg)),
       ),
-      padding: const EdgeInsets.fromLTRB(S.xl, S.lg, S.xl, S.xxl),
+      padding: EdgeInsets.fromLTRB(
+        S.xl,
+        S.lg,
+        S.xl,
+        S.xxl + sheetBottomInset(context),
+      ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.75,
@@ -385,7 +391,7 @@ class _CategoriesSheet extends ConsumerWidget {
         left: S.xl,
         right: S.xl,
         top: S.md,
-        bottom: S.xxl + MediaQuery.of(context).viewInsets.bottom,
+        bottom: S.xxl + sheetBottomInset(context),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
