@@ -1,0 +1,64 @@
+/// Kalem modunda bir dokunuşun yazıya mı, ekrana mı gideceği (kalem planı
+/// §4a, Karar Kd).
+///
+/// Marka sorulmaz, **giriş türüne** bakılır. Android aktif kalemleri (S Pen,
+/// USI, Lenovo, Xiaomi, Huawei…) `TOOL_TYPE_STYLUS` diye bildirir, Flutter da
+/// [PointerDeviceKind.stylus] verir. Pasif kalem parmak gibi görünür.
+library;
+
+import 'dart:ui' show Offset, PointerDeviceKind;
+
+/// Cihazın yazma düzeni.
+enum InkLayout {
+  /// Aktif kalem görüldü: kalem yazar, parmak gezer.
+  pen('Kalem yazar, parmak gezer'),
+
+  /// Kalem yok: tek parmak yazar, iki parmak kaydırır, kısa dokunuş geçer.
+  finger('Parmak yazar, iki parmak kaydırır');
+
+  const InkLayout(this.label);
+
+  final String label;
+
+  /// Cihazda kalem görüldüyse kalem düzeni, görülmediyse parmak düzeni.
+  static InkLayout of({required bool stylusSeen}) =>
+      stylusSeen ? InkLayout.pen : InkLayout.finger;
+}
+
+/// Parmağın yazıya dönmesi için kat etmesi gereken yol (mantıksal piksel).
+///
+/// Kaydırmanın eşiğinden (`kTouchSlop` = 18) bilerek küçük: parmak düzeninde
+/// yazı, kaydırma tanıyıcısından önce davranmalı. Bu kadarını bile kıpırdamadan
+/// kalkan parmak bir dokunuştur ve ekrana geçer.
+const double kInkWriteSlop = 4;
+
+/// Kalem modunda yazı katmanının [kind] türündeki işaretçiyi **aday** olarak
+/// alıp almadığı. Aday olmayan işaretçi katmana hiç uğramaz.
+bool inkClaims(InkLayout layout, PointerDeviceKind kind) => switch (kind) {
+  PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus => true,
+  PointerDeviceKind.touch => layout == InkLayout.finger,
+  _ => false,
+};
+
+/// Aday işaretçi hemen mi yazar, yoksa önce kıpırdaması mı beklenir.
+///
+/// Kalem ekrana değdiği anda yazar: kalemle kaydırma ve dokunma yok. Parmak
+/// ise önce [kInkWriteSlop] kadar yol almalı; yoksa düğmeye basmak ya da
+/// bloğu uzun basıp taşımak imkânsız olurdu.
+bool inkWritesAtOnce(PointerDeviceKind kind) =>
+    kind == PointerDeviceKind.stylus ||
+    kind == PointerDeviceKind.invertedStylus;
+
+/// Parmak [origin]'den [current]'e gelince yazı başladı mı.
+bool inkStartsWriting(Offset origin, Offset current) =>
+    (current - origin).distance > kInkWriteSlop;
+
+/// Ekranda gösterilen giriş türü adı (K0 ölçüm paneli için).
+String inkKindLabel(PointerDeviceKind kind) => switch (kind) {
+  PointerDeviceKind.stylus => 'kalem',
+  PointerDeviceKind.invertedStylus => 'kalemin silgisi',
+  PointerDeviceKind.touch => 'parmak',
+  PointerDeviceKind.mouse => 'fare',
+  PointerDeviceKind.trackpad => 'dokunmatik yüzey',
+  PointerDeviceKind.unknown => 'bilinmiyor',
+};

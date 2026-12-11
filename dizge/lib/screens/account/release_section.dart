@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_version.dart';
 import '../../theme.dart';
+import '../../widgets/ink_probe_layer.dart';
 import '../../widgets/update_notice.dart';
 import 'account_tiles.dart';
 
@@ -94,6 +95,21 @@ class ReleaseCard extends ConsumerWidget {
               ),
             ],
           ),
+          // Kalem planı K0: yalnız uygulamada (webde tanıma yok). Ölçüm
+          // aracı, ayar değil; uygulama kapanınca kapanır.
+          if (!kIsWeb) ...[
+            const SizedBox(height: S.md),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: ref.watch(inkProbeProvider),
+              onChanged: (on) => ref.read(inkProbeProvider.notifier).state = on,
+              title: const Text('Kalem denemesi'),
+              subtitle: const Text(
+                'Haftalık takvimin üstüne yaz; okunan metin altta görünür, '
+                'hiçbir şey kaydedilmez.',
+              ),
+            ),
+          ],
         ],
       ),
     );

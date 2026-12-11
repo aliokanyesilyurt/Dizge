@@ -1,7 +1,10 @@
 # Kalem Modu Planı — Her Ekran Bir Defter Yaprağı
 
-**Durum:** ⏳ soruların hepsi yanıtlandı (8 Ekim); **başlama onayı bekliyor**, kod yazılmadı. Sıradaki iş bu; ekip işi
-(`ekip-ozellikleri-plani.md`) bundan sonra gelecek.
+**Durum:** ✅ **onaylandı (11 Aralık)**, K0'dan başlanıyor. Kod yazılmadı.
+**11 Aralık değişikliği (kullanıcı):** hedef yalnız Samsung ve S Pen değil,
+**her Android cihaz**: kalemli, kalemsiz, tablet ve telefon. §4, §6 ve §8 buna
+göre yeniden yazıldı (bkz. §4a). Ücretli AI yok: tanıma cihazda yapılıyor
+(Android'de ML Kit, Windows'ta Windows Ink).
 **Tarih:** 8 Ekim 2026
 **Önceki:** `ajanda-modu-plani.md` (tanıma motorları, satır ayırma, onay şeridi)
 
@@ -18,8 +21,8 @@ yazıldığı yerin anlamına göre **o yere** yerleşir:
 - Aylık görünümde 12 Ekim'e "Annemi ara" yazılırsa o güne saatsiz bir iş olur.
 - Görev düzenleyicinin not alanına yazılırsa yazı nota eklenir.
 
-Samsung'un "klavye yerine el yazısı" özelliğine benzer, ama her yerde ve hep
-açık. Üstelik yazılan şey yalnız metne değil, **yere** de çevrilir.
+Samsung'un "klavye yerine el yazısı" özelliğine benzer, ama her yerde, hep
+açık ve markadan bağımsız. Üstelik yazılan şey yalnız metne değil, **yere** de çevrilir.
 
 ---
 
@@ -94,20 +97,50 @@ Kalem modu bir düğme ya da tek bir ekranın özelliği değildir. Açıkken
   `UsageMode.ajanda`'nın yerine geçer ve yeni adı **Kalem** olur. Ajanda
   sekmesi bu modun yedek yaprağı olarak kalır.
 
-**Giriş ayrımı:**
-- **Kalem (S Pen) yazar, parmak gezer.** Parmak kaydırır ve dokunur.
-  Kalem yazarken gelen avuç içi dokunuşları yok sayılır.
-- Kalemsiz bir cihazda bu modda tek parmak yazar, iki parmak kaydırır.
-  Bu yedek bir yoldur; asıl hedef S Pen'dir.
+**Giriş ayrımı:** §4a'ya taşındı (11 Aralık). Kısaca: aktif kalem
+hangi markadan olursa olsun yazar, parmak gezer. Kalem yoksa parmak yazar.
 - **Teknik yol:** Katman bir `Listener` (noktaları gecikmesiz alır, `InkCanvas`
   ile aynı gerekçe) ve `supportedDevices` ile süzülmüş, hemen kazanan bir
   `RawGestureDetector` (kalem altındaki kaydırmayı ve dokunmayı kazanır)
   birleşiminden oluşur. Parmak olayları katmandan geçip ekrana iner.
 
 **Bu planın riski burası** (bkz. §8 K0). Windows'ta kalemin Flutter'a gerçekten
-`stylus` olarak gelip gelmediği, hangi Samsung modellerinde S Pen'in ayrıldığı
-ve gesture arena'nın kaydırma listelerinde nasıl davrandığı ancak gerçek
-cihazda ölçülür.
+`stylus` olarak gelip gelmediği, parmakla yazmanın dokunma ve kaydırmayla
+nasıl yan yana durduğu ve gesture arena'nın kaydırma listelerinde nasıl
+davrandığı ancak gerçek cihazda ölçülür.
+
+---
+
+## 4a. Karar Kd — Her Android'de çalışır (11 Aralık, kullanıcı)
+
+Hiçbir şey Samsung'a ya da S Pen'e bağlı değildir. Marka sorulmaz, **giriş
+türüne** bakılır. Android, aktif kalemleri (S Pen, USI kalemler, Lenovo,
+Xiaomi, Huawei, Pixel Tablet kalemleri) `TOOL_TYPE_STYLUS` diye bildirir ve
+Flutter bunları `PointerDeviceKind.stylus` olarak verir. Pasif (lastik uçlu)
+kalemler ise ekrana parmak gibi görünür.
+
+| Cihaz | Yazan | Gezinen |
+|---|---|---|
+| Aktif kalemli (marka fark etmez) | Kalem | Parmak: tek parmakla kaydırır, dokunur |
+| Kalemsiz ya da pasif kalemli, tablet veya telefon | Tek parmak | İki parmakla kaydırma; kısa dokunuş aşağıya geçer (düğme, blok) |
+
+- **Kalem kendiliğinden fark edilir.** Kalem modunda ekrana ilk `stylus`
+  olayı gelince cihaz "kalemli" sayılır ve bu cihazda hatırlanır. Bu bir
+  tercih değil cihazın özelliği olduğundan hesaba yazılmaz (OS bildirim izni
+  gibi). O ana kadar parmak düzeni geçerlidir.
+- **Parmakla yazarken dokunuş ile çizgi ayrımı:** parmak kıpırdamadan
+  kalkarsa (dokunma eşiği içinde ve 250 ms'den kısa) bu bir dokunuştur ve
+  altındaki ekrana iletilir. Kıpırdarsa çizgidir ve yazıya gider. İkinci
+  parmak değerse yazı iptal olur, olay kaydırmaya döner.
+- **Telefon:** saat hücreleri küçük olduğu için yazının **nereye** düştüğüne
+  ilk vuruşun başladığı nokta karar verir. Yazı hücre dışına taşabilir.
+  Parmakla yazınca süre yazının boyundan değil, **varsayılan 1 saatten**
+  gelir; önizlemede değiştirilir.
+- **Tanıma modeli:** Türkçe ML Kit modeli ilk açılışta bir kez iner
+  (yaklaşık 20 MB, internet gerekir), sonra çevrimdışı çalışır. Google
+  hizmetleri olmayan cihazlarda (ör. yeni Huawei'ler) inmezse Kalem modu
+  "bu cihazda tanıma yok" der ve seçilemez. Uygulama başka türlü bozulmaz.
+- **Web:** tanıma olmadığı için Kalem modu webde yine yok.
 
 ---
 
@@ -133,7 +166,7 @@ oluşturmaz.*
 
 | Ekran / alan | Yazılınca | Ayrıntı |
 |---|---|---|
-| Haftalık ızgara, gün görünümü | O gün, o saatte görev | Başlangıç **ilk vuruşun yüksekliği**, süre **yazının kapladığı dikey alan** (15 dk'ya yuvarlanır, en az 30 dk). İki saatlik alana yazmak, iki saatlik iş demek. |
+| Haftalık ızgara, gün görünümü | O gün, o saatte görev | Başlangıç **ilk vuruşun yüksekliği**, süre **yazının kapladığı dikey alan** (15 dk'ya yuvarlanır, en az 30 dk). İki saatlik alana yazmak, iki saatlik iş demek. Parmakla yazınca süre 1 saat (§4a). |
 | Saatsiz şerit, gün başlığı | O güne saatsiz iş | |
 | Aylık hücre, yıllık gün | O güne saatsiz iş | Yıllık görünümde özel gün sorusu sorulmaz, düz iş olur |
 | Var olan görev bloğunun üstü | **Aynı saate yeni görev** (8 Ekim, kullanıcı) | Eski görev olduğu gibi kalır; blok ayrı bir hedef değildir, altındaki saat hücresi yazıyı alır |
@@ -165,8 +198,8 @@ Tanımadan **önce** saf geometriyle ayıklanırlar ve motora hiç gitmezler:
 
 | Dilim | Ne | Kabul |
 |---|---|---|
-| **K0** Kanıt | Haftalık ızgaranın üstünde çıplak bir katman. S Pen yazar, parmak kaydırır. Deneme cihazı **Samsung Galaxy Tab S10 FE + S Pen** (8 Ekim). | Ölçüm notu bu belgeye yazılır. S Pen `stylus` olarak gelmiyorsa §4 yeniden kurulur. |
-| **K1** Katman ve mod | `InkLayer` + `MaterialApp.builder`, `UsageMode.ajanda` → **Kalem**, öbekleme (700 ms / uzaklık), mürekkebin solması, modda metin alanlarının klavye açmaması | Öbekleme saf Dart, birim testli |
+| **K0** Kanıt | Haftalık ızgaranın üstünde çıplak bir katman, iki düzeniyle (§4a): kalem yazar/parmak gezer **ve** parmak yazar/iki parmak kaydırır. Ekranda gelen giriş türü (`stylus`/`touch`) ve modelin inip inmediği görünür. Deneme: kullanıcının tableti **ve** sıradan bir Android telefon. | Ölçüm notu bu belgeye yazılır. Kalem bir cihazda `stylus` gelmiyorsa o cihaz parmak düzeninde kalır; plan bozulmaz. |
+| **K1** Katman ve mod | `InkLayer` + `MaterialApp.builder`, `UsageMode.ajanda` → **Kalem**, kalemin kendiliğinden fark edilmesi, dokunuş/çizgi ayrımı, öbekleme (700 ms / uzaklık), mürekkebin solması, modda metin alanlarının klavye açmaması | Öbekleme ve dokunuş/çizgi ayrımı saf Dart, birim testli |
 | **K2** Hedef sözleşmesi | `InkTarget`, kayıt defteri, en küçük hedef seçimi, hayalet önizleme, ✓/✕ onayı, ajanda yaprağına düşen yedek | Seçim geometrisi + onay akışı testli |
 | **K3** Takvim hedefleri | Haftalık, gün, aylık, yıllık, saatsiz şerit, havuz, yapılacaklar | Saat/süre eşlemesi testli (15 dk yuvarlama, gece yarısı sınırı) |
 | **K4** Metin alanları | `InkField` sarmalayıcısı ve dört önemli alan | Widget testi |
@@ -184,7 +217,8 @@ Web'de tanıma olmadığı için Kalem modu orada seçilemez
 - **S1: ✅** Her yazı ✓ ile kaydedilir (§5).
 - **S2: ✅** Görevin üstüne yazmak aynı saate yeni görev açar (§6).
 - **S3: ✅** Kalem modu uygulamanın bütününü etkileyen bir moddur (§4).
-- **S4: ✅** Samsung Galaxy Tab S10 FE + S Pen.
+- **S4: ✅** ~~Samsung Galaxy Tab S10 FE + S Pen~~ → **her Android cihaz**
+  (11 Aralık, §4a). Tab S10 FE deneme cihazlarından biri olarak kalır.
 - **S5: ✅** El yazısı görünmez, yalnız metne çevrilir (§6).
 
 ## 10. Kapsam dışı (şimdilik)
