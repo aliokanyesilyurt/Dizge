@@ -86,6 +86,11 @@ const List<Note> kNextNotes = [
     'Android\'de alttan açılan sayfaların Ekle ve Kaydet düğmeleri gezinme '
     'çubuğunun altında kalıyordu; artık çubuğun üstünde.',
   ),
+  Note.fixed(
+    'Tablet ve telefonda webde uzun basınca tarayıcının menüsü açılıyor, '
+    'takvim donuyordu; artık uzun basış işi sürüklüyor, takvim kaymaya '
+    'devam ediyor.',
+  ),
 ];
 
 /// Planı yazılmış, henüz yapılmamış işler.

@@ -18,6 +18,10 @@ import 'widgets/undo_toast.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Webde uzun basış tarayıcının kendi menüsünü ("kopyala, indir") açıyor ve
+  // dokunuşu uygulamadan alıyordu; takvimde uzun basış işi sürüklemek demek.
+  if (kIsWeb) await BrowserContextMenu.disableContextMenu();
+
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
     await windowManager.ensureInitialized();
     const windowOptions = WindowOptions(

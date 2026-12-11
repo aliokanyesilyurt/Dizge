@@ -379,6 +379,14 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     widget.onMove(drag.task, _dayAt(drag.dayIndex), drag.startHour);
   }
 
+  void _cancelDrag() {
+    if (_drag == null) return;
+    _stopAutoScroll();
+    setState(() => _drag = null);
+    widget.poolHover?.value = false;
+    widget.carry?.end();
+  }
+
   // --- Sayfalar arası taşıma (kenar planı K1) ----------------------------------
 
   /// Taşınan sürükleme değişti: parmak bu sayfanın üstündeyse hayaleti çiz,
@@ -583,43 +591,50 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return SingleChildScrollView(
-      controller: _scroll,
-      // Sürükleme sırasında ızgarayı yalnızca otomatik kaydırma hareket
-      // ettirsin; parmak zaten bloğu taşıyor.
-      physics: _drag != null
-          ? const NeverScrollableScrollPhysics()
-          : const ClampingScrollPhysics(),
-      child: SizedBox(
-        height: _m.totalHeight,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: kTimeGutterWidth,
-              child: HourGutter(metrics: _m),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-                  return DragTarget<Task>(
-                    // Yalnız havuzdan gelen iş kabul ediliyor. Izgaranın kendi
-                    // blokları ayrı bir jest sistemiyle taşınıyor; ikisi
-                    // karışırsa aynı hareket iki kez işlenir.
-                    onWillAcceptWithDetails: (details) =>
-                        widget.onPullFromPool != null &&
-                        (details.data.inPool || !details.data.scheduled),
-                    onMove: (details) => _onPoolDragOver(details.offset, width),
-                    onLeave: (_) => _clearPoolDrop(),
-                    onAcceptWithDetails: (details) =>
-                        _onPoolDrop(details.data, details.offset, width),
-                    builder: (context, _, _) => _canvas(c, width),
-                  );
-                },
+    // Dokunuş iptal edilince (tarayıcının uzun basma menüsü, sistem jesti)
+    // uzun basma tanıyıcısı bitiş bildirmiyor; sürükleme açık kalır ve ızgara
+    // kaydırmayı kilitli tutardı. İptal, yerinde bırakmak gibi kapanır.
+    return Listener(
+      onPointerCancel: (_) => _cancelDrag(),
+      child: SingleChildScrollView(
+        controller: _scroll,
+        // Sürükleme sırasında ızgarayı yalnızca otomatik kaydırma hareket
+        // ettirsin; parmak zaten bloğu taşıyor.
+        physics: _drag != null
+            ? const NeverScrollableScrollPhysics()
+            : const ClampingScrollPhysics(),
+        child: SizedBox(
+          height: _m.totalHeight,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: kTimeGutterWidth,
+                child: HourGutter(metrics: _m),
               ),
-            ),
-          ],
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    return DragTarget<Task>(
+                      // Yalnız havuzdan gelen iş kabul ediliyor. Izgaranın kendi
+                      // blokları ayrı bir jest sistemiyle taşınıyor; ikisi
+                      // karışırsa aynı hareket iki kez işlenir.
+                      onWillAcceptWithDetails: (details) =>
+                          widget.onPullFromPool != null &&
+                          (details.data.inPool || !details.data.scheduled),
+                      onMove: (details) =>
+                          _onPoolDragOver(details.offset, width),
+                      onLeave: (_) => _clearPoolDrop(),
+                      onAcceptWithDetails: (details) =>
+                          _onPoolDrop(details.data, details.offset, width),
+                      builder: (context, _, _) => _canvas(c, width),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

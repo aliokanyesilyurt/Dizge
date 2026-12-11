@@ -278,6 +278,33 @@ void main() {
     expect(rec.moved, isNull, reason: 'gereksiz mutasyon üretilmemeli');
   });
 
+  testWidgets('sürükleme iptal edilince ızgara yine kayar', (tester) async {
+    // Tablette Chrome uzun basışta kendi menüsünü açıyor ve dokunuşu iptal
+    // ediyor. Sürükleme kapanmazsa ızgara "sürükleniyor" sanıp donuyordu.
+    final rec = await pumpGrid(
+      tester,
+      byDay: {
+        0: [task('Toplantı')],
+      },
+    );
+
+    final g = await tester.startGesture(
+      tester.getCenter(find.text('Toplantı')),
+    );
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+    await g.moveBy(const Offset(0, hourHeight * 2));
+    await tester.pump();
+    await g.cancel();
+    await tester.pumpAndSettle();
+
+    expect(rec.moved, isNull, reason: 'iptal edilen sürükleme işi taşımaz');
+
+    final scroll = tester.widget<SingleChildScrollView>(
+      find.byType(SingleChildScrollView).first,
+    );
+    expect(scroll.physics, isNot(isA<NeverScrollableScrollPhysics>()));
+  });
+
   testWidgets('alt kenardan çekmek süreyi değiştirir', (tester) async {
     final toplanti = task('Toplantı', start: 2.0, duration: 1.0);
     final rec = await pumpGrid(

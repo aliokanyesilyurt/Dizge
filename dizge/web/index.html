@@ -25,6 +25,9 @@
 
   <style>
     html, body { margin: 0; height: 100%; background: #050507; }
+    /* Dokunmatikte uzun basış tarayıcının kopyala/indir balonunu açmasın:
+       takvimde uzun basış işi sürüklemek demek. */
+    body { -webkit-touch-callout: none; }
     /* Flutter'ın ilk karesine kadar görünen açılış. İlk yükleme birkaç MB
        indirdiği için boş siyah ekran "bozuk" sanılmasın. */
     #yukleniyor {
