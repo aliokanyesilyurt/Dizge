@@ -350,17 +350,19 @@ class InkLayerState extends ConsumerState<InkLayer> {
       break; // Yalnız en derindeki işaret hedefi sorulur.
     }
 
-    // 2) Yazı: hedefin koordinatlarını tanıma uzun sürse de doğru kalsın
-    // diye şimdi al.
-    final target = targets.where((t) => t.onText != null).firstOrNull;
+    // 2) Yazı: hedeflerin koordinatlarını tanıma uzun sürse de doğru
+    // kalsın diye şimdi al. En derinden başlanır; yazıyı istemeyen (null
+    // dönen) hedef sırayı bir üsttekine bırakır.
     final globalBounds = inkBounds(strokes);
-    Rect? localBounds;
-    Offset? localStart;
-    if (target != null) {
-      final topLeft = target.globalToLocal(globalBounds.topLeft);
-      localBounds = topLeft & globalBounds.size;
-      localStart = target.globalToLocal(start);
-    }
+    final candidates = [
+      for (final t in targets)
+        if (t.onText != null && t.attached)
+          (
+            handler: t.onText!,
+            bounds: t.globalToLocal(globalBounds.topLeft) & globalBounds.size,
+            start: t.globalToLocal(start),
+          ),
+    ];
 
     final recognizer = ref.read(handwritingRecognizerProvider);
     var text = '';
@@ -377,23 +379,24 @@ class InkLayerState extends ConsumerState<InkLayer> {
     }
     if (!mounted) return;
 
-    if (target == null) {
+    InkProposal? proposal;
+    for (final c in candidates) {
+      proposal = c.handler(
+        InkDrop(
+          text: text,
+          localBounds: c.bounds,
+          localStart: c.start,
+          finger: finger,
+        ),
+      );
+      if (proposal != null) break;
+    }
+    final chosen = proposal;
+    if (chosen == null) {
       _toAgenda(strokes);
       return;
     }
-    final proposal = target.onText!(
-      InkDrop(
-        text: text,
-        localBounds: localBounds!,
-        localStart: localStart!,
-        finger: finger,
-      ),
-    );
-    if (proposal == null) {
-      _toAgenda(strokes);
-      return;
-    }
-    if (proposal.immediate) {
+    if (chosen.immediate) {
       if (text.isEmpty) {
         _toast(
           recognizer.isAvailable
@@ -402,12 +405,12 @@ class InkLayerState extends ConsumerState<InkLayer> {
         );
         return;
       }
-      _commit(proposal, text);
+      _commit(chosen, text);
       return;
     }
     setState(
       () => _pending.add(
-        _Pending(proposal: proposal, text: text, anchor: globalBounds),
+        _Pending(proposal: chosen, text: text, anchor: globalBounds),
       ),
     );
     _previews.markNeedsBuild();
@@ -514,16 +517,29 @@ class InkLayerState extends ConsumerState<InkLayer> {
                 for (final f in _fading)
                   Positioned.fill(
                     key: ValueKey('fade${f.id}'),
+                    // Mürekkep küçülerek önizlemenin çıkacağı köşeye
+                    // (yazının sol altı) kayar ve söner (§5).
                     child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 1, end: 0),
-                      duration: const Duration(milliseconds: 450),
+                      tween: Tween(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.easeInCubic,
                       onEnd: () => setState(() => _fading.remove(f)),
-                      builder: (_, v, _) => Opacity(
-                        opacity: v,
-                        child: CustomPaint(
-                          painter: _InkPainter(f.strokes, c.accent),
-                        ),
-                      ),
+                      builder: (_, v, _) {
+                        final pivot = inkBounds(f.strokes).bottomLeft;
+                        final scale = 1 - 0.65 * v;
+                        return Opacity(
+                          opacity: (1 - v).clamp(0, 1),
+                          child: Transform(
+                            transform: Matrix4.identity()
+                              ..translateByDouble(pivot.dx, pivot.dy, 0, 1)
+                              ..scaleByDouble(scale, scale, 1, 1)
+                              ..translateByDouble(-pivot.dx, -pivot.dy, 0, 1),
+                            child: CustomPaint(
+                              painter: _InkPainter(f.strokes, c.accent),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 Positioned.fill(
@@ -618,6 +634,19 @@ class _InkPreviewCardState extends State<InkPreviewCard> {
   late final _controller = TextEditingController(text: widget.text);
   late bool _editing = widget.text.isEmpty;
 
+  /// Önizlemenin üstünü karalamak iptal eder (§5). Kartın kendi düğmeleri
+  /// dokunuşu alır; karalama ise kıpırdadığı için dokunuş sayılmaz.
+  final List<Offset> _scrawl = [];
+
+  void _scrawlEnd() {
+    final box = context.findRenderObject() as RenderBox?;
+    final points = List.of(_scrawl);
+    _scrawl.clear();
+    if (box == null || points.length < 3) return;
+    final gesture = classifyInkGesture([points], Offset.zero & box.size);
+    if (gesture == InkGesture.scribble) widget.onReject();
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -628,81 +657,89 @@ class _InkPreviewCardState extends State<InkPreviewCard> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final empty = _controller.text.trim().isEmpty;
-    return Material(
-      color: c.surface.withValues(alpha: 0.97),
-      elevation: 6,
-      shadowColor: Colors.black38,
-      shape: RoundedRectangleBorder(
-        borderRadius: R.radiusMd,
-        side: BorderSide(color: c.accent.withValues(alpha: 0.6)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(S.md, S.xs, S.xs, S.xs),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.where,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: c.inkDim, fontSize: T.caption),
-                  ),
-                  if (_editing)
-                    TextField(
-                      controller: _controller,
-                      autofocus: true,
-                      style: TextStyle(color: c.ink, fontSize: T.strong),
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        border: InputBorder.none,
-                        hintText: 'Okunamadı, yaz',
-                      ),
-                      onChanged: (t) {
-                        widget.onChanged(t);
-                        setState(() {});
-                      },
-                      onSubmitted: (_) => widget.onAccept(),
-                    )
-                  else
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _editing = true),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: S.xs),
-                        child: Text(
-                          _controller.text,
-                          style: TextStyle(
-                            color: c.ink,
-                            fontSize: T.strong,
-                            fontWeight: FontWeight.w600,
+    return Listener(
+      onPointerDown: (e) => _scrawl
+        ..clear()
+        ..add(e.localPosition),
+      onPointerMove: (e) => _scrawl.add(e.localPosition),
+      onPointerUp: (_) => _scrawlEnd(),
+      onPointerCancel: (_) => _scrawl.clear(),
+      child: Material(
+        color: c.surface.withValues(alpha: 0.97),
+        elevation: 6,
+        shadowColor: Colors.black38,
+        shape: RoundedRectangleBorder(
+          borderRadius: R.radiusMd,
+          side: BorderSide(color: c.accent.withValues(alpha: 0.6)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(S.md, S.xs, S.xs, S.xs),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.where,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.inkDim, fontSize: T.caption),
+                    ),
+                    if (_editing)
+                      TextField(
+                        controller: _controller,
+                        autofocus: true,
+                        style: TextStyle(color: c.ink, fontSize: T.strong),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          hintText: 'Okunamadı, yaz',
+                        ),
+                        onChanged: (t) {
+                          widget.onChanged(t);
+                          setState(() {});
+                        },
+                        onSubmitted: (_) => widget.onAccept(),
+                      )
+                    else
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _editing = true),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: S.xs),
+                          child: Text(
+                            _controller.text,
+                            style: TextStyle(
+                              color: c.ink,
+                              fontSize: T.strong,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            SizedBox.square(
-              dimension: 44,
-              child: IconButton(
-                tooltip: 'Kaydet',
-                onPressed: empty ? null : widget.onAccept,
-                icon: Icon(Ic.check, color: empty ? c.inkFaint : c.accent),
+              SizedBox.square(
+                dimension: 44,
+                child: IconButton(
+                  tooltip: 'Kaydet',
+                  onPressed: empty ? null : widget.onAccept,
+                  icon: Icon(Ic.check, color: empty ? c.inkFaint : c.accent),
+                ),
               ),
-            ),
-            SizedBox.square(
-              dimension: 44,
-              child: IconButton(
-                tooltip: 'Vazgeç',
-                onPressed: widget.onReject,
-                icon: Icon(Ic.x, color: c.inkDim),
+              SizedBox.square(
+                dimension: 44,
+                child: IconButton(
+                  tooltip: 'Vazgeç',
+                  onPressed: widget.onReject,
+                  icon: Icon(Ic.x, color: c.inkDim),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

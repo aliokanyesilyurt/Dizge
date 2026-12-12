@@ -5,6 +5,8 @@ import '../data/app_store.dart';
 import '../models/node.dart';
 import '../services/link_index.dart';
 import '../theme.dart';
+import '../widgets/ink_field.dart';
+import '../widgets/ink_layer.dart';
 import '../widgets/owner_avatar.dart';
 import '../widgets/pressable.dart';
 import 'section_header.dart';
@@ -81,26 +83,39 @@ class _NoteList extends ConsumerWidget {
                   : '${notes.length} not · [[ ]] ile bağla',
             ),
             Expanded(
-              child: notes.isEmpty
-                  ? const EmptyState(
-                      icon: Ic.article,
-                      title: 'Henüz not yok.',
-                      text: 'Bir görevden [[Not Adı]] yazınca köprü kurulur.',
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(
-                        S.gutter,
-                        S.xs,
-                        S.gutter,
-                        S.fabGap,
+              // Kalem modunda listeye yazılan: o başlıkla yeni not (§6).
+              child: InkTarget(
+                onText: (drop) => InkProposal(
+                  where: 'Yeni not',
+                  commit: (text) {
+                    final note = Note(title: text);
+                    store.addNote(note);
+                    return () => store.removeNote(note);
+                  },
+                ),
+                child: notes.isEmpty
+                    ? const EmptyState(
+                        icon: Ic.article,
+                        title: 'Henüz not yok.',
+                        text: 'Bir görevden [[Not Adı]] yazınca köprü kurulur.',
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(
+                          S.gutter,
+                          S.xs,
+                          S.gutter,
+                          S.fabGap,
+                        ),
+                        itemCount: notes.length,
+                        itemBuilder: (_, i) => _NoteRow(
+                          note: notes[i],
+                          backlinkCount: store
+                              .backlinkNodes(notes[i].id)
+                              .length,
+                          onTap: () => onOpen(notes[i].id),
+                        ),
                       ),
-                      itemCount: notes.length,
-                      itemBuilder: (_, i) => _NoteRow(
-                        note: notes[i],
-                        backlinkCount: store.backlinkNodes(notes[i].id).length,
-                        onTap: () => onOpen(notes[i].id),
-                      ),
-                    ),
+              ),
             ),
           ],
         ),
@@ -283,6 +298,14 @@ class _NoteDetailState extends ConsumerState<_NoteDetail> {
     widget.onBack();
   }
 
+  /// Notun sonuna yeni satır ekler (kalem modu).
+  void _appendLine(String line) {
+    final body = _bodyCtrl.text;
+    final sep = body.isEmpty || body.endsWith('\n') ? '' : '\n';
+    _bodyCtrl.text = '$body$sep$line';
+    setState(() {});
+  }
+
   /// İmleç konumuna `[[Başlık]]` ekler.
   void _insertLink(String title) {
     final sel = _bodyCtrl.selection;
@@ -354,107 +377,135 @@ class _NoteDetailState extends ConsumerState<_NoteDetail> {
                 child: ConstrainedBox(
                   // Uzun satırlar okunmaz olmasın: ölçü ~70 karakter.
                   constraints: const BoxConstraints(maxWidth: 720),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(S.xl, S.xs, S.xl, S.xxl),
-                    children: [
-                      TextField(
-                        controller: _titleCtrl,
-                        style: TextStyle(
-                          color: c.ink,
-                          fontSize: T.display,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.6,
-                        ),
-                        decoration: InputDecoration(
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
-                          hintText: 'Başlık',
-                          hintStyle: TextStyle(
-                            color: c.inkFaint,
-                            fontSize: T.display,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.6,
+                  child: InkTarget(
+                    // Kalem modunda notun boş yerine yazılan: sona yeni
+                    // satır (§6). Alanların üstüne yazılan imlece gider.
+                    onText: (drop) => InkProposal(
+                      where: 'Not',
+                      immediate: true,
+                      commit: (text) {
+                        _appendLine(text);
+                        return null;
+                      },
+                    ),
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(
+                        S.xl,
+                        S.xs,
+                        S.xl,
+                        S.xxl,
+                      ),
+                      children: [
+                        InkField(
+                          controller: _titleCtrl,
+                          onChanged: (_) => setState(() {}),
+                          builder: (context, keyboardType) => TextField(
+                            keyboardType: keyboardType,
+                            controller: _titleCtrl,
+                            style: TextStyle(
+                              color: c.ink,
+                              fontSize: T.display,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.6,
+                            ),
+                            decoration: InputDecoration(
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                              hintText: 'Başlık',
+                              hintStyle: TextStyle(
+                                color: c.inkFaint,
+                                fontSize: T.display,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.6,
+                              ),
+                              isDense: true,
+                            ),
+                            onChanged: (_) => setState(() {}),
                           ),
-                          isDense: true,
                         ),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                      const SizedBox(height: S.md),
-                      TextField(
-                        controller: _bodyCtrl,
-                        focusNode: _bodyFocus,
-                        maxLines: null,
-                        minLines: 6,
-                        style: TextStyle(
-                          color: c.ink,
-                          fontSize: T.strong,
-                          height: 1.6,
-                          fontWeight: FontWeight.w500,
+                        const SizedBox(height: S.md),
+                        InkField(
+                          controller: _bodyCtrl,
+                          focusNode: _bodyFocus,
+                          onChanged: (_) => setState(() {}),
+                          builder: (context, keyboardType) => TextField(
+                            keyboardType: keyboardType,
+                            controller: _bodyCtrl,
+                            focusNode: _bodyFocus,
+                            maxLines: null,
+                            minLines: 6,
+                            style: TextStyle(
+                              color: c.ink,
+                              fontSize: T.strong,
+                              height: 1.6,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            decoration: InputDecoration(
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                              hintText:
+                                  'Markdown yaz… başka bir nota köprü için [[Not Adı]].',
+                              hintStyle: TextStyle(color: c.inkFaint),
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
                         ),
-                        decoration: InputDecoration(
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
-                          hintText:
-                              'Markdown yaz… başka bir nota köprü için [[Not Adı]].',
-                          hintStyle: TextStyle(color: c.inkFaint),
-                        ),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                      const SizedBox(height: S.xxl),
-                      if (outTitles.isNotEmpty) ...[
+                        const SizedBox(height: S.xxl),
+                        if (outTitles.isNotEmpty) ...[
+                          const _PanelLabel(
+                            icon: Ic.arrowUpRight,
+                            text: 'Bu notun bağlantıları',
+                          ),
+                          const SizedBox(height: S.sm),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final t in outTitles.toSet())
+                                _LinkChip(
+                                  title: t,
+                                  target: store.resolveLink(t),
+                                  onOpenNote: widget.onOpenNote,
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: S.xl),
+                        ],
                         const _PanelLabel(
-                          icon: Ic.arrowUpRight,
-                          text: 'Bu notun bağlantıları',
+                          icon: Ic.arrowDownLeft,
+                          text: 'Backlinks (buraya bağlananlar)',
                         ),
                         const SizedBox(height: S.sm),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final t in outTitles.toSet())
-                              _LinkChip(
-                                title: t,
-                                target: store.resolveLink(t),
-                                onOpenNote: widget.onOpenNote,
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: S.xl),
-                      ],
-                      const _PanelLabel(
-                        icon: Ic.arrowDownLeft,
-                        text: 'Backlinks (buraya bağlananlar)',
-                      ),
-                      const SizedBox(height: S.sm),
-                      if (backlinks.isEmpty)
-                        Text(
-                          'Henüz kimse bu nota bağlanmadı. Bir görevin ya da '
-                          'notun açıklamasında [[${widget.note.title}]] yaz.',
-                          style: TextStyle(
-                            color: c.inkFaint,
-                            fontSize: T.caption,
-                            height: 1.5,
+                        if (backlinks.isEmpty)
+                          Text(
+                            'Henüz kimse bu nota bağlanmadı. Bir görevin ya da '
+                            'notun açıklamasında [[${widget.note.title}]] yaz.',
+                            style: TextStyle(
+                              color: c.inkFaint,
+                              fontSize: T.caption,
+                              height: 1.5,
+                            ),
+                          )
+                        else
+                          Column(
+                            children: [
+                              for (final n in backlinks)
+                                _BacklinkRow(
+                                  node: n,
+                                  onTap: n.kind == NodeKind.note
+                                      ? () => widget.onOpenNote(n.id)
+                                      : null,
+                                ),
+                            ],
                           ),
-                        )
-                      else
-                        Column(
-                          children: [
-                            for (final n in backlinks)
-                              _BacklinkRow(
-                                node: n,
-                                onTap: n.kind == NodeKind.note
-                                    ? () => widget.onOpenNote(n.id)
-                                    : null,
-                              ),
-                          ],
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -656,18 +707,23 @@ class _LinkPickerState extends State<_LinkPicker> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(S.lg, S.md, S.lg, S.sm),
-              child: TextField(
+              child: InkField(
                 controller: _query,
-                autofocus: true,
-                style: TextStyle(color: c.ink),
                 onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  prefixIcon: Icon(
-                    Ic.magnifyingGlass,
-                    size: I.md,
-                    color: c.inkFaint,
+                builder: (context, keyboardType) => TextField(
+                  keyboardType: keyboardType,
+                  controller: _query,
+                  autofocus: true,
+                  style: TextStyle(color: c.ink),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    prefixIcon: Icon(
+                      Ic.magnifyingGlass,
+                      size: I.md,
+                      color: c.inkFaint,
+                    ),
+                    hintText: 'Not/görev ara ya da yeni not adı yaz…',
                   ),
-                  hintText: 'Not/görev ara ya da yeni not adı yaz…',
                 ),
               ),
             ),

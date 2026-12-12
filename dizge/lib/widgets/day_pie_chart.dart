@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/special_days.dart';
 import '../models/task.dart';
 import '../theme.dart';
+import 'ink_layer.dart';
 
 /// Günü 24 saatlik bir disk olarak gösteren "saat pastası".
 class DayPieChart extends StatelessWidget {
@@ -18,6 +19,10 @@ class DayPieChart extends StatelessWidget {
   final void Function(double hour)? onHourTap;
   final void Function(Task task, double hour)? onDropTask;
 
+  /// Kalem modunda diske yazılan: ilk vuruşun düştüğü saat dilimi
+  /// (kalem planı §6). Dilim dışına yazılan yazı bir üst hedefe kalır.
+  final InkProposal? Function(double hour, String text)? onInkAt;
+
   const DayPieChart({
     super.key,
     required this.tasks,
@@ -25,8 +30,21 @@ class DayPieChart extends StatelessWidget {
     this.selected,
     this.onHourTap,
     this.onDropTask,
+    this.onInkAt,
     this.tint,
   });
+
+  /// Kadrandaki nokta → saat (0–24); kadran dışındaysa null.
+  static double? hourAt(Offset local, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final dx = local.dx - center.dx;
+    final dy = local.dy - center.dy;
+    final radius = min(size.width, size.height) / 2;
+    if (sqrt(dx * dx + dy * dy) > radius) return null;
+    double angle = atan2(dy, dx) + pi / 2; // 0 = üst
+    if (angle < 0) angle += 2 * pi;
+    return (angle / (2 * pi)) * 24;
+  }
 
   /// Bayram ya da doğum günü tonu: yalnız kadran boyanır, sayfa değil.
   final Color? tint;
@@ -41,14 +59,8 @@ class DayPieChart extends StatelessWidget {
         final chart = GestureDetector(
           onTapUp: (details) {
             if (onHourTap == null) return;
-            final center = Offset(size.width / 2, size.height / 2);
-            final dx = details.localPosition.dx - center.dx;
-            final dy = details.localPosition.dy - center.dy;
-            final radius = min(size.width, size.height) / 2;
-            if (sqrt(dx * dx + dy * dy) > radius) return;
-            double angle = atan2(dy, dx) + pi / 2; // 0 = üst
-            if (angle < 0) angle += 2 * pi;
-            onHourTap!((angle / (2 * pi)) * 24);
+            final hour = hourAt(details.localPosition, size);
+            if (hour != null) onHourTap!(hour);
           },
           child: CustomPaint(
             painter: ClockPiePainter(
@@ -62,7 +74,18 @@ class DayPieChart extends StatelessWidget {
           ),
         );
 
-        if (onDropTask == null) return chart;
+        final ink = onInkAt;
+        final written = ink == null
+            ? chart
+            : InkTarget(
+                onText: (drop) {
+                  final hour = hourAt(drop.localStart, size);
+                  return hour == null ? null : ink(hour, drop.text);
+                },
+                child: chart,
+              );
+
+        if (onDropTask == null) return written;
 
         return DragTarget<Task>(
           onWillAcceptWithDetails: (details) => true,
@@ -87,7 +110,7 @@ class DayPieChart extends StatelessWidget {
 
             onDropTask!(details.data, hour);
           },
-          builder: (context, candidateData, rejectedData) => chart,
+          builder: (context, candidateData, rejectedData) => written,
         );
       },
     );

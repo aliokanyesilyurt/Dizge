@@ -60,6 +60,10 @@ const List<Note> kNextNotes = [
     'gönderir.',
   ),
   Note.added(
+    'Kalem modunda yıllık görünüme, gün görünümünün saat diskine ve notlara '
+    'de yazılır. Kenar çubuğundaki kalem düğmesi modu tek dokunuşla açar.',
+  ),
+  Note.added(
     'Takvimde tuttuğun işi ekranın kenarında beklet: sonraki ya da önceki '
     'günlere geçer, işi orada bırakırsın.',
   ),

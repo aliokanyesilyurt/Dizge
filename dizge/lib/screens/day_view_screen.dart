@@ -225,6 +225,21 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                               selected: _selected,
                               tint: tint,
                               onHourTap: _onClockTap,
+                              onInkAt: (hour, _) {
+                                final start = hour.floorToDouble();
+                                return InkProposal(
+                                  where:
+                                      '${inkDayLabel(d)} · '
+                                      '${Task.formatTime(start)}–'
+                                      '${Task.formatTime(start + 1)}',
+                                  commit: (text) => inkAddTask(
+                                    ref.read(appStoreProvider),
+                                    text,
+                                    day: d,
+                                    startHour: start,
+                                  ),
+                                );
+                              },
                               onDropTask: (task, hour) =>
                                   _pullFromPool(task, d, hour),
                             ),

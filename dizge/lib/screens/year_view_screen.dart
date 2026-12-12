@@ -6,6 +6,8 @@ import '../core/navigation_controller.dart';
 import '../core/special_days.dart';
 import '../data/app_store.dart';
 import '../theme.dart';
+import '../widgets/ink_layer.dart';
+import '../widgets/ink_targets.dart';
 import '../widgets/task_editor_sheet.dart';
 
 /// 12 aylık ızgara.
@@ -267,15 +269,20 @@ class _MiniMonthState extends State<_MiniMonth> {
       // Güne uzun basmak o güne özel gün ekler (G2). İpucu yalnız fareyle
       // açılıyor: dokunmatikte uzun basma artık ekleme demek.
       final date = DateTime(widget.year, widget.month, d);
-      return GestureDetector(
-        onLongPress: () => showTaskEditor(context, date: date, special: true),
-        child: special == null
-            ? cell
-            : Tooltip(
-                message: special.map((m) => m.title).join('\n'),
-                triggerMode: TooltipTriggerMode.manual,
-                child: cell,
-              ),
+      // Kalem modunda güne yazılan: o güne düz, saatsiz iş. Özel gün sorusu
+      // sorulmaz (kalem planı §6). Hücre küçük; günü ilk vuruş seçer.
+      return InkTarget(
+        onText: inkUntimedDay(widget.store, date),
+        child: GestureDetector(
+          onLongPress: () => showTaskEditor(context, date: date, special: true),
+          child: special == null
+              ? cell
+              : Tooltip(
+                  message: special.map((m) => m.title).join('\n'),
+                  triggerMode: TooltipTriggerMode.manual,
+                  child: cell,
+                ),
+        ),
       );
     }
 

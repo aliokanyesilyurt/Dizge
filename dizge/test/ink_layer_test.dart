@@ -60,7 +60,21 @@ void main() {
                   height: 200,
                   child: InkTarget(
                     onText: handler('A'),
-                    child: const ColoredBox(color: Colors.white),
+                    child: ColoredBox(
+                      color: Colors.white,
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: SizedBox(
+                          width: 150,
+                          height: 150,
+                          // Yazıyı istemeyen hedef: sıra A'ya kalır.
+                          child: InkTarget(
+                            onText: (_) => null,
+                            child: const ColoredBox(color: Colors.yellow),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(
@@ -164,6 +178,36 @@ void main() {
     await write(tester, const Offset(300, 330));
     await settle(tester);
     expect(find.text('B'), findsOneWidget);
+  });
+
+  testWidgets('yazıyı istemeyen hedef sırayı üsttekine bırakır', (
+    tester,
+  ) async {
+    await pump(tester);
+    await write(tester, const Offset(700, 40));
+    await settle(tester);
+    expect(find.text('A'), findsOneWidget);
+  });
+
+  testWidgets('önizlemenin üstünü karalamak iptal eder', (tester) async {
+    await pump(tester);
+    await write(tester, const Offset(40, 60));
+    await settle(tester);
+    final card = tester.getRect(find.byType(InkPreviewCard));
+    final g = await tester.startGesture(
+      card.centerLeft + const Offset(20, 0),
+      kind: PointerDeviceKind.stylus,
+    );
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(120, 3));
+      await tester.pump();
+      await g.moveBy(const Offset(-120, 3));
+      await tester.pump();
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(InkPreviewCard), findsNothing);
+    expect(log, isEmpty);
   });
 
   testWidgets('düzeltilen metin kaydolur', (tester) async {

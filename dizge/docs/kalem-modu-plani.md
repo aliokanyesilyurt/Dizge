@@ -1,7 +1,7 @@
 # Kalem Modu Planı — Her Ekran Bir Defter Yaprağı
 
-**Durum:** ✅ **K1–K5 ilk hâli indi (12 Aralık)**, cihazda deneme bekliyor.
-Ayrıntı ve eksikler §11'de.
+**Durum:** ✅ **K1–K5 ve §10 dışındaki her şey indi (12 Aralık)**; cihazda
+deneme bekliyor. Ayrıntı §11'de.
 **11 Aralık değişikliği (kullanıcı):** hedef yalnız Samsung ve S Pen değil,
 **her Android cihaz**: kalemli, kalemsiz, tablet ve telefon. §4, §6 ve §8 buna
 göre yeniden yazıldı (bkz. §4a). Ücretli AI yok: tanıma cihazda yapılıyor
@@ -251,8 +251,13 @@ düğmeye basmak böylece çalışıyor. Yazı sürerken kalem değdiği anda ya
 **Kendi tuvali olan yerler** (`InkFree`): ajanda yaprağı ve görev eskizi;
 katman orada yazı almaz.
 
-**Kalan (sonraya):** yıllık görünüm, notlar ekranı ve arama alanı hedefleri;
-gün görünümünün saat diskine saatli yazı; mürekkebin
-hedefe doğru küçülerek kayması (şimdilik yerinde söner); önizlemenin üstünü
-karalayarak iptal; kenar çubuğundan mod seçimi. Cihaz ölçümü (K0 kabulü)
-bu ilk hâlle birlikte yapılacak.
+**Tamamlanan kalanlar (12 Aralık, ikinci tur):** yıllık görünüm (güne düz
+iş), notlar (listeye yazınca yeni not, açık notun boş yerine yazınca sona
+satır; başlık, gövde ve bağlantı arama kutusu `InkField`), gün görünümünün
+saat diski (dilimin saatine 1 saatlik iş), mürekkebin önizlemenin köşesine
+küçülerek kayması, önizlemenin üstünü karalayınca iptal, kenar çubuğunda ve
+dar ekranın başlık çubuğunda Kalem düğmesi (kapatınca karma). Yazıyı
+istemeyen hedef (ör. saat diskinin dışı) sırayı bir üst hedefe bırakır.
+
+Kapsam dışı olanlar §10'da kalıyor (bütün metin alanlarını kendiliğinden
+yakalamak, ok/daire jestleri, baskıya göre kalınlık, web).

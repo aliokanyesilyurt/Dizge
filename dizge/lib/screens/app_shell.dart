@@ -11,6 +11,7 @@ import '../core/auth_service.dart';
 import '../core/connectivity.dart';
 import '../core/features.dart';
 import '../core/group_context.dart';
+import '../core/handwriting_recognizer.dart';
 import '../core/navigation_controller.dart';
 import '../core/pool_labels.dart';
 import '../core/profile_directory.dart';
@@ -19,6 +20,7 @@ import '../core/screen_shape.dart';
 import '../core/telemetry.dart';
 import '../core/theme_mode_controller.dart';
 import '../core/usage_mode_controller.dart';
+import '../core/web_mode.dart';
 import '../data/app_store.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
@@ -305,6 +307,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 backgroundColor: c.bg,
                 title: const Text('Program & Takvim'),
                 actions: const [
+                  _PenToggleButton(),
                   _ThemeToggleButton(),
                   SizedBox(width: S.xs),
                 ],
@@ -987,7 +990,12 @@ class _ThemeRow extends ConsumerWidget {
     if (collapsed) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: S.sm),
-        child: Center(child: _ThemeToggleButton()),
+        child: Column(
+          children: [
+            Center(child: _PenToggleButton()),
+            Center(child: _ThemeToggleButton()),
+          ],
+        ),
       );
     }
 
@@ -996,27 +1004,63 @@ class _ThemeRow extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(S.md, S.xs, S.md, S.md),
-      child: Container(
-        padding: const EdgeInsets.all(S.xs),
-        decoration: BoxDecoration(
-          color: c.isDark ? c.sidebarHover : c.hover,
-          borderRadius: R.radiusSm,
-        ),
-        child: Row(
-          children: [
-            for (final option in _themeOptions)
-              Expanded(
-                child: _ThemeSegment(
-                  icon: option.$1,
-                  label: option.$2,
-                  selected: mode == option.$3,
-                  onTap: () =>
-                      ref.read(themeModeProvider.notifier).set(option.$3),
-                ),
+      child: Row(
+        children: [
+          const _PenToggleButton(),
+          const SizedBox(width: S.xs),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(S.xs),
+              decoration: BoxDecoration(
+                color: c.isDark ? c.sidebarHover : c.hover,
+                borderRadius: R.radiusSm,
               ),
-          ],
-        ),
+              child: Row(
+                children: [
+                  for (final option in _themeOptions)
+                    Expanded(
+                      child: _ThemeSegment(
+                        icon: option.$1,
+                        label: option.$2,
+                        selected: mode == option.$3,
+                        onTap: () =>
+                            ref.read(themeModeProvider.notifier).set(option.$3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+/// Kalem modunu tek dokunuşla açar/kapatır (kalem planı Karar Kb: mod kenar
+/// çubuğunda da seçilir). Kapatınca karma moda döner. Webde ve tanıması
+/// olmayan cihazda çizilmez.
+class _PenToggleButton extends ConsumerWidget {
+  const _PenToggleButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(webModeProvider)) return const SizedBox.shrink();
+    if (ref.watch(handwritingRecognizerProvider).state ==
+        RecognizerState.unavailable) {
+      return const SizedBox.shrink();
+    }
+    final c = context.colors;
+    final on = ref.watch(usageModeProvider) == UsageMode.ajanda;
+
+    return IconButton(
+      tooltip: on ? 'Kalem modunu kapat' : 'Kalem modunu aç',
+      isSelected: on,
+      style: IconButton.styleFrom(backgroundColor: on ? c.accentSoft : null),
+      onPressed: () => ref
+          .read(usageModeProvider.notifier)
+          .set(on ? UsageMode.karma : UsageMode.ajanda),
+      icon: Icon(Ic.pencilLine, size: I.md, color: on ? c.accent : c.inkDim),
     );
   }
 }
