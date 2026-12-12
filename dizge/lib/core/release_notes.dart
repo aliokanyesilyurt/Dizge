@@ -47,75 +47,80 @@ class ReleaseNote {
 }
 
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
-const List<Note> kNextNotes = [
-  Note.added(
-    'Kalem modu (Hesap → Görünüm → Yazma biçimi → Kalem): takvime, gün '
-    'başlığına, aylık hücreye, havuza ve listelere doğrudan yaz. Yazı okunur, '
-    'yazdığın yere iş olarak yerleşir; her yazı ✓ ile kaydolur. Kalemi olan '
-    'cihazda kalem yazar, parmak gezer; kalemsizde parmak yazar, iki parmak '
-    'kaydırır.',
-  ),
-  Note.added(
-    'Kalem modunda bir işin üstünü çizmek onu tamamlar, karalamak havuza '
-    'gönderir.',
-  ),
-  Note.added(
-    'Kalem modunda yıllık görünüme, gün görünümünün saat diskine ve notlara '
-    'de yazılır. Kenar çubuğundaki kalem düğmesi modu tek dokunuşla açar.',
-  ),
-  Note.added(
-    'Takvimde tuttuğun işi ekranın kenarında beklet: sonraki ya da önceki '
-    'günlere geçer, işi orada bırakırsın.',
-  ),
-  Note.added(
-    'Rutini silerken seç: sadece bu gün, sadece bu hafta ya da tüm '
-    'tekrarlar. Vize haftası gibi günlerde ders saatleri takvimden kalkar, '
-    'sonraki haftalar yerinde durur.',
-  ),
-  Note.added(
-    'Alışkanlıklar ekranında her alışkanlığın menüsü: düzenle, havuza ekle, '
-    'takvime ekle ya da haftanın açığını tek seferde havuza at.',
-  ),
-  Note.added(
-    'Havuz panelinde alışkanlıklar da var: dokununca havuza eklenir, '
-    'sürükleyince takvime yerleşir.',
-  ),
-  Note.improved('Geri al bildirimleri yana kaydırınca kapanıyor.'),
-  Note.improved(
-    'Tema ve öteki ayarların hesabında duruyor: webde, telefonda, '
-    'bilgisayarda aynı.',
-  ),
-  Note.improved(
-    'Yeni açılış ekranı. Hesabınla açınca planların takvim gelmeden '
-    'güncelleniyor.',
-  ),
-  Note.fixed(
-    'Telefonda bildirimler alt menünün altında kalıyordu; artık menünün '
-    'üstünde, tam görünüyor.',
-  ),
-  Note.fixed(
-    'Bir işin kartını kapatmak için boş yere dokununca arkadaki saate iş '
-    'ekleniyordu; artık yalnız kart kapanıyor.',
-  ),
-  Note.fixed(
-    'Android\'de alttan açılan sayfaların Ekle ve Kaydet düğmeleri gezinme '
-    'çubuğunun altında kalıyordu; artık çubuğun üstünde.',
-  ),
-  Note.fixed(
-    'Tablet ve telefonda webde uzun basınca tarayıcının menüsü açılıyor, '
-    'takvim donuyordu; artık uzun basış işi sürüklüyor, takvim kaymaya '
-    'devam ediyor.',
-  ),
-];
+const List<Note> kNextNotes = [];
 
 /// Planı yazılmış, henüz yapılmamış işler.
 const List<String> kPlannedNotes = [
-  'Kalem modu: takvimin tamamına kalemle yazmak.',
   'Asistan: işleri yazıyla anlatıp programa koydurmak.',
 ];
 
 /// Çıkan sürümler, en yeni en üstte.
 const List<ReleaseNote> kReleaseNotes = [
+  ReleaseNote(
+    version: '1.5.0',
+    build: 12,
+    date: '12 Aralık 2026',
+    items: [
+      Note.added(
+        'Kalem modu (Hesap → Görünüm → Yazma biçimi → Kalem): takvime, gün '
+        'başlığına, aylık hücreye, havuza ve listelere doğrudan yaz. Yazı okunur, '
+        'yazdığın yere iş olarak yerleşir; her yazı ✓ ile kaydolur. Kalemi olan '
+        'cihazda kalem yazar, parmak gezer; kalemsizde parmak yazar, iki parmak '
+        'kaydırır.',
+      ),
+      Note.added(
+        'Kalem modunda bir işin üstünü çizmek onu tamamlar, karalamak havuza '
+        'gönderir.',
+      ),
+      Note.added(
+        'Kalem modunda yıllık görünüme, gün görünümünün saat diskine ve notlara '
+        'de yazılır. Kenar çubuğundaki kalem düğmesi modu tek dokunuşla açar.',
+      ),
+      Note.added(
+        'Takvimde tuttuğun işi ekranın kenarında beklet: sonraki ya da önceki '
+        'günlere geçer, işi orada bırakırsın.',
+      ),
+      Note.added(
+        'Rutini silerken seç: sadece bu gün, sadece bu hafta ya da tüm '
+        'tekrarlar. Vize haftası gibi günlerde ders saatleri takvimden kalkar, '
+        'sonraki haftalar yerinde durur.',
+      ),
+      Note.added(
+        'Alışkanlıklar ekranında her alışkanlığın menüsü: düzenle, havuza ekle, '
+        'takvime ekle ya da haftanın açığını tek seferde havuza at.',
+      ),
+      Note.added(
+        'Havuz panelinde alışkanlıklar da var: dokununca havuza eklenir, '
+        'sürükleyince takvime yerleşir.',
+      ),
+      Note.improved('Geri al bildirimleri yana kaydırınca kapanıyor.'),
+      Note.improved(
+        'Tema ve öteki ayarların hesabında duruyor: webde, telefonda, '
+        'bilgisayarda aynı.',
+      ),
+      Note.improved(
+        'Yeni açılış ekranı. Hesabınla açınca planların takvim gelmeden '
+        'güncelleniyor.',
+      ),
+      Note.fixed(
+        'Telefonda bildirimler alt menünün altında kalıyordu; artık menünün '
+        'üstünde, tam görünüyor.',
+      ),
+      Note.fixed(
+        'Bir işin kartını kapatmak için boş yere dokununca arkadaki saate iş '
+        'ekleniyordu; artık yalnız kart kapanıyor.',
+      ),
+      Note.fixed(
+        'Android\'de alttan açılan sayfaların Ekle ve Kaydet düğmeleri gezinme '
+        'çubuğunun altında kalıyordu; artık çubuğun üstünde.',
+      ),
+      Note.fixed(
+        'Tablet ve telefonda webde uzun basınca tarayıcının menüsü açılıyor, '
+        'takvim donuyordu; artık uzun basış işi sürüklüyor, takvim kaymaya '
+        'devam ediyor.',
+      ),
+    ],
+  ),
   ReleaseNote(
     version: '1.4.0',
     build: 11,
