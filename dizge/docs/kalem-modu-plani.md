@@ -1,6 +1,7 @@
 # Kalem Modu Planı — Her Ekran Bir Defter Yaprağı
 
-**Durum:** ✅ **onaylandı (11 Aralık)**, K0'dan başlanıyor. Kod yazılmadı.
+**Durum:** ✅ **K1–K5 ilk hâli indi (12 Aralık)**, cihazda deneme bekliyor.
+Ayrıntı ve eksikler §11'de.
 **11 Aralık değişikliği (kullanıcı):** hedef yalnız Samsung ve S Pen değil,
 **her Android cihaz**: kalemli, kalemsiz, tablet ve telefon. §4, §6 ve §8 buna
 göre yeniden yazıldı (bkz. §4a). Ücretli AI yok: tanıma cihazda yapılıyor
@@ -226,3 +227,32 @@ Web'de tanıma olmadığı için Kalem modu orada seçilemez
 Uygulamadaki **bütün** `TextField`'ları kendiliğinden yakalamak (önce dört
 alan; sonra bakılır). Ok çizerek görev taşıma, daire içine alıp seçme,
 kalem baskısına göre kalınlık ve web desteği.
+
+---
+
+## 11. İlk hâl (12 Aralık) — ne indi, ne kaldı
+
+Kullanıcı "planı komple tamamla, çalışan ilk hâli test edeyim" dedi. K0
+cihaz ölçümü beklenmeden K1–K5 yazıldı; K0 deneme katmanı kaldırıldı.
+
+| Dilim | İnen | Nerede |
+|---|---|---|
+| K1 | `InkLayer` `MaterialApp.builder` içinde, toast'ların altında. Mod `UsageMode.ajanda`, adı **Kalem** (saklanan değer aynı). Kalem ilk görülünce cihazda hatırlanır (`device.inkStylusSeen`, hesaba yazılmaz). Öbek 700 ms ya da uzağa/başka hedefe düşen vuruşla kapanır, mürekkep söner. Webde ve tanıması olmayan cihazda mod seçilemez. | `widgets/ink_layer.dart`, `core/ink_logic.dart` |
+| K2 | `InkTarget` + isabet listesinden **en derin** hedef (Flutter isabet testi katmanın altındaki ağaçta elle soruluyor; açık sheet altını örter). Hayalet önizleme: okunan metin, nereye gideceği, ✓ / ✕, metne dokununca klavyeyle düzeltme. Hedefe düşmeyen yazı bugünün ajanda yaprağına. | `ink_layer.dart` |
+| K3 | Haftalık ızgara (saat + süre), gün başlığı ve saatsiz şerit (saatsiz iş), aylık hücre, gün görünümü (o güne saatsiz iş), havuz paneli ve havuz ekranı, yapılacaklar. | `widgets/ink_targets.dart` |
+| K4 | `InkField`: hızlı ekleme başlığı, düzenleyicide başlık ve not. Kalem modunda alana dokunmak klavyeyi açmaz, ⌨ açar; yazı imlecin yerine eklenir (onaysız: sonucu gözün önünde). | `widgets/ink_field.dart` |
+| K5 | Bloğun üstünü çizmek tamamlar, karalamak "Kenara al" yolundan havuza gönderir (rutinde günü atlar). | `ink_logic.dart`, `week_time_grid.dart` |
+
+**K0'dan sapma (12 Aralık):** öbek açık değilken kalem de 4 px kıpırdamayı
+bekler; kıpırdamadan kalkan kalem dokunuştur ve düğmeye geçer. Kalemle
+düğmeye basmak böylece çalışıyor. Yazı sürerken kalem değdiği anda yazar
+(i'nin noktası kaybolmasın).
+
+**Kendi tuvali olan yerler** (`InkFree`): ajanda yaprağı ve görev eskizi;
+katman orada yazı almaz.
+
+**Kalan (sonraya):** yıllık görünüm, notlar ekranı ve arama alanı hedefleri;
+gün görünümünün saat diskine saatli yazı; mürekkebin
+hedefe doğru küçülerek kayması (şimdilik yerinde söner); önizlemenin üstünü
+karalayarak iptal; kenar çubuğundan mod seçimi. Cihaz ölçümü (K0 kabulü)
+bu ilk hâlle birlikte yapılacak.

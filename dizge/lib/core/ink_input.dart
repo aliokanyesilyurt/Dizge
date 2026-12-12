@@ -42,10 +42,19 @@ bool inkClaims(InkLayout layout, PointerDeviceKind kind) => switch (kind) {
 
 /// Aday işaretçi hemen mi yazar, yoksa önce kıpırdaması mı beklenir.
 ///
-/// Kalem ekrana değdiği anda yazar: kalemle kaydırma ve dokunma yok. Parmak
-/// ise önce [kInkWriteSlop] kadar yol almalı; yoksa düğmeye basmak ya da
-/// bloğu uzun basıp taşımak imkânsız olurdu.
-bool inkWritesAtOnce(PointerDeviceKind kind) =>
+/// Yazı sürerken ([chunkOpen]: açık bir öbek var) kalem ekrana değdiği anda
+/// yazar; "i"nin noktası, "ş"nin çengeli kaybolmasın. Öbek yokken kalem de
+/// parmak gibi önce [kInkWriteSlop] kadar yol almalı: kıpırdamadan kalkan
+/// kalem bir dokunuştur ve altındaki düğmeye geçer. Kalemle düğmeye basmak
+/// da kalem modunun parçası. Parmak her zaman eşiği bekler; yoksa düğmeye
+/// basmak ya da bloğu uzun basıp taşımak imkânsız olurdu.
+bool inkWritesAtOnce(PointerDeviceKind kind, {bool chunkOpen = true}) =>
+    chunkOpen &&
+    (kind == PointerDeviceKind.stylus ||
+        kind == PointerDeviceKind.invertedStylus);
+
+/// Giriş türü kalem mi (marka fark etmez).
+bool isPenKind(PointerDeviceKind kind) =>
     kind == PointerDeviceKind.stylus ||
     kind == PointerDeviceKind.invertedStylus;
 

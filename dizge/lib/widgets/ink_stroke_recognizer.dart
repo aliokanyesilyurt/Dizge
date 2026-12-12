@@ -25,8 +25,16 @@ class InkStrokeRecognizer extends OneSequenceGestureRecognizer {
   /// arasında değişir ve tanıyıcı yeniden kurulmaz.
   InkLayout Function() layout = () => InkLayout.finger;
 
-  /// Vuruş kesinleşti; o ana kadar biriken noktalar.
-  void Function(List<Offset> points)? onStrokeStart;
+  /// Açık bir öbek var mı: varsa kalem değdiği anda yazar (bkz.
+  /// [inkWritesAtOnce]).
+  bool Function() chunkOpen = () => true;
+
+  /// Bu noktada yazı alınır mı. Kendi çizim tuvali olan yerler (ajanda
+  /// yaprağı, eskiz) kalemi kendileri alır.
+  bool Function(Offset global) allowAt = (_) => true;
+
+  /// Vuruş kesinleşti; o ana kadar biriken noktalar ve giriş türü.
+  void Function(List<Offset> points, PointerDeviceKind kind)? onStrokeStart;
   ValueChanged<Offset>? onStrokePoint;
   VoidCallback? onStrokeEnd;
 
@@ -42,7 +50,9 @@ class InkStrokeRecognizer extends OneSequenceGestureRecognizer {
 
   @override
   bool isPointerAllowed(PointerDownEvent event) =>
-      inkClaims(layout(), event.kind) && super.isPointerAllowed(event);
+      inkClaims(layout(), event.kind) &&
+      allowAt(event.position) &&
+      super.isPointerAllowed(event);
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
@@ -59,7 +69,9 @@ class InkStrokeRecognizer extends OneSequenceGestureRecognizer {
     _buffer
       ..clear()
       ..add(event.position);
-    if (inkWritesAtOnce(event.kind)) resolve(GestureDisposition.accepted);
+    if (inkWritesAtOnce(event.kind, chunkOpen: chunkOpen())) {
+      resolve(GestureDisposition.accepted);
+    }
   }
 
   @override
@@ -95,7 +107,7 @@ class InkStrokeRecognizer extends OneSequenceGestureRecognizer {
     if (pointer != _pointer) return;
     _accepted = true;
     _drawing = true;
-    onStrokeStart?.call(List.of(_buffer));
+    onStrokeStart?.call(List.of(_buffer), _kind ?? PointerDeviceKind.touch);
   }
 
   @override

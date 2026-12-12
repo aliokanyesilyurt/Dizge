@@ -49,6 +49,17 @@ class ReleaseNote {
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
 const List<Note> kNextNotes = [
   Note.added(
+    'Kalem modu (Hesap → Görünüm → Yazma biçimi → Kalem): takvime, gün '
+    'başlığına, aylık hücreye, havuza ve listelere doğrudan yaz. Yazı okunur, '
+    'yazdığın yere iş olarak yerleşir; her yazı ✓ ile kaydolur. Kalemi olan '
+    'cihazda kalem yazar, parmak gezer; kalemsizde parmak yazar, iki parmak '
+    'kaydırır.',
+  ),
+  Note.added(
+    'Kalem modunda bir işin üstünü çizmek onu tamamlar, karalamak havuza '
+    'gönderir.',
+  ),
+  Note.added(
     'Takvimde tuttuğun işi ekranın kenarında beklet: sonraki ya da önceki '
     'günlere geçer, işi orada bırakırsın.',
   ),

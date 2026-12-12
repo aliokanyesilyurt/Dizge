@@ -4,12 +4,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/ink_logic.dart';
 import '../core/overlap.dart';
 import '../core/special_days.dart';
 import '../core/time_grid.dart';
 import '../models/task.dart';
 import '../models/task_proposal.dart';
 import '../theme.dart';
+import 'ink_layer.dart';
+import 'ink_targets.dart';
 import 'proposal_sheets.dart';
 import 'week_grid/block_preview.dart';
 import 'week_grid/event_block.dart';
@@ -39,6 +42,7 @@ class WeekTimeGrid extends StatefulWidget {
     required this.today,
     required this.onTapTask,
     required this.onTapEmpty,
+    this.onInkAdd,
     required this.onToggleDone,
     required this.onMove,
     required this.onResize,
@@ -77,6 +81,10 @@ class WeekTimeGrid extends StatefulWidget {
 
   final void Function(Task task, DateTime day) onTapTask;
   final void Function(DateTime day, double hour) onTapEmpty;
+
+  /// Kalem modunda ızgaraya yazılan iş (kalem planı §6). Boşsa ızgara
+  /// yazı almaz.
+  final InkTimedAdd? onInkAdd;
 
   /// İşin bu gününü tamamlar / geri alır.
   ///
@@ -446,6 +454,26 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
     setState(() => _carryGhost = null);
   }
 
+  /// Bloğa çizilen işaret (kalem planı §7). Üstünü çizmek yapılmamış işi
+  /// tamamlar; karalamak "Kenara al" ile aynı yoldan geçer: tek günlük iş
+  /// havuza gider, rutinde o gün atlanır. Silmez.
+  bool _inkGesture(Task task, DateTime day, InkGesture gesture, double? slot) {
+    switch (gesture) {
+      case InkGesture.strike:
+        final done = slot != null
+            ? task.isSlotDone(day, slot)
+            : task.isDoneOn(day);
+        if (done) return false;
+        widget.onToggleDone(task, day, slot);
+        return true;
+      case InkGesture.scribble:
+        final cancel = widget.onCancel;
+        if (cancel == null) return false;
+        cancel(task, day);
+        return true;
+    }
+  }
+
   /// Bu iş şu an tutuluyor mu — burada ya da başka bir sayfada.
   bool _isDragged(Task task) {
     if (_drag?.task.id == task.id) return true;
@@ -628,7 +656,20 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                       onLeave: (_) => _clearPoolDrop(),
                       onAcceptWithDetails: (details) =>
                           _onPoolDrop(details.data, details.offset, width),
-                      builder: (context, _, _) => _canvas(c, width),
+                      builder: (context, _, _) {
+                        final add = widget.onInkAdd;
+                        final canvas = _canvas(c, width);
+                        if (add == null) return canvas;
+                        return InkTarget(
+                          onText: inkTimedGrid(
+                            add,
+                            metrics: _m,
+                            dayAt: (local) =>
+                                _dayAt(_dayIndexAt(local.dx, width)),
+                          ),
+                          child: canvas,
+                        );
+                      },
                     );
                   },
                 ),
@@ -955,54 +996,60 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
               opacity: dragging
                   ? 0.28
                   : ((dimmed || skipped) ? _dimmedOpacity : 1),
-              child: EventBlock(
-                task: task,
-                day: day,
-                habitProgress: widget.habitProgressOf?.call(task, day),
-                // Çoklu saatte tik o **tekrarın** kendisi: sabah dozu
-                // işaretliyken akşamki boş görünmeli.
-                done: many ? task.isSlotDone(day, hour) : task.isDoneOn(day),
-                skipped: skipped,
-                dimmed: dimmed,
-                // Kısa blokta saat satırı sığmaz; başlık ve saat tek satıra iner.
-                compact: height < 34,
-                // Tek satır, iki mekanizma: rutinde gün atlanıyor, tek
-                // günlük işte iş havuza gidiyor. Blok hangisi olduğunu
-                // sormuyor — eskiden "Kenara al" ile "Bugün atla" ayrı
-                // satırlardı ve kullanıcı ayrımı öğrenmek zorundaydı.
-                onCancel: widget.onCancel == null
-                    ? null
-                    : () => widget.onCancel!(task, day),
-                onEdit: () => widget.onTapTask(task, day),
-                // Çoklu saatte tikin kapsamı da tekrarın kendisi — `done`
-                // hangi soruyu soruyorsa cevabı da aynı yere yazılmalı.
-                onToggleDone: () =>
-                    widget.onToggleDone(task, day, many ? hour : null),
-                onDuplicate: () => widget.onDuplicate(task, day),
-                onDelete: () => widget.onDelete(task, day),
-                onDeleteWeek: widget.onDeleteWeek == null
-                    ? null
-                    : () => widget.onDeleteWeek!(task, day),
-                onPopoverOpened: _onBlockPopoverOpened,
-                onPopoverClosed: _onBlockPopoverClosed,
-                onLongPressStart: many
-                    ? (_) {}
-                    : (d) => _onDragStart(task, dayIndex, d),
-                onLongPressMoveUpdate: _onDragUpdate,
-                onLongPressEnd: (_) => _onDragEnd(),
-                onResizeStart: many ? () {} : () => _onResizeStart(task),
-                onResizeUpdate: _onResizeUpdate,
-                onResizeEnd: _onResizeEnd,
-                timeLabel: split
-                    ? '${Task.formatTime(part.start)} – '
-                          '${Task.formatTime(part.end!)}'
-                    : null,
-                continued: part.index > 0,
-                resizable: !split || lastPart,
-                // Çoklu saatte ve süresiz işte bölmek tanımsız (plan §3).
-                onSplit: (widget.onSplit == null || many || !task.hasDuration)
-                    ? null
-                    : (g) => _onSplit(task, day, g),
+              child: InkTarget(
+                // Üstünü çizmek tamamlar, karalamak havuza gönderir (§7).
+                // Yazı bloğa değil altındaki saat hücresine gider.
+                onGesture: (gesture) =>
+                    _inkGesture(task, day, gesture, many ? hour : null),
+                child: EventBlock(
+                  task: task,
+                  day: day,
+                  habitProgress: widget.habitProgressOf?.call(task, day),
+                  // Çoklu saatte tik o **tekrarın** kendisi: sabah dozu
+                  // işaretliyken akşamki boş görünmeli.
+                  done: many ? task.isSlotDone(day, hour) : task.isDoneOn(day),
+                  skipped: skipped,
+                  dimmed: dimmed,
+                  // Kısa blokta saat satırı sığmaz; başlık ve saat tek satıra iner.
+                  compact: height < 34,
+                  // Tek satır, iki mekanizma: rutinde gün atlanıyor, tek
+                  // günlük işte iş havuza gidiyor. Blok hangisi olduğunu
+                  // sormuyor — eskiden "Kenara al" ile "Bugün atla" ayrı
+                  // satırlardı ve kullanıcı ayrımı öğrenmek zorundaydı.
+                  onCancel: widget.onCancel == null
+                      ? null
+                      : () => widget.onCancel!(task, day),
+                  onEdit: () => widget.onTapTask(task, day),
+                  // Çoklu saatte tikin kapsamı da tekrarın kendisi — `done`
+                  // hangi soruyu soruyorsa cevabı da aynı yere yazılmalı.
+                  onToggleDone: () =>
+                      widget.onToggleDone(task, day, many ? hour : null),
+                  onDuplicate: () => widget.onDuplicate(task, day),
+                  onDelete: () => widget.onDelete(task, day),
+                  onDeleteWeek: widget.onDeleteWeek == null
+                      ? null
+                      : () => widget.onDeleteWeek!(task, day),
+                  onPopoverOpened: _onBlockPopoverOpened,
+                  onPopoverClosed: _onBlockPopoverClosed,
+                  onLongPressStart: many
+                      ? (_) {}
+                      : (d) => _onDragStart(task, dayIndex, d),
+                  onLongPressMoveUpdate: _onDragUpdate,
+                  onLongPressEnd: (_) => _onDragEnd(),
+                  onResizeStart: many ? () {} : () => _onResizeStart(task),
+                  onResizeUpdate: _onResizeUpdate,
+                  onResizeEnd: _onResizeEnd,
+                  timeLabel: split
+                      ? '${Task.formatTime(part.start)} – '
+                            '${Task.formatTime(part.end!)}'
+                      : null,
+                  continued: part.index > 0,
+                  resizable: !split || lastPart,
+                  // Çoklu saatte ve süresiz işte bölmek tanımsız (plan §3).
+                  onSplit: (widget.onSplit == null || many || !task.hasDuration)
+                      ? null
+                      : (g) => _onSplit(task, day, g),
+                ),
               ),
             ),
           ),

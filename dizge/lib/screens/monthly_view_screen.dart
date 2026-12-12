@@ -13,6 +13,8 @@ import '../models/task.dart';
 import '../theme.dart';
 import '../widgets/cancel_action.dart';
 import '../widgets/due_badge.dart';
+import '../widgets/ink_layer.dart';
+import '../widgets/ink_targets.dart';
 import '../widgets/owner_avatar.dart';
 import '../widgets/page_swipe.dart';
 import '../widgets/pressable.dart';
@@ -238,6 +240,7 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
       },
       onComplete: (task) => completeFromPool(context, store, task),
       onAdd: store.addToPool,
+      onInk: inkPool(store),
     );
   }
 
@@ -497,22 +500,26 @@ class _Grid extends StatelessWidget {
               final inMonth = dayNum >= 1 && dayNum <= daysInMonth;
               final date = inMonth ? DateTime(year, month, dayNum) : null;
               return Expanded(
-                child: _Cell(
-                  dayNum: inMonth ? dayNum : null,
-                  date: date,
-                  store: store,
-                  compact: compact,
-                  marks: date == null ? const [] : marksOf(date),
-                  isWeekend: dow >= 5,
-                  isToday: date != null && DateUtils.isSameDay(date, today),
-                  isSelected:
-                      date != null &&
-                      selectedDay != null &&
-                      DateUtils.isSameDay(date, selectedDay!),
-                  onTap: date == null ? null : () => onTapDay(date),
-                  onToggleTask: onToggleTask,
-                  onCancelTask: onCancelTask,
-                  onDropTask: onDropTask,
+                // Kalem modunda hücreye yazılan: o güne saatsiz iş (§6).
+                child: InkTarget(
+                  onText: date == null ? null : inkUntimedDay(store, date),
+                  child: _Cell(
+                    dayNum: inMonth ? dayNum : null,
+                    date: date,
+                    store: store,
+                    compact: compact,
+                    marks: date == null ? const [] : marksOf(date),
+                    isWeekend: dow >= 5,
+                    isToday: date != null && DateUtils.isSameDay(date, today),
+                    isSelected:
+                        date != null &&
+                        selectedDay != null &&
+                        DateUtils.isSameDay(date, selectedDay!),
+                    onTap: date == null ? null : () => onTapDay(date),
+                    onToggleTask: onToggleTask,
+                    onCancelTask: onCancelTask,
+                    onDropTask: onDropTask,
+                  ),
                 ),
               );
             }),

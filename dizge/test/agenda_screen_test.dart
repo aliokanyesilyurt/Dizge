@@ -157,15 +157,21 @@ void main() {
       );
     }
 
-    testWidgets('ajanda modunda klavye yerine yaprak açılır', (tester) async {
+    testWidgets('kalem modunda da hızlı ekleme açılır, yaprağa gidilmez', (
+      tester,
+    ) async {
+      // Kalem planı Karar Kb: "+" boş bir yazma alanı açar; başlığa kalemle
+      // yazılır. Ajanda yaprağı kenar çubuğundaki yedek yaprak.
       final container = await pumpGate(tester, UsageMode.ajanda);
 
       await tester.tap(find.text('Ekle'));
       await tester.pumpAndSettle();
 
-      // Sheet açılmadı; gezinme ajandaya döndü.
-      expect(find.byType(QuickAddSheet), findsNothing);
-      expect(container.read(navigationProvider).section, AppSection.agenda);
+      expect(find.byType(QuickAddSheet), findsOneWidget);
+      expect(
+        container.read(navigationProvider).section,
+        isNot(AppSection.agenda),
+      );
     });
 
     testWidgets('karma ve klasik modda klavye açılır', (tester) async {

@@ -18,9 +18,10 @@ enum UsageMode {
   /// Bugünkü davranış: klavye. Ajanda sekmesi görünmez.
   klasik('Klasik', 'Klavyeyle yaz, bugünkü gibi'),
 
-  /// Kalem önde: yeni iş eklemek önce ajanda sayfasını açar, klavye bir tık
-  /// uzakta kalır.
-  ajanda('Ajanda', 'Kalemle yaz, uygulama okusun'),
+  /// Kalem modu (kalem planı Karar Kb): uygulamanın tamamı yazılabilir.
+  /// Takvime, havuza, listeye yazılan okunur ve yazıldığı yere yerleşir.
+  /// Ad saklanan değerde `ajanda` olarak kalır: eski seçim kaybolmasın.
+  ajanda('Kalem', 'Ekrana yaz, yerine yerleşsin'),
 
   /// İkisi de erişilebilir; kullanıcı her seferinde seçer.
   karma('Karma', 'İkisi de elinin altında');
@@ -35,9 +36,10 @@ enum UsageMode {
 
   /// Yeni iş eklerken **önce** ajanda mı açılır.
   ///
-  /// Karma modda hayır: orada kullanıcı her seferinde seçer, uygulama onun
-  /// yerine karar vermez.
-  bool get opensAgendaFirst => this == UsageMode.ajanda;
+  /// Artık hiçbir modda: Kalem modunda hızlı ekleme sheet'i açılır ve
+  /// başlığına kalemle yazılır (Karar Kb, "+" boş bir yazma alanı açar).
+  /// Ajanda yaprağı kenar çubuğundan açılan yedek yaprak olarak kalır.
+  bool get opensAgendaFirst => false;
 }
 
 /// Kullanım modu tercihini tutar ve **anında** diske yazar.

@@ -52,8 +52,11 @@ void main() {
       expect(UsageMode.klasik.showsAgenda, isFalse);
       expect(UsageMode.klasik.opensAgendaFirst, isFalse);
 
+      // Kalem modu (ad saklanan değerde `ajanda`): yaprak yedek olarak
+      // durur ama "+" yaprağa gitmez (kalem planı Karar Kb).
+      expect(UsageMode.ajanda.label, 'Kalem');
       expect(UsageMode.ajanda.showsAgenda, isTrue);
-      expect(UsageMode.ajanda.opensAgendaFirst, isTrue);
+      expect(UsageMode.ajanda.opensAgendaFirst, isFalse);
 
       expect(UsageMode.karma.showsAgenda, isTrue);
       expect(

@@ -7,6 +7,7 @@ import '../../core/due_labels.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import '../../widgets/due_badge.dart';
+import '../../widgets/ink_layer.dart';
 import 'day_drop_target.dart';
 
 /// Google Takvim'deki "tüm gün" şeridinin karşılığı. Saati olmayan işler
@@ -24,6 +25,7 @@ class UntimedRow extends StatelessWidget {
     required this.onToggle,
     this.onDropTask,
     this.habitProgressOf,
+    this.inkFor,
   });
 
   final DateTime monday;
@@ -40,6 +42,9 @@ class UntimedRow extends StatelessWidget {
 
   /// Alışkanlığa bağlı işin köşesindeki ince "1/3" (bkz. [EventBlock]).
   final String? Function(Task task, DateTime day)? habitProgressOf;
+
+  /// Kalem modunda şeride yazılan: o güne saatsiz iş (kalem planı §6).
+  final InkTextHandler Function(DateTime day)? inkFor;
 
   static const double _chipHeight = 24.0;
   static const double _maxRows = 3;
@@ -109,9 +114,13 @@ class UntimedRow extends StatelessWidget {
           ),
       ],
     );
+    final ink = inkFor;
+    final written = ink == null
+        ? list
+        : InkTarget(onText: ink(day), child: list);
     final drop = onDropTask;
-    if (drop == null) return list;
-    return DayDropTarget(day: day, onDrop: drop, child: list);
+    if (drop == null) return written;
+    return DayDropTarget(day: day, onDrop: drop, child: written);
   }
 }
 

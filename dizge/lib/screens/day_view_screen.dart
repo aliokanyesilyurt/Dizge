@@ -11,6 +11,8 @@ import '../theme.dart';
 import '../widgets/day_pie_chart.dart';
 import '../widgets/drawing_canvas.dart';
 import '../widgets/due_badge.dart';
+import '../widgets/ink_layer.dart';
+import '../widgets/ink_targets.dart';
 import '../widgets/pressable.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/special_day_strip.dart';
@@ -128,146 +130,154 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
     return Scaffold(
       // Bayram ya da doğum günü tonu yalnız saat kadranında (aşağıda).
       backgroundColor: c.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: S.gutter,
-                vertical: S.sm,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+      // Kalem modunda güne yazılan: o güne saatsiz iş (kalem planı §6).
+      body: InkTarget(
+        onText: inkUntimedDay(ref.read(appStoreProvider), _day),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: S.gutter,
+                  vertical: S.sm,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${d.day} ${_monthNames[d.month - 1]} ${d.year}',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: S.hair),
+                          Text(
+                            tasks.isEmpty
+                                ? _weekdays[d.weekday - 1]
+                                : '${_weekdays[d.weekday - 1]}  ·  $done/${tasks.length} tamam',
+                            style: TextStyle(
+                              color: c.inkFaint,
+                              fontSize: T.caption,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '${d.day} ${_monthNames[d.month - 1]} ${d.year}',
-                          style: Theme.of(context).textTheme.titleLarge,
+                        IconButton(
+                          onPressed: () => _go(-1),
+                          tooltip: 'Önceki gün',
+                          icon: Icon(Ic.caretLeft, size: I.lg, color: c.inkDim),
                         ),
-                        const SizedBox(height: S.hair),
-                        Text(
-                          tasks.isEmpty
-                              ? _weekdays[d.weekday - 1]
-                              : '${_weekdays[d.weekday - 1]}  ·  $done/${tasks.length} tamam',
-                          style: TextStyle(
-                            color: c.inkFaint,
-                            fontSize: T.caption,
-                            fontWeight: FontWeight.w500,
+                        TextButton(
+                          onPressed: isToday
+                              ? null
+                              : () => setState(() => _day = today),
+                          child: Text(
+                            'Bugün',
+                            style: TextStyle(
+                              color: isToday ? c.inkFaint : c.accent,
+                              fontSize: T.caption,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => _go(1),
+                          tooltip: 'Sonraki gün',
+                          icon: Icon(
+                            Ic.caretRight,
+                            size: I.lg,
+                            color: c.inkDim,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: () => _go(-1),
-                        tooltip: 'Önceki gün',
-                        icon: Icon(Ic.caretLeft, size: I.lg, color: c.inkDim),
-                      ),
-                      TextButton(
-                        onPressed: isToday
-                            ? null
-                            : () => setState(() => _day = today),
-                        child: Text(
-                          'Bugün',
-                          style: TextStyle(
-                            color: isToday ? c.inkFaint : c.accent,
-                            fontSize: T.caption,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => _go(1),
-                        tooltip: 'Sonraki gün',
-                        icon: Icon(Ic.caretRight, size: I.lg, color: c.inkDim),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            SpecialDayStrip(
-              day: d,
-              padding: const EdgeInsets.fromLTRB(S.gutter, 0, S.gutter, S.sm),
-            ),
-            Expanded(
-              child: Column(
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        S.gutter,
-                        S.xs,
-                        S.gutter,
-                        S.lg,
-                      ),
-                      child: Center(
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: DayPieChart(
-                            tasks: tasks,
-                            date: d,
-                            selected: _selected,
-                            tint: tint,
-                            onHourTap: _onClockTap,
-                            onDropTask: (task, hour) =>
-                                _pullFromPool(task, d, hour),
+              SpecialDayStrip(
+                day: d,
+                padding: const EdgeInsets.fromLTRB(S.gutter, 0, S.gutter, S.sm),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          S.gutter,
+                          S.xs,
+                          S.gutter,
+                          S.lg,
+                        ),
+                        child: Center(
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: DayPieChart(
+                              tasks: tasks,
+                              date: d,
+                              selected: _selected,
+                              tint: tint,
+                              onHourTap: _onClockTap,
+                              onDropTask: (task, hour) =>
+                                  _pullFromPool(task, d, hour),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Divider(height: 1, color: c.lineSoft),
-                  Expanded(
-                    flex: 4,
-                    child: tasks.isEmpty
-                        ? const EmptyState(
-                            icon: Ic.checkCircle,
-                            title: 'Bu gün boş.',
-                            text:
-                                'Saatin bir dilimine dokun ya da yeni bir iş ekle.',
-                          )
-                        : ListView(
-                            padding: const EdgeInsets.fromLTRB(
-                              S.gutter,
-                              S.md,
-                              S.gutter,
-                              S.fabGap,
+                    Divider(height: 1, color: c.lineSoft),
+                    Expanded(
+                      flex: 4,
+                      child: tasks.isEmpty
+                          ? const EmptyState(
+                              icon: Ic.checkCircle,
+                              title: 'Bu gün boş.',
+                              text:
+                                  'Saatin bir dilimine dokun ya da yeni bir iş ekle.',
+                            )
+                          : ListView(
+                              padding: const EdgeInsets.fromLTRB(
+                                S.gutter,
+                                S.md,
+                                S.gutter,
+                                S.fabGap,
+                              ),
+                              children: [
+                                if (singles.isNotEmpty) ...[
+                                  _sectionHeader(
+                                    c,
+                                    Ic.calendarDot,
+                                    'BUGÜNE ÖZEL',
+                                    singles.length,
+                                  ),
+                                  ...singles.expand(_cards),
+                                ],
+                                if (routines.isNotEmpty) ...[
+                                  if (singles.isNotEmpty)
+                                    const SizedBox(height: S.lg),
+                                  _sectionHeader(
+                                    c,
+                                    Ic.repeat,
+                                    'RUTİNLER',
+                                    routines.length,
+                                  ),
+                                  ...routines.expand(_cards),
+                                ],
+                              ],
                             ),
-                            children: [
-                              if (singles.isNotEmpty) ...[
-                                _sectionHeader(
-                                  c,
-                                  Ic.calendarDot,
-                                  'BUGÜNE ÖZEL',
-                                  singles.length,
-                                ),
-                                ...singles.expand(_cards),
-                              ],
-                              if (routines.isNotEmpty) ...[
-                                if (singles.isNotEmpty)
-                                  const SizedBox(height: S.lg),
-                                _sectionHeader(
-                                  c,
-                                  Ic.repeat,
-                                  'RUTİNLER',
-                                  routines.length,
-                                ),
-                                ...routines.expand(_cards),
-                              ],
-                            ],
-                          ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       floatingActionButton: Pressable(

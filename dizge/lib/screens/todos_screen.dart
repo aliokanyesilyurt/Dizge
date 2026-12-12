@@ -5,6 +5,7 @@ import '../data/app_store.dart';
 import '../models/task.dart';
 import '../theme/icons.dart';
 import '../widgets/cancel_action.dart';
+import '../widgets/ink_targets.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
 import 'task_list_scaffold.dart';
@@ -66,6 +67,7 @@ class TodosScreen extends ConsumerWidget {
       },
       onTap: (t) => showTaskEditor(context, date: t.date, existing: t),
       onAdd: () => showQuickAdd(context, date: Task.dayKey(DateTime.now())),
+      onInk: inkUntimedDay(store, Task.dayKey(DateTime.now())),
     );
   }
 }

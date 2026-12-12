@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/agenda_page.dart';
 import '../theme.dart';
+import 'ink_layer.dart';
 
 /// Ajanda yaprağının yazma yüzeyi.
 ///
@@ -113,26 +114,29 @@ class _InkCanvasState extends State<InkCanvas> {
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: (e) => _down(e.localPosition),
-      onPointerMove: (e) => _move(e.localPosition),
-      onPointerUp: (_) => _up(),
-      onPointerCancel: (_) => _up(),
-      child: MouseRegion(
-        cursor: widget.erasing
-            ? SystemMouseCursors.cell
-            : SystemMouseCursors.precise,
-        child: CustomPaint(
-          painter: _InkPainter(
-            strokes: widget.strokes,
-            active: _active,
-            activeColor: widget.color,
-            activeWidth: widget.width,
-            rule: c.lineSoft,
-            ruleSpacing: widget.ruleSpacing,
+    // Kalem modunun katmanı burada yazı almaz: yaprağın kendi mürekkebi var.
+    return InkFree(
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (e) => _down(e.localPosition),
+        onPointerMove: (e) => _move(e.localPosition),
+        onPointerUp: (_) => _up(),
+        onPointerCancel: (_) => _up(),
+        child: MouseRegion(
+          cursor: widget.erasing
+              ? SystemMouseCursors.cell
+              : SystemMouseCursors.precise,
+          child: CustomPaint(
+            painter: _InkPainter(
+              strokes: widget.strokes,
+              active: _active,
+              activeColor: widget.color,
+              activeWidth: widget.width,
+              rule: c.lineSoft,
+              ruleSpacing: widget.ruleSpacing,
+            ),
+            size: Size.infinite,
           ),
-          size: Size.infinite,
         ),
       ),
     );

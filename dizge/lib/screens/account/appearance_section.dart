@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/gap_label_controller.dart';
+import '../../core/handwriting_recognizer.dart';
 import '../../core/holidays.dart';
 import '../../core/screen_shape.dart';
 import '../../core/theme_mode_controller.dart';
 import '../../core/usage_mode_controller.dart';
+import '../../core/web_mode.dart';
 import '../../data/app_store.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
@@ -102,6 +104,12 @@ class UsageModeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final mode = ref.watch(usageModeProvider);
+    // Kalem modu tanıma ister: webde ve tanıması olmayan cihazda seçilemez
+    // (kalem planı §4a). Model iniyorsa seçilebilir; inince çalışır.
+    final penOk =
+        !ref.watch(webModeProvider) &&
+        ref.watch(handwritingRecognizerProvider).state !=
+            RecognizerState.unavailable;
 
     return AccountCard(
       child: Column(
@@ -125,8 +133,8 @@ class UsageModeCard extends ConsumerWidget {
           ),
           const SizedBox(height: S.xs),
           Text(
-            'Hiçbir ekran kaybolmaz; değişen tek şey yeni bir iş eklerken '
-            'önce neyin açıldığı.',
+            'Kalem modunda takvime, havuza ve listelere doğrudan yazılır; '
+            'yazı okunur ve yazıldığı yere yerleşir. Her yazı ✓ ile kaydolur.',
             style: TextStyle(
               color: c.inkFaint,
               fontSize: T.micro,
@@ -142,10 +150,14 @@ class UsageModeCard extends ConsumerWidget {
                   child: _ThemeOptionCard(
                     icon: _icons[option]!,
                     title: option.label,
-                    caption: option.description,
+                    caption: option == UsageMode.ajanda && !penOk
+                        ? 'Bu cihazda el yazısı tanıma yok'
+                        : option.description,
                     selected: mode == option,
-                    onTap: () =>
-                        ref.read(usageModeProvider.notifier).set(option),
+                    onTap: option == UsageMode.ajanda && !penOk
+                        ? () {}
+                        : () =>
+                              ref.read(usageModeProvider.notifier).set(option),
                   ),
                 ),
                 if (option != UsageMode.values.last)

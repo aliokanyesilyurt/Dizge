@@ -17,6 +17,7 @@ import 'editor/place_field.dart';
 import 'editor/property_row.dart';
 import 'editor/repeat_row.dart';
 import 'editor/time_rows.dart';
+import 'ink_field.dart';
 import 'owner_avatar.dart';
 
 /// İş editörü. Kaydedildiyse/silindiyse true döner.
@@ -578,29 +579,33 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
         ),
         const SizedBox(width: S.md),
         Expanded(
-          child: TextField(
+          child: InkField(
             controller: _title,
-            autofocus: widget.existing == null,
-            textCapitalization: TextCapitalization.sentences,
-            style: TextStyle(
-              color: c.ink,
-              fontSize: T.headline,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.4,
-            ),
-            decoration: InputDecoration(
-              isDense: true,
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: EdgeInsets.zero,
-              hintText: 'Başlıksız',
-              hintStyle: TextStyle(
-                color: c.inkFaint,
+            builder: (context, keyboardType) => TextField(
+              keyboardType: keyboardType,
+              controller: _title,
+              autofocus: widget.existing == null,
+              textCapitalization: TextCapitalization.sentences,
+              style: TextStyle(
+                color: c.ink,
                 fontSize: T.headline,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.4,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+                hintText: 'Başlıksız',
+                hintStyle: TextStyle(
+                  color: c.inkFaint,
+                  fontSize: T.headline,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                ),
               ),
             ),
           ),
@@ -1137,14 +1142,19 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
           if (_drawMode)
             DrawingCanvas(controller: _sketch, color: _color)
           else
-            TextField(
+            InkField(
               controller: _note,
-              minLines: 2,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              style: TextStyle(color: c.ink, fontSize: T.strong),
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(hintText: 'Bir şeyler yaz…'),
+              builder: (context, keyboardType) => TextField(
+                keyboardType: keyboardType,
+                controller: _note,
+                minLines: 2,
+                maxLines: 5,
+                textCapitalization: TextCapitalization.sentences,
+                style: TextStyle(color: c.ink, fontSize: T.strong),
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(hintText: 'Bir şeyler yaz…'),
+              ),
             ),
         ],
       ),

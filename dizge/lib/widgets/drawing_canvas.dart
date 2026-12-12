@@ -2,6 +2,7 @@ import 'dart:ui' show PointMode;
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 import '../theme.dart';
+import 'ink_layer.dart';
 
 /// Çizim verisini tutar (editör kaydederken okunur).
 class SketchController {
@@ -64,61 +65,64 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AspectRatio(
-          aspectRatio: 5 / 3,
-          child: LayoutBuilder(
-            builder: (context, box) {
-              widget.controller.size = Size(box.maxWidth, box.maxHeight);
-              return Container(
-                decoration: BoxDecoration(
-                  color: c.surfaceAlt,
-                  borderRadius: R.radiusMd,
-                  border: Border.all(color: c.line),
-                  boxShadow: c.shadowSm,
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: GestureDetector(
-                  onPanStart: (d) => _start(d.localPosition),
-                  onPanUpdate: (d) => _extend(d.localPosition),
-                  child: CustomPaint(
-                    painter: SketchPainter(
-                      strokes: widget.controller.strokes,
-                      color: widget.color,
-                      guideColor: c.lineSoft,
-                    ),
-                    child: const SizedBox.expand(),
+    // Kalem modunun katmanı eskize yazı olarak karışmaz.
+    return InkFree(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 5 / 3,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                widget.controller.size = Size(box.maxWidth, box.maxHeight);
+                return Container(
+                  decoration: BoxDecoration(
+                    color: c.surfaceAlt,
+                    borderRadius: R.radiusMd,
+                    border: Border.all(color: c.line),
+                    boxShadow: c.shadowSm,
                   ),
-                ),
-              );
-            },
+                  clipBehavior: Clip.antiAlias,
+                  child: GestureDetector(
+                    onPanStart: (d) => _start(d.localPosition),
+                    onPanUpdate: (d) => _extend(d.localPosition),
+                    child: CustomPaint(
+                      painter: SketchPainter(
+                        strokes: widget.controller.strokes,
+                        color: widget.color,
+                        guideColor: c.lineSoft,
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
-        ),
-        const SizedBox(height: S.sm),
-        Row(
-          children: [
-            Text(
-              'Kalemle yaz',
-              style: TextStyle(color: c.inkDim, fontSize: T.body),
-            ),
-            const Spacer(),
-            IconButton(
-              tooltip: 'Geri al',
-              visualDensity: VisualDensity.compact,
-              icon: Icon(Ic.arrowUUpLeft, size: I.md, color: c.inkDim),
-              onPressed: _undo,
-            ),
-            IconButton(
-              tooltip: 'Temizle',
-              visualDensity: VisualDensity.compact,
-              icon: Icon(Ic.trash, size: I.md, color: c.inkDim),
-              onPressed: _clear,
-            ),
-          ],
-        ),
-      ],
+          const SizedBox(height: S.sm),
+          Row(
+            children: [
+              Text(
+                'Kalemle yaz',
+                style: TextStyle(color: c.inkDim, fontSize: T.body),
+              ),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Geri al',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Ic.arrowUUpLeft, size: I.md, color: c.inkDim),
+                onPressed: _undo,
+              ),
+              IconButton(
+                tooltip: 'Temizle',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Ic.trash, size: I.md, color: c.inkDim),
+                onPressed: _clear,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

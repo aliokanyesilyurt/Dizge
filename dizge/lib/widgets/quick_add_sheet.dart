@@ -14,6 +14,7 @@ import '../models/node.dart';
 import '../models/task.dart';
 import '../theme.dart';
 import 'due_badge.dart';
+import 'ink_field.dart';
 import 'task_editor_sheet.dart';
 
 /// Hızlı ekleme sayfasını açar. İş eklendiyse `true` döner.
@@ -285,32 +286,38 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 _ColorDot(color: _category.color, onTap: _pickCategory),
                 const SizedBox(width: S.md),
                 Expanded(
-                  child: TextField(
+                  child: InkField(
                     controller: _title,
                     focusNode: _focus,
-                    textInputAction: TextInputAction.done,
-                    textCapitalization: TextCapitalization.sentences,
                     onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) => _save(),
-                    style: TextStyle(
-                      color: c.ink,
-                      fontSize: T.headline,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.3,
-                    ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                      hintText: 'Ne yapacaksın?',
-                      hintStyle: TextStyle(
-                        color: c.inkFaint,
+                    builder: (context, keyboardType) => TextField(
+                      keyboardType: keyboardType,
+                      controller: _title,
+                      focusNode: _focus,
+                      textInputAction: TextInputAction.done,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _save(),
+                      style: TextStyle(
+                        color: c.ink,
                         fontSize: T.headline,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                        hintText: 'Ne yapacaksın?',
+                        hintStyle: TextStyle(
+                          color: c.inkFaint,
+                          fontSize: T.headline,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: -0.3,
+                        ),
                       ),
                     ),
                   ),

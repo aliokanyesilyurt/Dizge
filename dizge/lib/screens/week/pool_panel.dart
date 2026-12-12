@@ -8,6 +8,7 @@ import '../../models/habit.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import '../../widgets/due_badge.dart';
+import '../../widgets/ink_layer.dart';
 import '../../widgets/pressable.dart';
 
 /// "Kenarda Bekleyenler" — havuz paneli.
@@ -31,6 +32,7 @@ class PoolPanel extends StatelessWidget {
     required this.onRestore,
     this.onComplete,
     this.onAdd,
+    this.onInk,
     this.hover,
     this.habits,
     this.onAddHabit,
@@ -60,6 +62,9 @@ class PoolPanel extends StatelessWidget {
   /// Alışkanlığa tıklandığında havuza 1 adet ekleme geri çağrısı.
   final ValueChanged<Habit>? onAddHabit;
 
+  /// Kalem modunda panele yazılan: havuza iş (kalem planı §6).
+  final InkTextHandler? onInk;
+
   /// Takvime sürükleme için alışkanlık taslağı oluşturucu.
   final Task Function(Habit habit)? draftOf;
 
@@ -71,47 +76,50 @@ class PoolPanel extends StatelessWidget {
 
     return SizedBox(
       width: width,
-      child: ValueListenableBuilder<bool>(
-        valueListenable: hover ?? const _AlwaysFalse(),
-        builder: (context, isHovered, _) => AnimatedContainer(
-          duration: Motion.fast,
-          decoration: BoxDecoration(
-            color: isHovered ? c.dropTarget : c.surface,
-            border: Border(left: BorderSide(color: c.lineSoft)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Header(count: tasks.length, onCollapse: onCollapse),
-              if (onAdd != null) PoolAddField(onAdd: onAdd!),
-              if (habits != null && habits!.isNotEmpty)
-                _HabitQuickRow(
-                  habits: habits!,
-                  onAddHabit: onAddHabit,
-                  draftOf: draftOf,
+      child: InkTarget(
+        onText: onInk,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: hover ?? const _AlwaysFalse(),
+          builder: (context, isHovered, _) => AnimatedContainer(
+            duration: Motion.fast,
+            decoration: BoxDecoration(
+              color: isHovered ? c.dropTarget : c.surface,
+              border: Border(left: BorderSide(color: c.lineSoft)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(count: tasks.length, onCollapse: onCollapse),
+                if (onAdd != null) PoolAddField(onAdd: onAdd!),
+                if (habits != null && habits!.isNotEmpty)
+                  _HabitQuickRow(
+                    habits: habits!,
+                    onAddHabit: onAddHabit,
+                    draftOf: draftOf,
+                  ),
+                Expanded(
+                  child: tasks.isEmpty
+                      ? const _EmptyPool()
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(
+                            S.sm,
+                            S.xs,
+                            S.sm,
+                            S.lg,
+                          ),
+                          itemCount: tasks.length,
+                          itemBuilder: (context, i) => _PoolCard(
+                            task: tasks[i],
+                            onTap: () => onOpenTask(tasks[i]),
+                            onRestore: () => onRestore(tasks[i]),
+                            onComplete: onComplete == null
+                                ? null
+                                : () => onComplete!(tasks[i]),
+                          ),
+                        ),
                 ),
-              Expanded(
-                child: tasks.isEmpty
-                    ? const _EmptyPool()
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                          S.sm,
-                          S.xs,
-                          S.sm,
-                          S.lg,
-                        ),
-                        itemCount: tasks.length,
-                        itemBuilder: (context, i) => _PoolCard(
-                          task: tasks[i],
-                          onTap: () => onOpenTask(tasks[i]),
-                          onRestore: () => onRestore(tasks[i]),
-                          onComplete: onComplete == null
-                              ? null
-                              : () => onComplete!(tasks[i]),
-                        ),
-                      ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -715,11 +723,7 @@ class _DrawerChip extends StatelessWidget {
 
 /// Havuz panelinde alışkanlıkları yatay liste olarak sunar.
 class _HabitQuickRow extends StatelessWidget {
-  const _HabitQuickRow({
-    required this.habits,
-    this.onAddHabit,
-    this.draftOf,
-  });
+  const _HabitQuickRow({required this.habits, this.onAddHabit, this.draftOf});
 
   final List<Habit> habits;
   final ValueChanged<Habit>? onAddHabit;
@@ -735,7 +739,10 @@ class _HabitQuickRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: S.xs, vertical: S.hair),
+            padding: const EdgeInsets.symmetric(
+              horizontal: S.xs,
+              vertical: S.hair,
+            ),
             child: Row(
               children: [
                 Icon(Ic.flameFill, size: I.xs, color: c.inkFaint),
@@ -762,7 +769,9 @@ class _HabitQuickRow extends StatelessWidget {
                     padding: const EdgeInsets.only(right: S.xs),
                     child: _HabitQuickChip(
                       habit: habit,
-                      onAdd: onAddHabit == null ? null : () => onAddHabit!(habit),
+                      onAdd: onAddHabit == null
+                          ? null
+                          : () => onAddHabit!(habit),
                       draft: draftOf?.call(habit),
                     ),
                   ),
@@ -778,11 +787,7 @@ class _HabitQuickRow extends StatelessWidget {
 }
 
 class _HabitQuickChip extends StatelessWidget {
-  const _HabitQuickChip({
-    required this.habit,
-    this.onAdd,
-    this.draft,
-  });
+  const _HabitQuickChip({required this.habit, this.onAdd, this.draft});
 
   final Habit habit;
   final VoidCallback? onAdd;

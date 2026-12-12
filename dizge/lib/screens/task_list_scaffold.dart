@@ -5,6 +5,7 @@ import '../models/task.dart';
 import '../theme.dart';
 import '../widgets/content_column.dart';
 import '../widgets/due_badge.dart';
+import '../widgets/ink_layer.dart';
 import '../widgets/owner_avatar.dart';
 import '../widgets/pressable.dart';
 import '../widgets/task_check.dart';
@@ -47,6 +48,9 @@ class TaskListScaffold extends StatelessWidget {
   /// bir karşılığı yok (havuz, var olan işlerin bekleme yeri).
   final VoidCallback? onAdd;
 
+  /// Kalem modunda listeye yazılan (kalem planı §6).
+  final InkTextHandler? onInk;
+
   /// Satırın sağ ucundaki tek eylem. Null dönen satırda düğme çıkmaz.
   ///
   /// Tek eylem, çünkü liste satırı bir menü değil: "bugün iptal" ya da
@@ -78,6 +82,7 @@ class TaskListScaffold extends StatelessWidget {
     required this.trailingTextFor,
     required this.onTap,
     this.onAdd,
+    this.onInk,
     this.actionFor,
     this.isDone,
     this.onToggleDone,
@@ -100,41 +105,44 @@ class TaskListScaffold extends StatelessWidget {
             children: [
               SectionHeader(title: title, subtitle: subtitle),
               Expanded(
-                child: tasks.isEmpty
-                    ? EmptyState(
-                        icon: emptyIcon,
-                        text: emptyText,
-                        actionLabel: 'Ekle',
-                        onAction: onAdd,
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(
-                          S.gutter,
-                          S.xs,
-                          S.gutter,
-                          S.fabGap,
+                child: InkTarget(
+                  onText: onInk,
+                  child: tasks.isEmpty
+                      ? EmptyState(
+                          icon: emptyIcon,
+                          text: emptyText,
+                          actionLabel: 'Ekle',
+                          onAction: onAdd,
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(
+                            S.gutter,
+                            S.xs,
+                            S.gutter,
+                            S.fabGap,
+                          ),
+                          separatorBuilder: (_, _) => Divider(
+                            height: 1,
+                            // Çizgi şeridin sağından başlar: renk vuruşları
+                            // alt alta kesintisiz bir sütun gibi okunur.
+                            indent: S.md + 3 + S.md,
+                            endIndent: S.md,
+                            color: c.lineSoft,
+                          ),
+                          itemCount: tasks.length,
+                          itemBuilder: (_, i) => _Row(
+                            task: tasks[i],
+                            trailing: trailingTextFor(tasks[i]),
+                            onTap: () => onTap(tasks[i]),
+                            done: isDone?.call(tasks[i]),
+                            onToggleDone: onToggleDone == null
+                                ? null
+                                : () => onToggleDone!(tasks[i]),
+                            checkScopeLabel: checkScopeLabel,
+                            action: actionFor?.call(tasks[i]),
+                          ),
                         ),
-                        separatorBuilder: (_, _) => Divider(
-                          height: 1,
-                          // Çizgi şeridin sağından başlar: renk vuruşları
-                          // alt alta kesintisiz bir sütun gibi okunur.
-                          indent: S.md + 3 + S.md,
-                          endIndent: S.md,
-                          color: c.lineSoft,
-                        ),
-                        itemCount: tasks.length,
-                        itemBuilder: (_, i) => _Row(
-                          task: tasks[i],
-                          trailing: trailingTextFor(tasks[i]),
-                          onTap: () => onTap(tasks[i]),
-                          done: isDone?.call(tasks[i]),
-                          onToggleDone: onToggleDone == null
-                              ? null
-                              : () => onToggleDone!(tasks[i]),
-                          checkScopeLabel: checkScopeLabel,
-                          action: actionFor?.call(tasks[i]),
-                        ),
-                      ),
+                ),
               ),
             ],
           ),

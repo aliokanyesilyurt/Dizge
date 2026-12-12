@@ -5,6 +5,7 @@ import '../core/pool_labels.dart';
 import '../data/app_store.dart';
 import '../theme/icons.dart';
 import '../widgets/cancel_action.dart';
+import '../widgets/ink_targets.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
@@ -76,6 +77,7 @@ class PoolScreen extends ConsumerWidget {
       // yeri değil, işin doğduğu yer de. Önce buraya yazılır, sonra günlere
       // dağıtılır.
       onAdd: () => showQuickAdd(context, date: DateTime.now(), toPool: true),
+      onInk: inkPool(store),
     );
   }
 }

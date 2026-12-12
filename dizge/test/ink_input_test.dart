@@ -34,7 +34,11 @@ void main() {
     late int taps;
     late ScrollController scroll;
 
-    Future<void> pump(WidgetTester tester, InkLayout layout) async {
+    Future<void> pump(
+      WidgetTester tester,
+      InkLayout layout, {
+      bool chunkOpen = true,
+    }) async {
       log = [];
       taps = 0;
       scroll = ScrollController();
@@ -49,7 +53,8 @@ void main() {
                     InkStrokeRecognizer.new,
                     (r) {
                       r.layout = () => layout;
-                      r.onStrokeStart = (_) => log.add('başla');
+                      r.chunkOpen = () => chunkOpen;
+                      r.onStrokeStart = (_, _) => log.add('başla');
                       r.onStrokeEnd = () => log.add('bitti');
                       r.onStrokeCancel = () => log.add('iptal');
                     },
@@ -94,6 +99,15 @@ void main() {
       expect(scroll.offset, 0);
     });
 
+    testWidgets('yazı yokken de kıpırdayan kalem yazar, liste kaymaz', (
+      tester,
+    ) async {
+      await pump(tester, InkLayout.pen, chunkOpen: false);
+      await drag(tester, PointerDeviceKind.stylus);
+      expect(log, ['başla', 'bitti']);
+      expect(scroll.offset, 0);
+    });
+
     testWidgets('kalem düzeninde parmak listeyi kaydırır', (tester) async {
       await pump(tester, InkLayout.pen);
       await drag(tester, PointerDeviceKind.touch);
@@ -113,6 +127,14 @@ void main() {
     testWidgets('parmak düzeninde kısa dokunuş düğmeye geçer', (tester) async {
       await pump(tester, InkLayout.finger);
       await tester.tapAt(const Offset(200, 50));
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(log, isEmpty);
+    });
+
+    testWidgets('yazı yokken kalem dokunuşu düğmeye geçer', (tester) async {
+      await pump(tester, InkLayout.pen, chunkOpen: false);
+      await tester.tapAt(const Offset(200, 50), kind: PointerDeviceKind.stylus);
       await tester.pumpAndSettle();
       expect(taps, 1);
       expect(log, isEmpty);

@@ -13,6 +13,7 @@ import 'core/theme_mode_controller.dart';
 import 'screens/auth_gate.dart';
 import 'theme.dart';
 import 'theme/shad_bridge.dart';
+import 'widgets/ink_layer.dart';
 import 'widgets/undo_toast.dart';
 
 Future<void> main() async {
@@ -112,7 +113,12 @@ class DizgeApp extends ConsumerWidget {
             //
             // Yeri bilinçli: MaterialApp'in `builder`'ı içinde, yani
             // Directionality ve yerelleştirme hazırken ama ekranların üstünde.
-            child: ToastHost(child: child ?? const SizedBox.shrink()),
+            //
+            // Kalem katmanı toast'ların altında, ekranların, sayfaların ve
+            // sheet'lerin üstünde (kalem planı Karar Ka).
+            child: ToastHost(
+              child: InkLayer(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         );
       },

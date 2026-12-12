@@ -8,6 +8,7 @@ import '../../core/screen_shape.dart';
 import '../../core/special_days.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
+import '../../widgets/ink_layer.dart';
 import 'day_drop_target.dart';
 
 class DayHeaderRow extends StatelessWidget {
@@ -19,6 +20,7 @@ class DayHeaderRow extends StatelessWidget {
     required this.tasksByDay,
     required this.onTapDay,
     this.onDropTask,
+    this.inkFor,
     this.dueByDay,
     this.marksByDay,
   });
@@ -36,6 +38,9 @@ class DayHeaderRow extends StatelessWidget {
   /// Başlığa bir iş bırakıldı: iş o güne **saatsiz** iner (plan H5).
   /// null ise başlık bırakma hedefi değil.
   final void Function(Task task, DateTime day)? onDropTask;
+
+  /// Kalem modunda başlığa yazılan: o güne saatsiz iş (kalem planı §6).
+  final InkTextHandler Function(DateTime day)? inkFor;
 
   /// Gün başına son günü o gün olan açık işler (S4). İşin kendisi başka
   /// günde ya da havuzda olabilir — başlık "bugün şunun son günü" diyor.
@@ -96,9 +101,13 @@ class DayHeaderRow extends StatelessWidget {
       compact: compact,
       onTap: () => onTapDay(day),
     );
+    final ink = inkFor;
+    final written = ink == null
+        ? cell
+        : InkTarget(onText: ink(day), child: cell);
     final drop = onDropTask;
-    if (drop == null) return cell;
-    return DayDropTarget(day: day, onDrop: drop, child: cell);
+    if (drop == null) return written;
+    return DayDropTarget(day: day, onDrop: drop, child: written);
   }
 
   /// "GMT+3" — Google Takvim'in sol üst köşesindeki küçük bilgi.
