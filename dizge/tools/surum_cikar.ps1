@@ -345,6 +345,9 @@ gösterebilir. "Daha fazla bilgi" › "Yine de çalıştır" ile geçilir.
                 (New-Object System.Text.UTF8Encoding $false)
             )
 
+            # `vercel link` klasöre jetonlu bir .env.local bırakıyor (12 Aralık);
+            # yayına girmesin.
+            Remove-Item (Join-Path $publish '.env.local') -Force -ErrorAction SilentlyContinue
             npx --yes vercel deploy $publish --prod --yes
             if ($LASTEXITCODE -ne 0) {
                 # Vercel CLI arada bir geçici hata veriyor (7 Ekim: "Not
