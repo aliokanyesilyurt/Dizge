@@ -16,6 +16,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/app_store.dart';
@@ -342,16 +343,35 @@ final reminderGatewayProvider = Provider<ReminderGateway>(
 /// kur" turu olmamalı. Saatlik tur, yedi günlük pencerenin kaymasını
 /// karşılıyor — uygulama günlerce açık kalırsa sekizinci günün hatırlatması
 /// da zamanında kurulur.
+///
+/// Saatlik tur uygulama **arka plandayken** atlanıyor (plan B4): o sırada
+/// elindeki veri eski olabilir (realtime kopmuş) ve arka plan işinin
+/// (`background_reminders.dart`) sunucudan kurduğu güncel planı geri ezerdi.
+/// Öne gelince senkron çekilir, değişen depo planı zaten yeniden kurar.
 class ReminderScheduler {
   ReminderScheduler(
     this._ref, {
     this.debounce = const Duration(seconds: 2),
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    bool Function()? isForeground,
+  }) : _clock = clock ?? DateTime.now,
+       _isForeground = isForeground ?? _appInForeground;
 
   final Ref _ref;
   final Duration debounce;
   final DateTime Function() _clock;
+  final bool Function() _isForeground;
+
+  static bool _appInForeground() {
+    try {
+      final state = WidgetsBinding.instance.lifecycleState;
+      return state == null ||
+          state == AppLifecycleState.resumed ||
+          state == AppLifecycleState.inactive;
+    } catch (_) {
+      return true;
+    }
+  }
 
   Timer? _pending;
   Timer? _hourly;
@@ -363,8 +383,14 @@ class ReminderScheduler {
     _store = store;
     _ref.listen(reminderSettingsProvider, (_, _) => _schedule());
     _ref.listen(authUserProvider, (_, _) => _schedule());
-    _hourly = Timer.periodic(const Duration(hours: 1), (_) => _schedule());
+    _hourly = Timer.periodic(const Duration(hours: 1), (_) => hourlyTick());
     _schedule();
+  }
+
+  /// Saatlik tur; testler de doğrudan çağırıyor.
+  @visibleForTesting
+  void hourlyTick() {
+    if (_isForeground()) _schedule();
   }
 
   void _schedule() {

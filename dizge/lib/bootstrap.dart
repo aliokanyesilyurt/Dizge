@@ -10,6 +10,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'core/app_config.dart';
 import 'core/auth_service.dart';
+import 'core/background_reminders.dart';
 import 'core/browser.dart';
 import 'core/connectivity.dart';
 import 'core/handwriting_recognizer.dart';
@@ -20,6 +21,7 @@ import 'core/secure_key_store.dart';
 import 'core/telemetry.dart';
 import 'core/windows_ink_recognizer.dart';
 import 'data/app_store.dart';
+import 'data/background_refresh_android.dart';
 import 'data/local_notifications_gateway.dart';
 import 'data/local_store.dart';
 import 'data/persistence_providers.dart';
@@ -128,12 +130,26 @@ Future<ProviderContainer> bootstrap({
   // Hatırlatmalar depo dolduktan **sonra**: boş depoyla kurulan ilk plan
   // bekleyen bütün bildirimleri silerdi. Beklenmiyor — eklentinin açılışı
   // (saat dilimi veritabanı) ilk kareyi geciktirmemeli.
-  unawaited(
-    reminders.init().then(
-      (_) => container.read(reminderSchedulerProvider).start(),
-      onError: (Object _) {},
-    ),
-  );
+  //
+  // İlk plan açılış senkronundan da sonra (plan B4): diskteki durum, uygulama
+  // kapalıyken başka cihazda yapılanları bilmiyor. Hemen kurulsaydı arka plan
+  // işinin sunucudan kurduğu güncel planı birkaç saniyeliğine eskisiyle
+  // ezerdi. Çevrimdışıysa senkron hemen döner; asılırsa 10 sn sonra beklenmez.
+  unawaited(() async {
+    try {
+      await reminders.init();
+    } catch (_) {
+      return;
+    }
+    try {
+      await engine?.syncNow().timeout(const Duration(seconds: 10));
+    } catch (_) {}
+    container.read(reminderSchedulerProvider).start();
+  }());
+
+  if (!kIsWeb && Platform.isAndroid && AppConfig.backendAvailable) {
+    _startBackgroundRefresh(container, outbox);
+  }
 
   telemetry.capture(
     Ev.appOpened,
@@ -170,6 +186,45 @@ HandwritingRecognizer _recognizerForPlatform() {
   if (Platform.isWindows) return WindowsInkRecognizer();
   if (Platform.isAndroid) return MlKitRecognizer();
   return const UnavailableRecognizer();
+}
+
+/// Android: uygulama kapalıyken hatırlatmaların tazelenmesi (plan B1/B3).
+///
+/// Oturum açıkken cihaz hesaba kaydolur ve WorkManager işi kurulur; çıkışta
+/// sökülür. Gönderilmemiş değişiklik bayrağı kuyruğu izler: telefonda yapılıp
+/// henüz sunucuya gitmemiş bir iş varken arka plan turu planı ezmesin.
+/// Hepsi sessiz: başarısızlık yalnız eski davranışa (yalnız açıkken) döner.
+void _startBackgroundRefresh(ProviderContainer container, Outbox outbox) {
+  final vault = SecureDeviceVault();
+  final registrar = BackgroundReminderRegistrar(
+    vault: vault,
+    registry: SupabaseDeviceRegistry(),
+    scheduler: WorkmanagerRefreshScheduler(),
+  );
+
+  void markPending() =>
+      unawaited(vault.setPendingChanges(!outbox.isEmpty).catchError((_) {}));
+  markPending();
+  outbox.changes.listen((_) => markPending());
+
+  unawaited(() async {
+    try {
+      await initBackgroundRefresh();
+    } catch (e) {
+      debugPrint('WorkManager kurulamadı: $e');
+      return;
+    }
+    // Jeton yenilemesi aynı kullanıcıyı yeniden yayınlıyor; yalnız kimlik
+    // değişince (giriş, çıkış, hesap değişimi) iş var.
+    Object? last = const Object();
+    container.listen<AsyncValue<AuthUser?>>(authUserProvider, (_, next) {
+      if (next.isLoading || next.hasError) return;
+      final user = next.valueOrNull;
+      if (user?.id == last) return;
+      last = user?.id;
+      unawaited(registrar.onUser(user).catchError((_) {}));
+    }, fireImmediately: true);
+  }());
 }
 
 /// Bildirim kapısı: yalnız hatırlatmaların gerçekten kurulabildiği yerde

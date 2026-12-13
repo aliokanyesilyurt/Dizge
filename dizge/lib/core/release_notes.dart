@@ -47,7 +47,18 @@ class ReleaseNote {
 }
 
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
-const List<Note> kNextNotes = [];
+const List<Note> kNextNotes = [
+  Note.improved(
+    'Bayram ve doğum günleri adıyla yazıyor: aylıkta seçili günün altında, '
+    'haftalıkta "Saatsiz" şeridinde. O gün işin yoksa artık "Bu gün boş" '
+    'demiyor.',
+  ),
+  Note.fixed(
+    'Telefonda uygulama kapalıyken de hatırlatmalar yaklaşık yarım saatte bir '
+    'sunucudan tazeleniyor: bilgisayarda taşıdığın ya da sildiğin iş telefonda '
+    'eski saatinde çalmıyor, yeni eklediğin de çalıyor.',
+  ),
+];
 
 /// Planı yazılmış, henüz yapılmamış işler.
 const List<String> kPlannedNotes = [
