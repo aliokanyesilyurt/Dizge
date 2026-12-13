@@ -147,7 +147,8 @@ class _DayHeaderCell extends StatelessWidget {
   /// Son günü bu gün olan açık işler — ⚑ işareti, adlar ipucunda.
   final List<Task> due;
 
-  /// Bayram ve özel gün işaretleri — simge, adlar ipucunda.
+  /// Bayram ve özel gün işaretleri — başlıkta yalnız ton ve ekran okuyucu
+  /// etiketi; adlar "Saatsiz" şeridinde.
   final List<DayMark> marks;
 
   /// Alçak ekran: gün adı sayının üstünde değil yanında, sayı küçük. Başlık
@@ -264,17 +265,9 @@ class _DayHeaderCell extends StatelessWidget {
                       const SizedBox(width: S.xs),
                       _DueFlag(due: due, day: day),
                     ],
-                    if (marks.isNotEmpty) ...[
-                      const SizedBox(width: S.xs),
-                      Tooltip(
-                        message: marks.map((m) => m.title).join('\n'),
-                        child: Icon(
-                          marks.first.icon,
-                          size: I.xs,
-                          color: marks.first.color,
-                        ),
-                      ),
-                    ],
+                    // Bayram / özel gün simgesi burada yok: adı, simgesiyle
+                    // birlikte hemen alttaki "Saatsiz" şeridinde (UntimedRow).
+                    // Başlıkta kalan yalnız sütunun tonu.
                   ],
                 ),
               ],

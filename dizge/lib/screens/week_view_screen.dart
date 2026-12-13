@@ -842,6 +842,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                               habitProgressOf: store.habitProgressLabel,
                               monday: startDay,
                               tasksByDay: tasksByDay,
+                              marksByDay: marksByDay,
                               energyLimit: energy,
                               onTapTask: (task, day) =>
                                   _openEditor(day, existing: task),

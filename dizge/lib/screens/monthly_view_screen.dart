@@ -19,6 +19,7 @@ import '../widgets/owner_avatar.dart';
 import '../widgets/page_swipe.dart';
 import '../widgets/pressable.dart';
 import '../widgets/quick_add_sheet.dart';
+import '../widgets/special_day_strip.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
 import 'week/pool_panel.dart';
@@ -301,6 +302,11 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
               child: _DayList(
                 day: _shownSelection!,
                 store: store,
+                marks: dayMarksOn(
+                  _shownSelection!,
+                  tasks: store.tasks,
+                  holidays: holidays,
+                ),
                 onToggleTask: _toggleTask,
                 onCancelTask: _cancelTask,
                 onOpenDay: _openDay,
@@ -1121,6 +1127,7 @@ class _DayList extends StatelessWidget {
   const _DayList({
     required this.day,
     required this.store,
+    this.marks = const [],
     required this.onToggleTask,
     required this.onCancelTask,
     required this.onOpenDay,
@@ -1128,6 +1135,10 @@ class _DayList extends StatelessWidget {
 
   final DateTime day;
   final AppStore store;
+
+  /// Günün bayram ve özel gün işaretleri: başlığın altında adlarıyla. Varken
+  /// gün "boş" sayılmaz — 19 Mart arifesi "Bu gün boş" demesin.
+  final List<DayMark> marks;
   final void Function(Task task, DateTime day) onToggleTask;
   final void Function(Task task, DateTime day) onCancelTask;
   final void Function(DateTime day) onOpenDay;
@@ -1179,12 +1190,23 @@ class _DayList extends StatelessWidget {
             ],
           ),
         ),
+        if (marks.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, S.sm),
+            child: Wrap(
+              spacing: S.sm,
+              runSpacing: S.xs,
+              children: [for (final m in marks) DayMarkPill(mark: m, day: day)],
+            ),
+          ),
         Expanded(
           child: (tasks.isEmpty && due.isEmpty)
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: S.lg),
                   child: Text(
-                    'Bu gün boş. Eklemek için +',
+                    marks.isEmpty
+                        ? 'Bu gün boş. Eklemek için +'
+                        : 'Eklemek için +',
                     style: TextStyle(color: c.inkFaint, fontSize: T.body),
                   ),
                 )

@@ -119,13 +119,12 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
     final done = tasks.where((t) => t.isDoneOn(d)).length;
     final today = Task.dayKey(DateTime.now());
     final isToday = d == today;
-    final tint = dayTintOf(
-      dayMarksOn(
-        d,
-        tasks: ref.watch(appStoreProvider).tasks,
-        holidays: ref.watch(holidaysProvider),
-      ),
+    final marks = dayMarksOn(
+      d,
+      tasks: ref.watch(appStoreProvider).tasks,
+      holidays: ref.watch(holidaysProvider),
     );
+    final tint = dayTintOf(marks);
 
     return Scaffold(
       // Bayram ya da doğum günü tonu yalnız saat kadranında (aşağıda).
@@ -251,9 +250,11 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                     Expanded(
                       flex: 4,
                       child: tasks.isEmpty
-                          ? const EmptyState(
+                          ? EmptyState(
                               icon: Ic.checkCircle,
-                              title: 'Bu gün boş.',
+                              // Bayramın ya da doğum gününün adı üstteki
+                              // şeritte; gün "boş" değil, yalnız işi yok.
+                              title: marks.isEmpty ? 'Bu gün boş.' : 'İş yok.',
                               text:
                                   'Saatin bir dilimine dokun ya da yeni bir iş ekle.',
                             )

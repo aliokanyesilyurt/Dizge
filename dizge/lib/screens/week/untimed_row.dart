@@ -4,10 +4,12 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/due_labels.dart';
+import '../../core/special_days.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import '../../widgets/due_badge.dart';
 import '../../widgets/ink_layer.dart';
+import '../../widgets/task_editor_sheet.dart';
 import 'day_drop_target.dart';
 
 /// Google Takvim'deki "tüm gün" şeridinin karşılığı. Saati olmayan işler
@@ -15,11 +17,16 @@ import 'day_drop_target.dart';
 ///
 /// Yükseklik içeriğe göre büyür ama üst sınırı vardır: kalabalık bir gün
 /// ızgarayı yutmasın diye şerit kendi içinde kaydırılır.
+///
+/// Bayram ve özel günler de burada, işlerin üstünde, adlarıyla durur —
+/// Google Takvim'in tüm gün etkinliği gibi. İşi olmayan bir bayram günü de
+/// şeridi açar: gün "boş" görünmesin.
 class UntimedRow extends StatelessWidget {
   const UntimedRow({
     super.key,
     required this.monday,
     required this.tasksByDay,
+    this.marksByDay,
     required this.energyLimit,
     required this.onTapTask,
     required this.onToggle,
@@ -30,6 +37,10 @@ class UntimedRow extends StatelessWidget {
 
   final DateTime monday;
   final List<List<Task>> tasksByDay;
+
+  /// Günlerin bayram ve özel gün işaretleri (`dayMarksOn`), [tasksByDay]
+  /// ile aynı sırada. Null ya da boşsa yalnız işler.
+  final List<List<DayMark>>? marksByDay;
 
   /// Izgarayla aynı kural: enerjinin üstündeki işler burada da soluklaşır.
   /// Saatsiz olmak işi kolaylaştırmıyor.
@@ -56,10 +67,16 @@ class UntimedRow extends StatelessWidget {
     final untimed = [
       for (final day in tasksByDay) day.where((t) => !t.scheduled).toList(),
     ];
-    final maxCount = untimed.fold<int>(
-      0,
-      (m, list) => list.length > m ? list.length : m,
-    );
+    List<DayMark> marksOf(int i) {
+      final all = marksByDay;
+      return all == null || i >= all.length ? const [] : all[i];
+    }
+
+    var maxCount = 0;
+    for (var i = 0; i < untimed.length; i++) {
+      final n = untimed[i].length + marksOf(i).length;
+      if (n > maxCount) maxCount = n;
+    }
     if (maxCount == 0) return const SizedBox.shrink();
 
     final rows = maxCount.clamp(1, _maxRows.toInt());
@@ -92,17 +109,18 @@ class UntimedRow extends StatelessWidget {
             ),
           ),
           for (var i = 0; i < tasksByDay.length; i++)
-            Expanded(child: _column(i, untimed[i])),
+            Expanded(child: _column(i, untimed[i], marksOf(i))),
         ],
       ),
     );
   }
 
-  Widget _column(int i, List<Task> tasks) {
+  Widget _column(int i, List<Task> tasks, List<DayMark> marks) {
     final day = monday.add(Duration(days: i));
     final list = ListView(
       padding: const EdgeInsets.fromLTRB(S.xs, S.xs, S.xs, S.xs),
       children: [
+        for (final mark in marks) DayMarkChip(mark: mark, day: day),
         for (final task in tasks)
           _UntimedChip(
             task: task,
@@ -267,6 +285,67 @@ class _UntimedChip extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Şeritteki bayram / özel gün satırı: simge + ad, işaretin renginde.
+///
+/// İş değil: sürüklenmez, işaretlenmez. Dar sütunda ad kısalır; dokununca
+/// tam adı görünür (telefonda fare ipucu yok), kullanıcının kendi özel günüyse
+/// düzenleyici açılır.
+class DayMarkChip extends StatelessWidget {
+  const DayMarkChip({super.key, required this.mark, required this.day});
+
+  final DayMark mark;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final chip = Container(
+      height: UntimedRow._chipHeight,
+      margin: const EdgeInsets.only(bottom: S.xs),
+      padding: const EdgeInsets.symmetric(horizontal: S.xs),
+      decoration: BoxDecoration(
+        color: mark.color.withValues(alpha: 0.14),
+        borderRadius: R.radiusXs,
+        border: Border.all(color: mark.color.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          Icon(mark.icon, size: I.xs, color: mark.color),
+          const SizedBox(width: S.hair),
+          Expanded(
+            child: Text(
+              mark.title,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: c.ink,
+                fontSize: T.micro,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final task = mark.task;
+    if (task == null) {
+      return Tooltip(
+        message: mark.title,
+        triggerMode: TooltipTriggerMode.tap,
+        child: chip,
+      );
+    }
+    return Tooltip(
+      message: mark.title,
+      child: GestureDetector(
+        onTap: () => showTaskEditor(context, date: day, existing: task),
+        child: MouseRegion(cursor: SystemMouseCursors.click, child: chip),
       ),
     );
   }
