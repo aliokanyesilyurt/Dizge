@@ -99,4 +99,76 @@ void main() {
 
     expect(splitIntoLines(strokes), hasLength(2));
   });
+
+  group('çizgili yaprak (ruleSpacing)', () {
+    const rule = 34.0;
+
+    /// Taban çizgisi [baseline]'da, h=20 harfler; her ikinci harf 10 piksel
+    /// aşağı sarkan bir kuyruk taşır (g, y, ş).
+    List<List<Offset>> handLine(double baseline, {int count = 6}) => [
+      for (var i = 0; i < count; i++)
+        [
+          Offset(20.0 + i * 16, baseline),
+          Offset(26.0 + i * 16, baseline - 20),
+          Offset(32.0 + i * 16, baseline),
+          if (i.isOdd) Offset(32.0 + i * 16, baseline + 10),
+        ],
+    ];
+
+    test('kuyruklar alt satıra değse de satırlar ayrı kalır', () {
+      // Çizgisiz yol burada satırları birleştiriyordu: 34 piksellik
+      // aralıkta kuyruk + tolerans bir sonraki satırın tepesine erişiyor.
+      final strokes = [
+        ...handLine(rule * 1 - 2),
+        ...handLine(rule * 2 - 2),
+        ...handLine(rule * 3 - 2),
+      ];
+
+      final lines = splitIntoLines(strokes, ruleSpacing: rule);
+
+      expect(lines, hasLength(3));
+      for (final l in lines) {
+        expect(l.strokes, hasLength(6));
+      }
+    });
+
+    test('nokta ve çengel satır açmaz, yazıldığı harfin satırına katılır', () {
+      final strokes = [
+        ...handLine(rule - 2),
+        // Birinci satırın çengeli: çizginin altına, ikinci aralığa sarkıyor.
+        dot(30, rule + 4),
+        ...handLine(rule * 2 - 2),
+        // İkinci satırın "i" noktası: çizginin hemen üstünde.
+        dot(60, rule + 6),
+      ];
+
+      final lines = splitIntoLines(strokes, ruleSpacing: rule);
+
+      expect(lines, hasLength(2));
+      expect(lines[0].strokes, hasLength(7));
+      expect(lines[1].strokes, hasLength(7));
+    });
+
+    test('çizginin üstüne yazılan satır ikiye bölünmez', () {
+      // Gövde çizgiyi ortalıyor: harflerin yarısı bir aralıkta, yarısı öbürde.
+      final strokes = [
+        for (var i = 0; i < 6; i++)
+          [
+            Offset(20.0 + i * 16, rule + (i.isEven ? 6 : 12)),
+            Offset(26.0 + i * 16, rule - (i.isEven ? 12 : 6)),
+          ],
+      ];
+
+      expect(splitIntoLines(strokes, ruleSpacing: rule), hasLength(1));
+    });
+
+    test('çizgilere sığmayan iri yazıda çizgisiz yola düşer', () {
+      final strokes = [
+        ...writtenLine(100, h: 80),
+        ...writtenLine(260, h: 80),
+      ];
+
+      expect(splitIntoLines(strokes, ruleSpacing: rule), hasLength(2));
+    });
+  });
 }

@@ -51,7 +51,7 @@ class _AgendaReviewSheet extends ConsumerStatefulWidget {
 class _AgendaReviewSheetState extends ConsumerState<_AgendaReviewSheet> {
   late final List<InkLine> _lines = splitIntoLines([
     for (final s in widget.page.strokes) s.points,
-  ]);
+  ], ruleSpacing: kAgendaRuleSpacing);
 
   /// Satır başına bir başlık alanı — **daha ilk karede**. Tanımayı bekleyip
   /// sonra açmak, model inerken kullanıcıyı boş bir ekranla baş başa

@@ -48,6 +48,19 @@ class ReleaseNote {
 
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
 const List<Note> kNextNotes = [
+  Note.fixed(
+    'Ajanda yaprağında satırlar çizgilere göre ayrılıyor: alta sarkan '
+    'harfler iki satırı birleştirmiyor, nokta ve çengeller ayrı satır '
+    'açmıyor.',
+  ),
+  Note.fixed(
+    'Tanıma modeli ilk denemede inemezse (ağ yoksa) artık kapalı kalmıyor; '
+    '"Göreve çevir" her açılışta yeniden deniyor.',
+  ),
+  Note.fixed(
+    'Kalemsiz bilgisayarda Kalem modunda fareyle sürükleyerek yazılıyor; '
+    'tıklamak düğmelere geçmeye devam ediyor.',
+  ),
   Note.improved(
     'Bayram ve doğum günleri adıyla yazıyor: aylıkta seçili günün altında, '
     'haftalıkta "Saatsiz" şeridinde. O gün işin yoksa artık "Bu gün boş" '

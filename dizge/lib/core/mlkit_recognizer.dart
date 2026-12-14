@@ -46,7 +46,12 @@ class MlKitRecognizer implements HandwritingRecognizer {
   /// Model yoksa indirir. İkinci çağrı aynı [Future]'a biner — bootstrap ve
   /// onay şeridi ikisi de çağırıyor, model iki kez inmemeli.
   @override
-  Future<void> warmUp() => _warming ??= _prepare();
+  Future<void> warmUp() => _warming ??= _prepare().whenComplete(() {
+    // Başarısız bir indirme (ağ yok, yer yok) kalıcı bir hüküm değil: sonraki
+    // çağrı — ajandada "Göreve çevir" — yeniden dener. Önceden ilk açılıştaki
+    // tek bir başarısızlık uygulama kapanana dek tanımayı kapatıyordu.
+    if (_state != RecognizerState.ready) _warming = null;
+  });
 
   Future<void> _prepare() async {
     try {

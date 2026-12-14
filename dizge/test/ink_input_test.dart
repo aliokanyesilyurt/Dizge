@@ -20,7 +20,13 @@ void main() {
       }
       expect(inkClaims(InkLayout.pen, PointerDeviceKind.touch), isFalse);
       expect(inkClaims(InkLayout.finger, PointerDeviceKind.touch), isTrue);
-      expect(inkClaims(InkLayout.finger, PointerDeviceKind.mouse), isFalse);
+      expect(inkClaims(InkLayout.finger, PointerDeviceKind.trackpad), isFalse);
+    });
+
+    test('kalemsiz bilgisayarda fare parmak gibi yazar, kalemlide gezinir', () {
+      expect(inkClaims(InkLayout.finger, PointerDeviceKind.mouse), isTrue);
+      expect(inkClaims(InkLayout.pen, PointerDeviceKind.mouse), isFalse);
+      expect(inkWritesAtOnce(PointerDeviceKind.mouse), isFalse);
     });
 
     test('parmak eşiği geçmeden yazmaz', () {

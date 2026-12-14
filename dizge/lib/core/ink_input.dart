@@ -34,9 +34,15 @@ const double kInkWriteSlop = 4;
 
 /// Kalem modunda yazı katmanının [kind] türündeki işaretçiyi **aday** olarak
 /// alıp almadığı. Aday olmayan işaretçi katmana hiç uğramaz.
+///
+/// Fare (14 Aralık, kullanıcı: "bilgisayarda hiçbir yere yazmıyor") parmak
+/// gibi davranır: kalemsiz bir bilgisayarda sürükleyerek yazar, kıpırdamadan
+/// tıklamak düğmeye geçer, tekerlek kaydırır. Kalem görülmüş bir makinede
+/// fare gezinir, kalem yazar.
 bool inkClaims(InkLayout layout, PointerDeviceKind kind) => switch (kind) {
   PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus => true,
-  PointerDeviceKind.touch => layout == InkLayout.finger,
+  PointerDeviceKind.touch || PointerDeviceKind.mouse =>
+    layout == InkLayout.finger,
   _ => false,
 };
 

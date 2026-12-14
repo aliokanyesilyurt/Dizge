@@ -51,6 +51,9 @@ class InkStrokeRecognizer extends OneSequenceGestureRecognizer {
   @override
   bool isPointerAllowed(PointerDownEvent event) =>
       inkClaims(layout(), event.kind) &&
+      // Farenin yalnız sol tuşu yazar; sağ tık menüsü ekranın.
+      (event.kind != PointerDeviceKind.mouse ||
+          event.buttons == kPrimaryMouseButton) &&
       allowAt(event.position) &&
       super.isPointerAllowed(event);
 

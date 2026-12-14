@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/ink_lines.dart';
 import '../models/agenda_page.dart';
 import '../theme.dart';
 import 'ink_layer.dart';
@@ -43,7 +44,7 @@ class InkCanvas extends StatefulWidget {
     required this.color,
     this.width = 2.0,
     this.erasing = false,
-    this.ruleSpacing = 34,
+    this.ruleSpacing = kAgendaRuleSpacing,
   });
 
   @override

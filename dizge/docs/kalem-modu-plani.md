@@ -261,3 +261,21 @@ istemeyen hedef (ör. saat diskinin dışı) sırayı bir üst hedefe bırakır.
 
 Kapsam dışı olanlar §10'da kalıyor (bütün metin alanlarını kendiliğinden
 yakalamak, ok/daire jestleri, baskıya göre kalınlık, web).
+
+## 12. İlk cihaz geri bildirimi (14 Aralık)
+
+Kullanıcı: ajanda yaprağında yazı metne dönmüyor, satırlar yanlış; bilgisayarda
+Kalem düğmesine basınca hiçbir yere yazılamıyor.
+
+- **Satırlar:** `splitIntoLines` çizgili yaprakta `kAgendaRuleSpacing` (34)
+  aralıklarına göre ayırıyor: gövde vuruşu noktalarının çoğunun düştüğü
+  aralığa, çizginin üstüne yazılan satır birleşir, nokta/çengel yazılış
+  sırasındaki komşu harfin satırına katılır. Yazı çizgiye sığmayacak kadar
+  iriyse eski geometrik yol.
+- **Tanıma:** ML Kit modeli bir kez inemezse `warmUp` artık sonucu
+  saklamıyor; "Göreve çevir" yeniden dener.
+- **Windows:** katman fareyi hiç almıyordu. Kalem görülmemiş makinede fare
+  parmak gibi davranır (yalnız sol tuş, 4 px eşik).
+- Açık soru: Android'de tanımanın tamamen boş dönmesinin asıl sebebi cihazda
+  doğrulanmadı; şeridin altyazısı ("kapalı" / "indiriliyor") sorulacak.
+

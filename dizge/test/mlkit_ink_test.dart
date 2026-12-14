@@ -122,6 +122,23 @@ void main() {
     );
   });
 
+  test('başarısız indirme sonraki çağrıda yeniden denenir', () async {
+    mock(downloaded: false, downloadSucceeds: false);
+
+    final recognizer = MlKitRecognizer();
+    await recognizer.warmUp();
+    expect(recognizer.state, RecognizerState.unavailable);
+
+    mock(downloaded: false);
+    await recognizer.warmUp();
+
+    expect(recognizer.state, RecognizerState.ready);
+    expect(
+      calls.where((c) => (c.arguments as Map)['task'] == 'download').length,
+      2,
+    );
+  });
+
   test('okunan metinler sırayla döner', () async {
     mock(texts: ['Süt al', 'Rapor yaz']);
 
