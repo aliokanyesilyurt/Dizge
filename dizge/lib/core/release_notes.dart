@@ -49,6 +49,14 @@ class ReleaseNote {
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
 const List<Note> kNextNotes = [
   Note.fixed(
+    'Windows\'ta el yazısı artık metne dönüyor: ajandada "Göreve çevir" '
+    've Kalem modunda yazılanlar okunuyor. Önceden her satır boş geliyordu.',
+  ),
+  Note.fixed(
+    'Bilgisayarda Kalem modunda metin alanları doğrudan klavyeyle yazılıyor; '
+    'telefonda ⌨ düğmesi imleci alana götürüp klavyeyi açıyor.',
+  ),
+  Note.fixed(
     'Ajanda yaprağında satırlar çizgilere göre ayrılıyor: alta sarkan '
     'harfler iki satırı birleştirmiyor, nokta ve çengeller ayrı satır '
     'açmıyor.',

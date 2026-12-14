@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart';
 
 import 'handwriting_recognizer.dart';
@@ -79,12 +81,14 @@ class WindowsInkRecognizer implements HandwritingRecognizer {
           for (final line in lines)
             [
               for (final stroke in line.strokes)
-                <double>[
-                  // Yerel taraf düz sayı dizisi bekliyor: [x1,y1,x2,y2,…].
-                  // Nokta başına liste açmak, uzun bir sayfada kanaldan geçen
-                  // veriyi iki katına çıkarıyordu.
+                // Yerel taraf düz sayı dizisi bekliyor: [x1,y1,x2,y2,…].
+                // **Float64List olmak zorunda** (15 Aralık): düz bir
+                // List<double> kanaldan genel liste olarak geçiyor, C++
+                // `std::vector<double>` bulamayıp "bad_args" diyordu ve her
+                // satır sessizce boş dönüyordu.
+                Float64List.fromList([
                   for (final p in stroke) ...[p.dx, p.dy],
-                ],
+                ]),
             ],
         ],
       });

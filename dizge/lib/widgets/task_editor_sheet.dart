@@ -581,8 +581,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
         Expanded(
           child: InkField(
             controller: _title,
-            builder: (context, keyboardType) => TextField(
+            builder: (context, keyboardType, focus) => TextField(
               keyboardType: keyboardType,
+              focusNode: focus,
               controller: _title,
               autofocus: widget.existing == null,
               textCapitalization: TextCapitalization.sentences,
@@ -1145,8 +1146,9 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
             InkField(
               controller: _note,
               onChanged: (_) => setState(() {}),
-              builder: (context, keyboardType) => TextField(
+              builder: (context, keyboardType, focus) => TextField(
                 keyboardType: keyboardType,
+                focusNode: focus,
                 controller: _note,
                 minLines: 2,
                 maxLines: 5,

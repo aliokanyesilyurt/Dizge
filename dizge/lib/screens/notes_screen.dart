@@ -399,8 +399,9 @@ class _NoteDetailState extends ConsumerState<_NoteDetail> {
                         InkField(
                           controller: _titleCtrl,
                           onChanged: (_) => setState(() {}),
-                          builder: (context, keyboardType) => TextField(
+                          builder: (context, keyboardType, focus) => TextField(
                             keyboardType: keyboardType,
+                            focusNode: focus,
                             controller: _titleCtrl,
                             style: TextStyle(
                               color: c.ink,
@@ -431,10 +432,10 @@ class _NoteDetailState extends ConsumerState<_NoteDetail> {
                           controller: _bodyCtrl,
                           focusNode: _bodyFocus,
                           onChanged: (_) => setState(() {}),
-                          builder: (context, keyboardType) => TextField(
+                          builder: (context, keyboardType, focus) => TextField(
                             keyboardType: keyboardType,
+                            focusNode: focus,
                             controller: _bodyCtrl,
-                            focusNode: _bodyFocus,
                             maxLines: null,
                             minLines: 6,
                             style: TextStyle(
@@ -710,8 +711,9 @@ class _LinkPickerState extends State<_LinkPicker> {
               child: InkField(
                 controller: _query,
                 onChanged: (_) => setState(() {}),
-                builder: (context, keyboardType) => TextField(
+                builder: (context, keyboardType, focus) => TextField(
                   keyboardType: keyboardType,
+                  focusNode: focus,
                   controller: _query,
                   autofocus: true,
                   style: TextStyle(color: c.ink),

@@ -290,10 +290,10 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     controller: _title,
                     focusNode: _focus,
                     onChanged: (_) => setState(() {}),
-                    builder: (context, keyboardType) => TextField(
+                    builder: (context, keyboardType, focus) => TextField(
                       keyboardType: keyboardType,
+                      focusNode: focus,
                       controller: _title,
-                      focusNode: _focus,
                       textInputAction: TextInputAction.done,
                       textCapitalization: TextCapitalization.sentences,
                       onChanged: (_) => setState(() {}),

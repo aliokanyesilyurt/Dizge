@@ -276,6 +276,13 @@ Kalem düğmesine basınca hiçbir yere yazılamıyor.
   saklamıyor; "Göreve çevir" yeniden dener.
 - **Windows:** katman fareyi hiç almıyordu. Kalem görülmemiş makinede fare
   parmak gibi davranır (yalnız sol tuş, 4 px eşik).
-- Açık soru: Android'de tanımanın tamamen boş dönmesinin asıl sebebi cihazda
-  doğrulanmadı; şeridin altyazısı ("kapalı" / "indiriliyor") sorulacak.
-
+- **Windows'ta boş tanıma (15 Aralık, kullanıcı en son sürümde, Windows):**
+  iki ayrı hata. (1) Dart noktaları düz `List<double>` gönderiyordu; kanal
+  bunu genel liste yapar, C++ `std::vector<double>` bulamayıp `bad_args`
+  diyordu → `Float64List`, C++ iki biçimi de çözer. (2) `SetStrokeDataKind`
+  kök düğümün kimliğiyle çağrılıyordu, InkAnalyzer `E_UNEXPECTED` atıyor ve
+  `catch (...)` boş metne çeviriyordu → vuruş başına. Gerçek motorla geçici
+  bir sondayla doğrulandı (Türkçe tanıyıcı kurulu, metin dönüyor).
+- **⌨ düğmesi:** görev düzenleyicinin başlık/not alanına odak düğümü
+  verilmemişti, düğme odağı taşıyamıyordu. `InkField` artık kendi düğümünü
+  kurup alana veriyor. Masaüstünde ⌨ yok, alan hep klavyeyle yazılır.

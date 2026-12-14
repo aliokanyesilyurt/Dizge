@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dizge/core/handwriting_recognizer.dart';
 import 'package:dizge/core/ink_lines.dart';
 import 'package:dizge/core/windows_ink_recognizer.dart';
@@ -48,6 +50,8 @@ void main() {
 
     expect(lastCall?.method, 'recognizeLines');
     final lines = (lastCall!.arguments as Map)['lines'] as List;
+    // C++ tarafı yalnız Float64List'i `std::vector<double>` olarak çözer.
+    expect((lines.single as List).single, isA<Float64List>());
     expect(lines.single, [
       [1.0, 2.0, 3.0, 4.0],
     ]);

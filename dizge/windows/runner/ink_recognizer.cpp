@@ -86,14 +86,16 @@ std::string RecognizeOneLine(
         winrt::single_threaded_vector(std::move(ink_points)).GetView(),
         winrt::Windows::Foundation::Numerics::float3x2::identity());
     analyzer.AddDataForStroke(stroke);
+    // Yalnız yazıyla ilgileniyoruz; çizim/şekil çözümlemesi bu ekranın işi
+    // değil. Tür **vuruşun** kimliğiyle verilir: kök düğümün kimliğiyle
+    // verildiğinde InkAnalyzer E_UNEXPECTED atıyordu ve her satır boş
+    // dönüyordu (15 Aralık).
+    analyzer.SetStrokeDataKind(stroke.Id(), InkAnalysisStrokeKind::Writing);
     added = true;
   }
 
   if (!added) return {};
 
-  // Yalnız yazıyla ilgileniyoruz; çizim/şekil çözümlemesi bu ekranın işi değil.
-  analyzer.SetStrokeDataKind(analyzer.AnalysisRoot().Id(),
-                             InkAnalysisStrokeKind::Writing);
 
   auto status = analyzer.AnalyzeAsync().get();
   if (status.Status() != InkAnalysisStatus::Updated) return {};
@@ -173,14 +175,34 @@ bool ParseLines(
 
     std::vector<std::vector<winrt::Windows::Foundation::Numerics::float2>> line;
     for (const auto& raw_stroke : *strokes) {
-      const auto* flat = std::get_if<std::vector<double>>(&raw_stroke);
-      if (!flat) return false;
+      // Dart Float64List gönderir; genel bir sayı listesi gelirse de
+      // çözülür (15 Aralık: düz liste "bad_args"a düşüp tanımayı
+      // susturuyordu).
+      std::vector<double> numbers;
+      if (const auto* typed = std::get_if<std::vector<double>>(&raw_stroke)) {
+        numbers = *typed;
+      } else if (const auto* list = std::get_if<EncodableList>(&raw_stroke)) {
+        numbers.reserve(list->size());
+        for (const auto& v : *list) {
+          if (const auto* d = std::get_if<double>(&v)) {
+            numbers.push_back(*d);
+          } else if (const auto* n = std::get_if<int32_t>(&v)) {
+            numbers.push_back(static_cast<double>(*n));
+          } else if (const auto* n64 = std::get_if<int64_t>(&v)) {
+            numbers.push_back(static_cast<double>(*n64));
+          } else {
+            return false;
+          }
+        }
+      } else {
+        return false;
+      }
 
       std::vector<winrt::Windows::Foundation::Numerics::float2> points;
-      points.reserve(flat->size() / 2);
-      for (size_t i = 0; i + 1 < flat->size(); i += 2) {
-        points.push_back({static_cast<float>((*flat)[i]),
-                          static_cast<float>((*flat)[i + 1])});
+      points.reserve(numbers.size() / 2);
+      for (size_t i = 0; i + 1 < numbers.size(); i += 2) {
+        points.push_back({static_cast<float>(numbers[i]),
+                          static_cast<float>(numbers[i + 1])});
       }
       line.push_back(std::move(points));
     }

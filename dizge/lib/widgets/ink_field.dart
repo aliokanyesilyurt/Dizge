@@ -5,6 +5,7 @@
 /// küçük ⌨ düğmesiyle açılır. Mod kapalıyken alan olduğu gibi çalışır.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,9 +34,14 @@ TextEditingValue inkInsert(TextEditingValue value, String text) {
 
 /// Klavye türünü kalem moduna göre veren alan sarmalayıcısı.
 ///
-/// [builder], alanın kendisini [keyboardType] ile kurar: kalem modunda ve
-/// klavye istenmemişken [TextInputType.none] gelir, yoksa null (alanın
-/// kendi varsayılanı).
+/// [builder], alanın kendisini [keyboardType] ve [FocusNode] ile kurar:
+/// kalem modunda ve klavye istenmemişken [TextInputType.none] gelir, yoksa
+/// null (alanın kendi varsayılanı). Odak düğümü alana **verilmeli**: ⌨
+/// düğmesi odağı onunla alana taşır (15 Aralık: düğüm verilmeyen alanlarda
+/// ⌨ hiçbir şey yapmıyordu).
+///
+/// Masaüstünde fiziksel klavye hep vardır: alan her zaman klavyeyle yazılır,
+/// ⌨ düğmesi çizilmez; kalemle üstüne yazmak yine çalışır.
 class InkField extends ConsumerStatefulWidget {
   const InkField({
     super.key,
@@ -52,7 +58,11 @@ class InkField extends ConsumerStatefulWidget {
   /// duymaz).
   final ValueChanged<String>? onChanged;
 
-  final Widget Function(BuildContext context, TextInputType? keyboardType)
+  final Widget Function(
+    BuildContext context,
+    TextInputType? keyboardType,
+    FocusNode focusNode,
+  )
   builder;
 
   @override
@@ -62,6 +72,22 @@ class InkField extends ConsumerStatefulWidget {
 class _InkFieldState extends ConsumerState<InkField> {
   bool _keyboard = false;
 
+  FocusNode? _ownFocus;
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+
+  static bool get _desktop => switch (defaultTargetPlatform) {
+    TargetPlatform.windows ||
+    TargetPlatform.macOS ||
+    TargetPlatform.linux => true,
+    _ => false,
+  };
+
+  @override
+  void dispose() {
+    _ownFocus?.dispose();
+    super.dispose();
+  }
+
   void _write(String text) {
     widget.controller.value = inkInsert(widget.controller.value, text);
     widget.onChanged?.call(widget.controller.text);
@@ -69,7 +95,7 @@ class _InkFieldState extends ConsumerState<InkField> {
 
   void _openKeyboard() {
     setState(() => _keyboard = true);
-    widget.focusNode?.requestFocus();
+    _focus.requestFocus();
     // Tür değişikliği bir sonraki karede bağlantıya iner; klavye ondan sonra.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       SystemChannels.textInput.invokeMethod<void>('TextInput.show');
@@ -79,9 +105,11 @@ class _InkFieldState extends ConsumerState<InkField> {
   @override
   Widget build(BuildContext context) {
     final ink = ref.watch(inkModeProvider);
+    final keyboard = _keyboard || _desktop;
     final field = widget.builder(
       context,
-      ink && !_keyboard ? TextInputType.none : null,
+      ink && !keyboard ? TextInputType.none : null,
+      _focus,
     );
     if (!ink) return field;
     return InkTarget(
@@ -96,7 +124,7 @@ class _InkFieldState extends ConsumerState<InkField> {
       child: Row(
         children: [
           Expanded(child: field),
-          if (!_keyboard)
+          if (!keyboard)
             IconButton(
               tooltip: 'Klavye',
               visualDensity: VisualDensity.compact,
