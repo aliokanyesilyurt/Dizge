@@ -60,6 +60,8 @@ void main() {
     final old = kReleaseNotes[3];
     expect(find.text(old.items.first.text), findsNothing);
 
+    // Notlar çoğaldıkça eski sürüm ekranın dışına düşebilir.
+    await tester.scrollUntilVisible(find.textContaining(old.version), 300);
     await tester.tap(find.textContaining(old.version));
     await tester.pumpAndSettle();
     expect(find.text(old.items.first.text), findsOneWidget);
