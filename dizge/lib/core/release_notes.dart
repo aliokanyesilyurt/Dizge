@@ -58,6 +58,10 @@ const List<Note> kNextNotes = [
     'sunucudan tazeleniyor: bilgisayarda taşıdığın ya da sildiğin iş telefonda '
     'eski saatinde çalmıyor, yeni eklediğin de çalıyor.',
   ),
+  Note.fixed(
+    'Haftalıkta bir işe dokununca açılan kartta "Düzenle" artık alt satırda '
+    'tek başına sarkmıyor: kendi satırında, tam genişlikte duruyor.',
+  ),
 ];
 
 /// Planı yazılmış, henüz yapılmamış işler.

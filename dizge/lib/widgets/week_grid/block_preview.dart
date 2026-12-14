@@ -165,12 +165,13 @@ class Preview extends StatelessWidget {
               ),
             ),
           const SizedBox(height: S.sm),
-          // `Row` değil `Wrap`: etiket "Bugün iptal" iken sığan sıra, "İptali
-          // geri al" olunca 320 pikseli taşıyordu. Kartı üçüncü kez
-          // genişletmek yerine sıranın kendisi kırılabilir oldu — yazı tipi
-          // büyütülmüş bir ekranda da (metin ölçeği) aynı sorun çıkardı.
+          // İki kat: üstte ikincil eylemler, altta tam genişlikte "Düzenle".
+          // Eskiden hepsi tek `Wrap`'teydi; üç ikincil eylem varken "Düzenle"
+          // tek başına ikinci satıra düşüp sağda sarkıyordu — kart taşmış
+          // gibi görünüyordu. Artık ikinci satır her zaman var ve kasıtlı.
+          // İkinciller hâlâ `Wrap`: "İptali geri al" ya da büyük metin
+          // ölçeğinde kendi içinde kırılabilsinler.
           Wrap(
-            alignment: WrapAlignment.end,
             spacing: S.xs,
             runSpacing: S.xs,
             children: [
@@ -208,14 +209,16 @@ class Preview extends StatelessWidget {
                     child: const Text('İşi böl'),
                   ),
                 ),
-              Pressable(
-                child: ShadButton.outline(
-                  size: ShadButtonSize.sm,
-                  onPressed: onEdit,
-                  child: const Text('Düzenle'),
-                ),
-              ),
             ],
+          ),
+          const SizedBox(height: S.xs),
+          Pressable(
+            child: ShadButton.outline(
+              size: ShadButtonSize.sm,
+              width: double.infinity,
+              onPressed: onEdit,
+              child: const Text('Düzenle'),
+            ),
           ),
         ],
       ),
