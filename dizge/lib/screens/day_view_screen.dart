@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/due_labels.dart';
 import '../core/holidays.dart';
 import '../core/special_days.dart';
+import '../core/task_selection.dart';
 import '../core/time_grid.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
@@ -15,6 +16,9 @@ import '../widgets/ink_layer.dart';
 import '../widgets/ink_targets.dart';
 import '../widgets/pressable.dart';
 import '../widgets/quick_add_sheet.dart';
+import '../widgets/selection/marquee.dart' show SelectedMark;
+import '../widgets/selection/selection_bar.dart';
+import '../widgets/selection/selection_scope.dart';
 import '../widgets/special_day_strip.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
@@ -30,6 +34,31 @@ class DayViewScreen extends ConsumerStatefulWidget {
 
 class _DayViewScreenState extends ConsumerState<DayViewScreen> {
   Task? _selected; // saatte vurgulanan görev
+
+  /// Ctrl + tıkla seçilen işler (çoklu seçim planı §3). Günlükte kutu
+  /// çizme yok: liste tek sütun, disk de dilimlerle seçiliyor.
+  final TaskSelection _selection = TaskSelection();
+
+  @override
+  void initState() {
+    super.initState();
+    _selection.addListener(_onSelectionChanged);
+  }
+
+  @override
+  void dispose() {
+    _selection
+      ..removeListener(_onSelectionChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onSelectionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Kart ya da dilim Ctrl + tıkla seçime girer / çıkar.
+  void _toggleSelect(Task task) => _selection.toggle(task, _day);
 
   static const List<String> _weekdays = [
     'Pazartesi',
@@ -57,8 +86,13 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
 
   late DateTime _day = Task.dayKey(widget.date);
 
-  void _go(int days) {
-    setState(() => _day = _day.add(Duration(days: days)));
+  void _go(int days) => _setDay(_day.add(Duration(days: days)));
+
+  /// Gün değişince seçim bırakılır: görünmeyen bir günün işlerini silmek
+  /// sürpriz olurdu.
+  void _setDay(DateTime day) {
+    _selection.clear();
+    setState(() => _day = day);
   }
 
   Future<void> _openEditor({Task? existing, TimeOfDay? presetStart}) async {
@@ -125,182 +159,239 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
       holidays: ref.watch(holidaysProvider),
     );
     final tint = dayTintOf(marks);
+    final store = ref.read(appStoreProvider);
 
-    return Scaffold(
+    // Başka yerden silinen ya da bu günden çıkan iş seçimde kalmasın.
+    if (_selection.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _selection.prune(
+          (t, day) => store.taskById(t.id) != null && t.occursOn(day),
+        );
+      });
+    }
+
+    final page = Scaffold(
       // Bayram ya da doğum günü tonu yalnız saat kadranında (aşağıda).
       backgroundColor: c.bg,
       // Kalem modunda güne yazılan: o güne saatsiz iş (kalem planı §6).
-      body: InkTarget(
-        onText: inkUntimedDay(ref.read(appStoreProvider), _day),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: S.gutter,
-                  vertical: S.sm,
-                ),
-                child: Row(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: InkTarget(
+              onText: inkUntimedDay(ref.read(appStoreProvider), _day),
+              child: SafeArea(
+                child: Column(
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: S.gutter,
+                        vertical: S.sm,
+                      ),
+                      child: Row(
                         children: [
-                          Text(
-                            '${d.day} ${_monthNames[d.month - 1]} ${d.year}',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: S.hair),
-                          Text(
-                            tasks.isEmpty
-                                ? _weekdays[d.weekday - 1]
-                                : '${_weekdays[d.weekday - 1]}  ·  $done/${tasks.length} tamam',
-                            style: TextStyle(
-                              color: c.inkFaint,
-                              fontSize: T.caption,
-                              fontWeight: FontWeight.w500,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${d.day} ${_monthNames[d.month - 1]} ${d.year}',
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                                const SizedBox(height: S.hair),
+                                Text(
+                                  tasks.isEmpty
+                                      ? _weekdays[d.weekday - 1]
+                                      : '${_weekdays[d.weekday - 1]}  ·  $done/${tasks.length} tamam',
+                                  style: TextStyle(
+                                    color: c.inkFaint,
+                                    fontSize: T.caption,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                onPressed: () => _go(-1),
+                                tooltip: 'Önceki gün',
+                                icon: Icon(
+                                  Ic.caretLeft,
+                                  size: I.lg,
+                                  color: c.inkDim,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: isToday
+                                    ? null
+                                    : () => _setDay(today),
+                                child: Text(
+                                  'Bugün',
+                                  style: TextStyle(
+                                    color: isToday ? c.inkFaint : c.accent,
+                                    fontSize: T.caption,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () => _go(1),
+                                tooltip: 'Sonraki gün',
+                                icon: Icon(
+                                  Ic.caretRight,
+                                  size: I.lg,
+                                  color: c.inkDim,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          onPressed: () => _go(-1),
-                          tooltip: 'Önceki gün',
-                          icon: Icon(Ic.caretLeft, size: I.lg, color: c.inkDim),
-                        ),
-                        TextButton(
-                          onPressed: isToday
-                              ? null
-                              : () => setState(() => _day = today),
-                          child: Text(
-                            'Bugün',
-                            style: TextStyle(
-                              color: isToday ? c.inkFaint : c.accent,
-                              fontSize: T.caption,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => _go(1),
-                          tooltip: 'Sonraki gün',
-                          icon: Icon(
-                            Ic.caretRight,
-                            size: I.lg,
-                            color: c.inkDim,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SpecialDayStrip(
-                day: d,
-                padding: const EdgeInsets.fromLTRB(S.gutter, 0, S.gutter, S.sm),
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          S.gutter,
-                          S.xs,
-                          S.gutter,
-                          S.lg,
-                        ),
-                        child: Center(
-                          child: AspectRatio(
-                            aspectRatio: 1,
-                            child: DayPieChart(
-                              tasks: tasks,
-                              date: d,
-                              selected: _selected,
-                              tint: tint,
-                              onHourTap: _onClockTap,
-                              onInkAt: (hour, _) {
-                                final start = hour.floorToDouble();
-                                return InkProposal(
-                                  where:
-                                      '${inkDayLabel(d)} · '
-                                      '${Task.formatTime(start)}–'
-                                      '${Task.formatTime(start + 1)}',
-                                  commit: (text) => inkAddTask(
-                                    ref.read(appStoreProvider),
-                                    text,
-                                    day: d,
-                                    startHour: start,
-                                  ),
-                                );
-                              },
-                              onDropTask: (task, hour) =>
-                                  _pullFromPool(task, d, hour),
-                            ),
-                          ),
-                        ),
+                    SpecialDayStrip(
+                      day: d,
+                      padding: const EdgeInsets.fromLTRB(
+                        S.gutter,
+                        0,
+                        S.gutter,
+                        S.sm,
                       ),
                     ),
-                    Divider(height: 1, color: c.lineSoft),
                     Expanded(
-                      flex: 4,
-                      child: tasks.isEmpty
-                          ? EmptyState(
-                              icon: Ic.checkCircle,
-                              // Bayramın ya da doğum gününün adı üstteki
-                              // şeritte; gün "boş" değil, yalnız işi yok.
-                              title: marks.isEmpty ? 'Bu gün boş.' : 'İş yok.',
-                              text:
-                                  'Saatin bir dilimine dokun ya da yeni bir iş ekle.',
-                            )
-                          : ListView(
+                      child: Column(
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: Padding(
                               padding: const EdgeInsets.fromLTRB(
                                 S.gutter,
-                                S.md,
+                                S.xs,
                                 S.gutter,
-                                S.fabGap,
+                                S.lg,
                               ),
-                              children: [
-                                if (singles.isNotEmpty) ...[
-                                  _sectionHeader(
-                                    c,
-                                    Ic.calendarDot,
-                                    'BUGÜNE ÖZEL',
-                                    singles.length,
+                              child: Center(
+                                child: AspectRatio(
+                                  aspectRatio: 1,
+                                  child: DayPieChart(
+                                    tasks: tasks,
+                                    date: d,
+                                    selected: _selected,
+                                    selectedIds: _selection.taskIds,
+                                    onSelectTask: _toggleSelect,
+                                    modifierHeld: () => selectionModifierHeld,
+                                    tint: tint,
+                                    onHourTap: _onClockTap,
+                                    onInkAt: (hour, _) {
+                                      final start = hour.floorToDouble();
+                                      return InkProposal(
+                                        where:
+                                            '${inkDayLabel(d)} · '
+                                            '${Task.formatTime(start)}–'
+                                            '${Task.formatTime(start + 1)}',
+                                        commit: (text) => inkAddTask(
+                                          ref.read(appStoreProvider),
+                                          text,
+                                          day: d,
+                                          startHour: start,
+                                        ),
+                                      );
+                                    },
+                                    onDropTask: (task, hour) =>
+                                        _pullFromPool(task, d, hour),
                                   ),
-                                  ...singles.expand(_cards),
-                                ],
-                                if (routines.isNotEmpty) ...[
-                                  if (singles.isNotEmpty)
-                                    const SizedBox(height: S.lg),
-                                  _sectionHeader(
-                                    c,
-                                    Ic.repeat,
-                                    'RUTİNLER',
-                                    routines.length,
-                                  ),
-                                  ...routines.expand(_cards),
-                                ],
-                              ],
+                                ),
+                              ),
                             ),
+                          ),
+                          Divider(height: 1, color: c.lineSoft),
+                          Expanded(
+                            flex: 4,
+                            child: tasks.isEmpty
+                                ? EmptyState(
+                                    icon: Ic.checkCircle,
+                                    // Bayramın ya da doğum gününün adı üstteki
+                                    // şeritte; gün "boş" değil, yalnız işi yok.
+                                    title: marks.isEmpty
+                                        ? 'Bu gün boş.'
+                                        : 'İş yok.',
+                                    text:
+                                        'Saatin bir dilimine dokun ya da yeni bir iş ekle.',
+                                  )
+                                : ListView(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      S.gutter,
+                                      S.md,
+                                      S.gutter,
+                                      S.fabGap,
+                                    ),
+                                    children: [
+                                      if (singles.isNotEmpty) ...[
+                                        _sectionHeader(
+                                          c,
+                                          Ic.calendarDot,
+                                          'BUGÜNE ÖZEL',
+                                          singles.length,
+                                        ),
+                                        ...singles.expand(_cards),
+                                      ],
+                                      if (routines.isNotEmpty) ...[
+                                        if (singles.isNotEmpty)
+                                          const SizedBox(height: S.lg),
+                                        _sectionHeader(
+                                          c,
+                                          Ic.repeat,
+                                          'RUTİNLER',
+                                          routines.length,
+                                        ),
+                                        ...routines.expand(_cards),
+                                      ],
+                                    ],
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+          // Seçim çubuğu; "Yeni iş" düğmesi seçim varken çekiliyor ki
+          // ikisi aynı köşede yarışmasın.
+          Positioned(
+            left: S.lg,
+            right: S.lg,
+            bottom: S.lg + MediaQuery.viewPaddingOf(context).bottom,
+            child: Center(child: SelectionBar(store: store)),
+          ),
+        ],
       ),
-      floatingActionButton: Pressable(
-        child: FloatingActionButton.extended(
-          onPressed: _openEditor,
-          icon: const Icon(Ic.plus, size: I.md),
-          label: const Text('Yeni iş'),
+      floatingActionButton: _selection.isNotEmpty
+          ? null
+          : Pressable(
+              child: FloatingActionButton.extended(
+                onPressed: _openEditor,
+                icon: const Icon(Ic.plus, size: I.md),
+                label: const Text('Yeni iş'),
+              ),
+            ),
+    );
+
+    return SelectionShortcuts(
+      selection: _selection,
+      store: store,
+      selectAll: () => [for (final t in tasks) (task: t, day: d)],
+      // Odak zincirine giriş: hiçbir şey odaklı değilken Esc/Delete buraya
+      // ulaşsın.
+      child: Focus(
+        autofocus: true,
+        child: SelectionScope(
+          selection: _selection,
+          marquee: false,
+          child: page,
         ),
       ),
     );
@@ -353,22 +444,26 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
     final card = _TaskCard(
       key: hour == null ? null : ValueKey('${task.id}@$hour'),
       task: task,
-      date: widget.date,
+      date: _day,
       hour: hour,
       selected: identical(task, _selected),
-      onTap: () =>
-          setState(() => _selected = identical(_selected, task) ? null : task),
+      multiSelected: _selection.contains(task, _day),
+      onTap: () {
+        // Ctrl + tık seçimdir: diskteki tekli vurguya dokunmaz.
+        if (selectionModifierHeld) return _toggleSelect(task);
+        setState(() => _selected = identical(_selected, task) ? null : task);
+      },
       onEdit: () => _openEditor(existing: task),
       onToggleDone: () {
         final store = ref.read(appStoreProvider);
         if (hour == null) {
-          store.setTaskDone(task, widget.date, !task.isDoneOn(widget.date));
+          store.setTaskDone(task, _day, !task.isDoneOn(_day));
         } else {
           store.setTaskSlotDone(
             task,
-            widget.date,
+            _day,
             hour,
-            !task.isSlotDone(widget.date, hour),
+            !task.isSlotDone(_day, hour),
           );
         }
       },
@@ -399,6 +494,9 @@ class _TaskCard extends StatelessWidget {
   /// Gün içinde tekrarlayan işin **hangi** tekrarı; null => işin kendisi.
   final double? hour;
   final bool selected;
+
+  /// Çoklu seçimde (Ctrl + tık): vurgu çerçevesi ve köşede ✓.
+  final bool multiSelected;
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onToggleDone;
@@ -409,6 +507,7 @@ class _TaskCard extends StatelessWidget {
     required this.date,
     this.hour,
     required this.selected,
+    this.multiSelected = false,
     required this.onTap,
     required this.onEdit,
     required this.onToggleDone,
@@ -422,7 +521,7 @@ class _TaskCard extends StatelessWidget {
         ? task.isDoneOn(date)
         : task.isSlotDone(date, hour!);
 
-    return GestureDetector(
+    final card = GestureDetector(
       onTap: onTap,
       onLongPress: onEdit,
       child: MouseRegion(
@@ -434,10 +533,12 @@ class _TaskCard extends StatelessWidget {
             color: c.surface,
             borderRadius: R.radiusMd,
             border: Border.all(
-              color: selected ? task.color : c.lineSoft,
-              width: selected ? 1.5 : 1,
+              color: multiSelected
+                  ? c.accent
+                  : (selected ? task.color : c.lineSoft),
+              width: multiSelected ? 2 : (selected ? 1.5 : 1),
             ),
-            boxShadow: selected ? c.shadowMd : c.shadowSm,
+            boxShadow: (selected || multiSelected) ? c.shadowMd : c.shadowSm,
           ),
           padding: const EdgeInsets.fromLTRB(S.md, S.md, S.xs, S.md),
           child: Row(
@@ -587,6 +688,14 @@ class _TaskCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (!multiSelected) return card;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        card,
+        const Positioned(top: -4, left: -4, child: SelectedMark()),
+      ],
     );
   }
 }

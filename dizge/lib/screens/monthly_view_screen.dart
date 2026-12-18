@@ -8,6 +8,7 @@ import '../core/navigation_controller.dart';
 import '../core/pool_panel_controller.dart';
 import '../core/screen_shape.dart';
 import '../core/special_days.dart';
+import '../core/task_selection.dart';
 import '../data/app_store.dart';
 import '../models/task.dart';
 import '../theme.dart';
@@ -19,6 +20,9 @@ import '../widgets/owner_avatar.dart';
 import '../widgets/page_swipe.dart';
 import '../widgets/pressable.dart';
 import '../widgets/quick_add_sheet.dart';
+import '../widgets/selection/marquee.dart';
+import '../widgets/selection/selection_bar.dart';
+import '../widgets/selection/selection_scope.dart';
 import '../widgets/special_day_strip.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
@@ -85,8 +89,26 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
     'PAZ',
   ];
 
+  /// Ctrl + tıkla ya da kutu çizerek seçilen işler (çoklu seçim planı S3).
+  /// Ay değişince bırakılır.
+  final TaskSelection _selection = TaskSelection();
+
+  @override
+  void initState() {
+    super.initState();
+    // Çubuk ve "Hızlı ekle" düğmesi seçime göre değişiyor.
+    _selection.addListener(_onSelectionChanged);
+  }
+
+  void _onSelectionChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _selection
+      ..removeListener(_onSelectionChanged)
+      ..dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -113,6 +135,8 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
   /// Ay değişti. Bölünmüş düzende seçim yeni aya taşınır — alttaki liste
   /// başka bir ayın gününü gösterip ızgarayla çelişmesin.
   void _onPageChanged(int page) {
+    // Görünmeyen ayda kalan seçim, Delete'e basınca görünmeyen işleri silerdi.
+    _selection.clear();
     setState(() {
       _page = page;
       final sel = _shownSelection;
@@ -138,7 +162,12 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
   );
 
   /// İki aşamalı seçim: önce gün vurgulanır, sonra açılır.
+  ///
+  /// İş seçiliyken hücre boşluğuna tık yalnız seçimi bırakır (haftalıktaki
+  /// kural); Ctrl'li tık hiçbir şey yapmaz.
   void _tapDay(DateTime date) {
+    if (selectionModifierHeld) return;
+    if (_selection.isNotEmpty) return _selection.clear();
     final sel = _shownSelection;
     if (sel != null && DateUtils.isSameDay(sel, date)) {
       _openDay(date);
@@ -170,6 +199,24 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
   /// saati olduğu gibi kalır.
   void _dropOnDay(Task task, DateTime day) {
     final store = ref.read(appStoreProvider);
+    // Seçili satır sürüklendi (S4): seçimin hepsi aynı gün farkıyla kayar,
+    // saatler yerinde. Rutinler aylıkta kımıldamaz (plan H2).
+    if (!task.inPool &&
+        _selection.length > 1 &&
+        _selection.contains(task, task.date)) {
+      final delta =
+          (Task.dayKey(day).difference(Task.dayKey(task.date)).inHours / 24)
+              .round();
+      shiftSelection(
+        context,
+        store,
+        _selection,
+        dayDelta: delta,
+        hourDelta: 0,
+        includeRoutines: false,
+      );
+      return;
+    }
     if (task.inPool) {
       store.pullFromPool(task, toDay: day);
       offerUndo(context, 'Takvime kondu', () => store.moveToPool(task));
@@ -193,28 +240,83 @@ class _MonthlyViewScreenState extends ConsumerState<MonthlyViewScreen> {
     // Store'u izle: hücrelerdeki iş noktaları her mutasyonda tazelensin.
     final store = ref.watch(appStoreProvider);
 
-    return Scaffold(
+    // Başka yerden silinen, havuza giden ya da günü değişen iş seçimde
+    // kalmasın.
+    if (_selection.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _selection.prune(
+          (t, day) =>
+              store.taskById(t.id) != null && !t.inPool && t.occursOn(day),
+        );
+      });
+    }
+
+    final screen = Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(
         // Havuz ayın yanında (plan D6): ayın bütün günlerini görerek dağıtmak.
         child: Row(
           children: [
-            Expanded(child: _monthColumn(c, today, store)),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: _monthColumn(c, today, store)),
+                  Positioned(
+                    left: S.lg,
+                    right: S.lg,
+                    bottom: S.lg,
+                    child: Center(child: SelectionBar(store: store)),
+                  ),
+                ],
+              ),
+            ),
             _poolSide(),
           ],
         ),
       ),
-      floatingActionButton: Pressable(
-        child: FloatingActionButton(
-          onPressed: () => showQuickAdd(
-            context,
-            date: _selectedDay ?? Task.dayKey(DateTime.now()),
-          ),
-          tooltip: 'Hızlı ekle',
-          child: const Icon(Ic.plus, size: I.lg),
+      // Seçim varken çubuk aynı köşeye iniyor; iki birincil eylem yarışmasın.
+      floatingActionButton: _selection.isNotEmpty
+          ? null
+          : Pressable(
+              child: FloatingActionButton(
+                onPressed: () => showQuickAdd(
+                  context,
+                  date: _selectedDay ?? Task.dayKey(DateTime.now()),
+                ),
+                tooltip: 'Hızlı ekle',
+                child: const Icon(Ic.plus, size: I.lg),
+              ),
+            ),
+    );
+
+    return SelectionShortcuts(
+      selection: _selection,
+      store: store,
+      selectAll: () => _monthEntries(store),
+      // Odak zincirine giriş: hiçbir şey odaklı değilken Esc/Delete buraya
+      // ulaşsın.
+      child: Focus(
+        autofocus: true,
+        child: SelectionScope(
+          selection: _selection,
+          // Kalem modunda farenin sol tuşu yazıyor.
+          marquee: !ref.watch(inkModeProvider),
+          child: screen,
         ),
       ),
     );
+  }
+
+  /// Gösterilen ayın bütün işleri (Ctrl+A), hücrelerdeki süzgeçle.
+  List<SelectedTask> _monthEntries(AppStore store) {
+    final shown = monthOfIndex(_page);
+    final days = DateUtils.getDaysInMonth(shown.year, shown.month);
+    return [
+      for (var d = 1; d <= days; d++)
+        for (final t in _tasksOn(store, DateTime(shown.year, shown.month, d)))
+          (task: t, day: DateTime(shown.year, shown.month, d)),
+    ];
   }
 
   /// Genişte havuz paneli ya da şeridi; darda hiçbiri (haftalıktaki eşik).
@@ -497,6 +599,12 @@ class _Grid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Hücre boşluğundan fareyle kutu çizmek (S3); satırların üstünden
+    // başlayan sürükleme satırın kendisini taşır.
+    return MarqueeSelect(child: _weeks());
+  }
+
+  Widget _weeks() {
     return Column(
       children: List.generate(weeks, (w) {
         return Expanded(
@@ -630,55 +738,72 @@ class _Cell extends StatelessWidget {
     Color borderColor,
     bool hovered,
   ) {
-    return GestureDetector(
-      onTap: onTap,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: AnimatedContainer(
-          duration: Motion.base,
-          curve: Motion.curve,
-          margin: EdgeInsets.all(compact ? S.hair : S.xs),
-          decoration: BoxDecoration(
-            // Bırakma hedefi haftalık ızgaradakiyle aynı tonda: kullanıcı
-            // "buraya düşecek" rengini bir kez öğreniyor.
-            color: hovered ? c.dropTarget : fill,
-            borderRadius: R.radiusSm,
-            border: Border.all(
-              color: hovered ? c.accent : borderColor,
-              width: (isSelected || hovered) ? 1.5 : 1,
-            ),
-            boxShadow: isSelected || isToday ? c.shadowSm : null,
+    return Builder(
+      builder: (context) => GestureDetector(
+        // Kutu çizildiyse bu tık onun bitişi: günü seçmesin.
+        onTap: onTap == null
+            ? null
+            : () {
+                if (!MarqueeSelect.consumedTap(context)) onTap!();
+              },
+        child: _cellBox(c, tasks, fill, borderColor, hovered),
+      ),
+    );
+  }
+
+  Widget _cellBox(
+    AppPalette c,
+    List<Task> tasks,
+    Color fill,
+    Color borderColor,
+    bool hovered,
+  ) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: AnimatedContainer(
+        duration: Motion.base,
+        curve: Motion.curve,
+        margin: EdgeInsets.all(compact ? S.hair : S.xs),
+        decoration: BoxDecoration(
+          // Bırakma hedefi haftalık ızgaradakiyle aynı tonda: kullanıcı
+          // "buraya düşecek" rengini bir kez öğreniyor.
+          color: hovered ? c.dropTarget : fill,
+          borderRadius: R.radiusSm,
+          border: Border.all(
+            color: hovered ? c.accent : borderColor,
+            width: (isSelected || hovered) ? 1.5 : 1,
           ),
-          // Telefonda yatay iç boşluk incecik: hücre ~50 dp, numara ile "+N"
-          // yan yana ancak böyle sığıyor.
-          padding: compact
-              ? const EdgeInsets.symmetric(horizontal: S.hair, vertical: S.xs)
-              : const EdgeInsets.all(S.xs),
-          child: compact
-              ? _compactContent(c, tasks)
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        _dayNumber(c),
-                        if (marks.isNotEmpty) ...[
-                          const SizedBox(width: S.xs),
-                          Expanded(child: _markLabel()),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: S.xs),
-                    // Sığmayan işler kesik yarım satır olarak değil "+N"
-                    // olarak görünür (plan M4); tamamı gün görünümünde.
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, box) => _rows(c, tasks, box),
-                      ),
-                    ),
-                  ],
-                ),
+          boxShadow: isSelected || isToday ? c.shadowSm : null,
         ),
+        // Telefonda yatay iç boşluk incecik: hücre ~50 dp, numara ile "+N"
+        // yan yana ancak böyle sığıyor.
+        padding: compact
+            ? const EdgeInsets.symmetric(horizontal: S.hair, vertical: S.xs)
+            : const EdgeInsets.all(S.xs),
+        child: compact
+            ? _compactContent(c, tasks)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _dayNumber(c),
+                      if (marks.isNotEmpty) ...[
+                        const SizedBox(width: S.xs),
+                        Expanded(child: _markLabel()),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: S.xs),
+                  // Sığmayan işler kesik yarım satır olarak değil "+N"
+                  // olarak görünür (plan M4); tamamı gün görünümünde.
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) => _rows(c, tasks, box),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -941,6 +1066,9 @@ class _TaskBoxState extends State<_TaskBox> {
     final tag = c.tag(widget.task.color);
     // Rutin aylıkta sürüklenmez (plan H2); uzun basması hızlı menüde kalır.
     final draggable = !widget.task.isRoutine;
+    // Çoklu seçim (plan §3): Ctrl + tık tamamlamaz, seçer.
+    final selection = SelectionScope.maybeOf(context);
+    final selected = selection?.contains(widget.task, widget.day) ?? false;
 
     final row = Semantics(
       checked: done,
@@ -951,7 +1079,12 @@ class _TaskBoxState extends State<_TaskBox> {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => widget.onToggleTask(widget.task, widget.day),
+          onTap: () {
+            if (selection != null && selectionModifierHeld) {
+              return selection.toggle(widget.task, widget.day);
+            }
+            widget.onToggleTask(widget.task, widget.day);
+          },
           // Dokunmatikte sürüklenebilen satırın uzun basması sürüklemenin;
           // menü orada "kıpırdamadan bırak"la açılıyor ([_onDragEnd]).
           onLongPress: (draggable && _touch)
@@ -971,7 +1104,13 @@ class _TaskBoxState extends State<_TaskBox> {
               color: (done || cancelled) ? Colors.transparent : tag.fill,
               borderRadius: R.radiusXs,
               border: Border.all(
-                color: (done || cancelled) ? c.lineSoft : Colors.transparent,
+                color: selected
+                    ? c.accent
+                    : (done || cancelled)
+                    ? c.lineSoft
+                    : Colors.transparent,
+                // Seçim yalnız renkle anlatılmasın: çerçeve kalınlaşıyor.
+                width: selected ? 2 : 1,
               ),
             ),
             child: Row(
@@ -1052,8 +1191,15 @@ class _TaskBoxState extends State<_TaskBox> {
       ),
     );
 
-    if (!draggable) return row;
+    // Kutu çizme bu satırı bulabilsin; kutu satırın üstünden başlamaz.
+    return SelectableItem(
+      task: widget.task,
+      day: widget.day,
+      child: draggable ? _draggable(row) : row,
+    );
+  }
 
+  Widget _draggable(Widget row) {
     final feedback = _MonthDragFeedback(task: widget.task);
     final ghost = Opacity(opacity: 0.3, child: row);
     if (_touch) {

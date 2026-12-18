@@ -9,12 +9,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/due_labels.dart';
+import '../../core/task_selection.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import '../cancel_action.dart';
 import '../due_badge.dart';
 import '../owner_avatar.dart';
 import '../pressable.dart';
+import '../selection/marquee.dart' show SelectedMark;
 import 'block_preview.dart';
 
 class EventBlock extends StatefulWidget {
@@ -45,6 +47,9 @@ class EventBlock extends StatefulWidget {
     this.habitProgress,
     this.onPopoverOpened,
     this.onPopoverClosed,
+    this.selected = false,
+    this.onSelectToggle,
+    this.modifierHeld,
   });
 
   final Task task;
@@ -119,6 +124,16 @@ class EventBlock extends StatefulWidget {
   /// Önizleme ve seçenek menüsünün ikisi de kapandığında çağrılır.
   final VoidCallback? onPopoverClosed;
 
+  /// Çoklu seçimde mi (çoklu seçim planı §3): vurgu çerçevesi ve köşede ✓.
+  final bool selected;
+
+  /// Ctrl + tık: önizleme açılmaz, blok seçime girer / çıkar. Null ise Ctrl
+  /// + tık düz tık gibi önizleme açar.
+  final VoidCallback? onSelectToggle;
+
+  /// Ctrl basılı mı; verilmezse klavyenin kendisine bakılır.
+  final bool Function()? modifierHeld;
+
   @override
   State<EventBlock> createState() => _EventBlockState();
 }
@@ -161,6 +176,14 @@ class _EventBlockState extends State<EventBlock> {
 
   /// Parmak bu kadar kıpırdadıysa taşımadır, menü açılmaz.
   static const double _stillSlop = 8;
+
+  /// Düz tık önizlemeyi açar; Ctrl + tık bloğu seçime ekler/çıkarır.
+  void _onTap() {
+    final select = widget.onSelectToggle;
+    final held = widget.modifierHeld?.call() ?? selectionModifierHeld;
+    if (select != null && held) return select();
+    _preview.toggle();
+  }
 
   void _onLongPressStart(LongPressStartDetails d) {
     _pressAt = d.globalPosition;
@@ -487,6 +510,7 @@ class _EventBlockState extends State<EventBlock> {
               child: Consumer(
                 builder: (context, ref, child) => Semantics(
                   button: true,
+                  selected: widget.selected,
                   label: _semanticLabelWith(ownerNameFor(ref, task.ownerId)),
                   excludeSemantics: true,
                   onTap: widget.onEdit,
@@ -503,7 +527,9 @@ class _EventBlockState extends State<EventBlock> {
                     decoration: BoxDecoration(
                       borderRadius: R.radiusSm,
                       border: Border.all(
-                        color: _focused ? c.accent : Colors.transparent,
+                        color: (_focused || widget.selected)
+                            ? c.accent
+                            : Colors.transparent,
                         width: 2,
                       ),
                     ),
@@ -562,7 +588,7 @@ class _EventBlockState extends State<EventBlock> {
                               : ShadGlobalAnchor(_menuAt!),
                           items: _menuItems(done, splitAt: _menuAt),
                           child: GestureDetector(
-                            onTap: _preview.toggle,
+                            onTap: _onTap,
                             onLongPressStart: _onLongPressStart,
                             onLongPressMoveUpdate: widget.onLongPressMoveUpdate,
                             onLongPressEnd: _onLongPressEnd,
@@ -663,6 +689,8 @@ class _EventBlockState extends State<EventBlock> {
                   ),
                 ),
               ),
+            if (widget.selected)
+              const Positioned(top: -5, left: -5, child: SelectedMark()),
           ],
         ),
       ),

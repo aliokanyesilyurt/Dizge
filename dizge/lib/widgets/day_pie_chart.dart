@@ -15,6 +15,16 @@ class DayPieChart extends StatelessWidget {
   /// Seçili/vurgulanan görev (saat o görevin rengiyle öne çıkar).
   final Task? selected;
 
+  /// Çoklu seçimdeki işlerin kimlikleri: hepsi [selected] gibi öne çıkar.
+  final Set<String> selectedIds;
+
+  /// Bir işin dilimine Ctrl + tık (çoklu seçim planı §3): listeyi kaydırmadan
+  /// işi seçime ekler/çıkarır. Ctrl'siz tık eskisi gibi [onHourTap].
+  final void Function(Task task)? onSelectTask;
+
+  /// Ctrl basılı mı; testler kendi cevabını verebilsin diye dışarıdan.
+  final bool Function() modifierHeld;
+
   /// Saatin bir dilimine dokununca o saat (0-23) ile çağrılır.
   final void Function(double hour)? onHourTap;
   final void Function(Task task, double hour)? onDropTask;
@@ -28,11 +38,38 @@ class DayPieChart extends StatelessWidget {
     required this.tasks,
     required this.date,
     this.selected,
+    this.selectedIds = const {},
+    this.onSelectTask,
+    this.modifierHeld = _noModifier,
     this.onHourTap,
     this.onDropTask,
     this.onInkAt,
     this.tint,
   });
+
+  static bool _noModifier() => false;
+
+  /// [hour]'da dilimi olan iş; üst üste binenlerde en kısası (küçük dilim
+  /// büyüğünün içinde kaybolmasın). Yoksa null.
+  static Task? taskAtHour(List<Task> tasks, double hour) {
+    Task? best;
+    var bestLength = double.infinity;
+    for (final task in tasks) {
+      if (!task.scheduled) continue;
+      for (final (from, segmentEnd) in task.segments) {
+        // Süresiz iş (Z2) diskte ince bir çizgi; 15 dakikalık pay tutulsun.
+        final to = segmentEnd > from ? segmentEnd : from + 0.25;
+        final inside = to > 24
+            ? (hour >= from || hour < to - 24)
+            : (hour >= from && hour < to);
+        if (inside && (to - from) < bestLength) {
+          best = task;
+          bestLength = to - from;
+        }
+      }
+    }
+    return best;
+  }
 
   /// Kadrandaki nokta → saat (0–24); kadran dışındaysa null.
   static double? hourAt(Offset local, Size size) {
@@ -58,15 +95,22 @@ class DayPieChart extends StatelessWidget {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
         final chart = GestureDetector(
           onTapUp: (details) {
-            if (onHourTap == null) return;
             final hour = hourAt(details.localPosition, size);
-            if (hour != null) onHourTap!(hour);
+            if (hour == null) return;
+            final select = onSelectTask;
+            if (select != null && modifierHeld()) {
+              final task = taskAtHour(tasks, hour);
+              if (task != null) select(task);
+              return;
+            }
+            onHourTap?.call(hour);
           },
           child: CustomPaint(
             painter: ClockPiePainter(
               tasks: tasks,
               date: date,
               selected: selected,
+              selectedIds: selectedIds,
               palette: palette,
               tint: tint,
             ),
@@ -121,6 +165,7 @@ class ClockPiePainter extends CustomPainter {
   final List<Task> tasks;
   final DateTime date;
   final Task? selected;
+  final Set<String> selectedIds;
   final AppPalette palette;
   final Color? tint;
 
@@ -129,6 +174,7 @@ class ClockPiePainter extends CustomPainter {
     required this.date,
     required this.palette,
     this.selected,
+    this.selectedIds = const {},
     this.tint,
   });
 
@@ -139,7 +185,7 @@ class ClockPiePainter extends CustomPainter {
     if (radius <= 0) return;
 
     final scheduled = tasks.where((t) => t.scheduled).toList();
-    final hasSelection = selected != null;
+    final hasSelection = selected != null || selectedIds.isNotEmpty;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
     // Zemin: yumuşak gölge + zeminden ayrışan disk. Saat öne çıksın.
@@ -158,7 +204,8 @@ class ClockPiePainter extends CustomPainter {
     canvas.drawCircle(center, radius, Paint()..color = face);
 
     for (final task in scheduled) {
-      final isSel = identical(task, selected);
+      final isSel =
+          identical(task, selected) || selectedIds.contains(task.id);
       final fade = hasSelection && !isSel;
       final done = task.isDoneOn(date);
       final alpha = fade ? 0.16 : (done ? 0.28 : 0.88);

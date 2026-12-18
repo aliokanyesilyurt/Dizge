@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'selection/marquee.dart';
+
 /// Ekranın her yerinden yatay fırlatmayla bir sonraki/önceki sayfaya geçiş.
 ///
 /// Takvim ekranlarında `PageView` yalnız ızgarayı kaplıyor; başlık, gün adları
@@ -21,6 +23,8 @@ class PageSwipe extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GestureDetector(
     onHorizontalDragEnd: (d) {
+      // Hızlı çizilen yatay bir seçim kutusu sayfayı çevirmesin.
+      if (MarqueeSelect.busy) return;
       final v = d.primaryVelocity ?? 0;
       if (v.abs() < minVelocity) return;
       onSwipe(v < 0 ? 1 : -1);

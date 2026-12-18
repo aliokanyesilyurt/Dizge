@@ -765,6 +765,93 @@ class AppStore extends ChangeNotifier {
     _touched();
   }
 
+  /// Seçilen işleri birlikte kaydırır (çoklu seçim planı S4): hepsi tutulan
+  /// işle **aynı farkla** — [dayDelta] gün, [hourDelta] saat.
+  ///
+  /// [items] seçimdeki (iş, gün) çiftleri; aynı rutin birkaç gün seçilmiş
+  /// olabilir. Kurallar tek tek taşımadakiyle ([moveTask], [moveTaskToDay])
+  /// aynı, yalnız kaynak gün tahmin edilmiyor, seçimden biliniyor:
+  ///   * Tek günlük iş: gün kayar; saatliyse saat de kayar (gün içinde kalır).
+  ///   * Rutin: saat **bir kez** kayar (bütün tekrarlar); haftalık rutinde
+  ///     seçilen haftagünleri kayar, seçilmeyenler yerinde kalır. Günlük /
+  ///     aylık rutinde gün kayması yok sayılır.
+  ///   * Gün içinde birkaç kez olan işin (Z6) saatleri dokunulmaz — tek bir
+  ///     `startHour` yazmak hepsini birden taşırdı.
+  ///   * [includeRoutines] kapalıysa rutinler hiç kımıldamaz (aylık ızgara,
+  ///     plan H2).
+  ///
+  /// Tek bildirim atar. Değişen işleri döner.
+  List<Task> shiftTasks(
+    Iterable<({Task task, DateTime day})> items, {
+    required int dayDelta,
+    required double hourDelta,
+    bool includeRoutines = true,
+  }) {
+    final byId = <String, (Task, Set<DateTime>)>{};
+    for (final i in items) {
+      final entry = byId.putIfAbsent(i.task.id, () => (i.task, <DateTime>{}));
+      entry.$2.add(Task.dayKey(i.day));
+    }
+
+    final changed = <Task>[];
+    for (final (task, days) in byId.values) {
+      if (task.inPool) continue;
+      if (task.isRoutine && !includeRoutines) continue;
+      var moved = false;
+
+      if (task.scheduled && hourDelta != 0 && !task.hasManyTimes) {
+        final start = clampStartWithin(
+          task.startHour! + hourDelta,
+          task.spanHours,
+        );
+        if (start != task.startHour) {
+          task.startHour = start;
+          moved = true;
+        }
+      }
+
+      if (dayDelta != 0) {
+        if (!task.isRoutine) {
+          task.date = Task.dayKey(task.date).add(Duration(days: dayDelta));
+          moved = true;
+        } else if (task.repeat.type == RepeatType.weekly && dayDelta % 7 != 0) {
+          final old = task.repeat.weekdays.isEmpty
+              ? {task.date.weekday}
+              : task.repeat.weekdays;
+          final from = {for (final d in days) d.weekday};
+          final to = {
+            for (final d in days) d.add(Duration(days: dayDelta)).weekday,
+          };
+          final next = {...old}
+            ..removeAll(from)
+            ..addAll(to);
+          if (!setEquals(next, old)) {
+            task.repeat = task.repeat.copyWith(weekdays: next);
+            moved = true;
+          }
+        }
+      }
+
+      if (!moved) continue;
+      task.updatedAt = DateTime.now();
+      TaskRepository.update(task);
+      _record(EntityKind.task, MutationOp.upsert, task.id, task.toJson());
+      changed.add(task);
+    }
+
+    if (changed.isEmpty) return changed;
+    _telemetry.capture(
+      Ev.taskMoved,
+      props: {
+        'routine': changed.any((t) => t.isRoutine),
+        'day_delta': dayDelta,
+        'count': changed.length,
+      },
+    );
+    _touched();
+    return changed;
+  }
+
   /// Haftalık rutinde sürüklenen tekrarın kaynak haftagünü. Hedef gün zaten
   /// kümede varsa (aynı güne bırakma) değişiklik gerekmez.
   int _weekdayBeingDragged(Task task, DateTime targetDay, Set<int> weekdays) {
@@ -1062,7 +1149,6 @@ class AppStore extends ChangeNotifier {
     }
     return added;
   }
-
 
   /// Alışkanlığın gün seçiminden doğan, hâlâ süren haftalık rutini (H4).
   Task? habitRoutine(Habit habit, {DateTime? now}) {

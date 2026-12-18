@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/due_labels.dart';
 import '../../core/special_days.dart';
+import '../../core/task_selection.dart';
 import '../../models/task.dart';
 import '../../theme.dart';
 import '../../widgets/due_badge.dart';
 import '../../widgets/ink_layer.dart';
+import '../../widgets/selection/selection_scope.dart';
 import '../../widgets/task_editor_sheet.dart';
 import 'day_drop_target.dart';
 
@@ -168,9 +170,17 @@ class _UntimedChip extends StatelessWidget {
     // düğmenin yarım çalıştığı izlenimi verirdi.
     final skipped = task.isSkippedOn(day);
     final style = c.tag(task.color);
+    // Çoklu seçim (plan §3): Ctrl + tık düzenleyiciyi açmaz, seçer.
+    final selection = SelectionScope.maybeOf(context);
+    final selected = selection?.contains(task, day) ?? false;
 
     return GestureDetector(
-      onTap: () => onTap(task, day),
+      onTap: () {
+        if (selection != null && selectionModifierHeld) {
+          return selection.toggle(task, day);
+        }
+        onTap(task, day);
+      },
       onLongPress: () => onToggle(task, day),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -223,15 +233,22 @@ class _UntimedChip extends StatelessWidget {
           ),
           childWhenDragging: Opacity(
             opacity: 0.3,
-            child: _chip(done, skipped, style, dimmed),
+            child: _chip(c, done, skipped, style, dimmed, selected),
           ),
-          child: _chip(done, skipped, style, dimmed),
+          child: _chip(c, done, skipped, style, dimmed, selected),
         ),
       ),
     );
   }
 
-  Widget _chip(bool done, bool skipped, TagStyle style, bool dimmed) {
+  Widget _chip(
+    AppPalette c,
+    bool done,
+    bool skipped,
+    TagStyle style,
+    bool dimmed,
+    bool selected,
+  ) {
     return Opacity(
       opacity: (dimmed || skipped) ? 0.4 : 1,
       child: AnimatedContainer(
@@ -242,6 +259,7 @@ class _UntimedChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: style.fill.withValues(alpha: done ? 0.45 : 1),
           borderRadius: R.radiusXs,
+          border: selected ? Border.all(color: c.accent, width: 2) : null,
         ),
         child: Row(
           children: [

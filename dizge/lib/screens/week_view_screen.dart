@@ -17,6 +17,7 @@ import '../core/pool_panel_controller.dart';
 import '../core/proposals.dart';
 import '../core/screen_shape.dart';
 import '../core/special_days.dart';
+import '../core/task_selection.dart';
 import '../core/telemetry.dart';
 import '../core/time_grid.dart';
 import '../data/app_store.dart';
@@ -24,10 +25,13 @@ import '../models/task.dart';
 import '../models/task_proposal.dart';
 import '../theme.dart';
 import '../widgets/cancel_action.dart';
+import '../widgets/ink_layer.dart' show inkModeProvider;
 import '../widgets/ink_targets.dart';
 import '../widgets/page_swipe.dart';
 import '../widgets/proposal_sheets.dart';
 import '../widgets/quick_add_sheet.dart';
+import '../widgets/selection/selection_bar.dart';
+import '../widgets/selection/selection_scope.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/undo_toast.dart';
 import '../widgets/week_grid/interaction.dart';
@@ -97,9 +101,14 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     _pages.addListener(_carry.touch);
   }
 
+  /// Ctrl + tıkla ya da kutu çizerek seçilen işler (çoklu seçim planı).
+  /// Hafta değişince bırakılır.
+  final TaskSelection _selection = TaskSelection();
+
   @override
   void dispose() {
     _edgeTimer?.cancel();
+    _selection.dispose();
     _carry.dispose();
     _pages.dispose();
     _sharedScrollOffset.dispose();
@@ -181,6 +190,25 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
         .moveTask(task, toDay: toDay, newStartHour: newStartHour);
     _offerUndo('İş taşındı', undo);
   }
+
+  /// Seçili bloklardan biri sürüklendi (S4): seçimin hepsi tutulan işle
+  /// aynı farkla kayar.
+  void _moveGroup(Task anchor, DateTime fromDay, DateTime toDay, double hour) {
+    final dayDelta =
+        (Task.dayKey(toDay).difference(Task.dayKey(fromDay)).inHours / 24)
+            .round();
+    shiftSelection(
+      context,
+      ref.read(appStoreProvider),
+      _selection,
+      dayDelta: dayDelta,
+      hourDelta: hour - (anchor.startHour ?? 0),
+    );
+  }
+
+  /// Taşınan blok seçimin parçası mı ve seçimde başkaları da var mı.
+  bool _isGroup(Task task, DateTime? day) =>
+      day != null && _selection.length > 1 && _selection.contains(task, day);
 
   void _resize(Task task, double duration) {
     final undo = _snapshot(task);
@@ -400,16 +428,28 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     if (!_carry.carried) return;
     final task = _carry.task!;
     final (day, hour, overPool) = (_carry.day, _carry.hour, _carry.overPool);
-    final unmoved = day == _carry.sourceDay && hour == _carry.sourceHour;
+    final source = _carry.sourceDay;
+    final unmoved = day == source && hour == _carry.sourceHour;
+    final group = _isGroup(task, source);
     _poolHover.value = false;
     _carry.end();
     if (!drop) return;
     // Havuz rutin kabul etmez (bkz. ızgaradaki bırakma).
     if (overPool) {
-      if (!task.isRoutine) _moveToPool(task);
+      if (group) {
+        cancelSelection(
+          context,
+          ref.read(appStoreProvider),
+          _selection,
+          toggle: false,
+        );
+      } else if (!task.isRoutine) {
+        _moveToPool(task);
+      }
       return;
     }
     if (day == null || hour == null || unmoved) return;
+    if (group) return _moveGroup(task, source!, day, hour);
     _move(task, day, hour);
   }
 
@@ -462,6 +502,16 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
         task.startHour = oldStart;
         store.moveToPool(task);
       });
+      return;
+    }
+    // Seçili saatsiz iş sürüklendi: seçimin hepsi aynı gün farkıyla kayar,
+    // saatler olduğu gibi kalır (saatli olanların saatini silmek yıkıcı olurdu).
+    if (!task.isRoutine && !task.scheduled && _isGroup(task, task.date)) {
+      final delta =
+          (Task.dayKey(day).difference(Task.dayKey(task.date)).inHours / 24)
+              .round();
+      if (delta == 0) return;
+      shiftSelection(context, store, _selection, dayDelta: delta, hourDelta: 0);
       return;
     }
     final undo = _snapshot(task);
@@ -649,7 +699,19 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     // kendi varsayılan ok tuşu kısayollarından (yön tabanlı odak gezinme) daha
     // yakın olduğu için o kazanır. Düzenleyici/hızlı ekleme ayrı bir rota
     // olduğundan metin alanlarındaki ok tuşları buraya hiç ulaşmaz.
-    return Shortcuts(
+    // Başka yerden silinen, havuza giden ya da günü değişen iş seçimde
+    // kalmasın.
+    if (_selection.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _selection.prune(
+          (t, day) =>
+              store.taskById(t.id) != null && !t.inPool && t.occursOn(day),
+        );
+      });
+    }
+
+    final screen = Shortcuts(
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.arrowLeft): _ShiftWeekIntent(-1),
         SingleActivator(LogicalKeyboardKey.arrowRight): _ShiftWeekIntent(1),
@@ -678,13 +740,26 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: _weekColumn(
-                      c,
-                      store,
-                      today,
-                      density,
-                      metrics,
-                      energy,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: _weekColumn(
+                            c,
+                            store,
+                            today,
+                            density,
+                            metrics,
+                            energy,
+                          ),
+                        ),
+                        Positioned(
+                          left: S.lg,
+                          right: S.lg,
+                          bottom:
+                              S.lg + MediaQuery.viewPaddingOf(context).bottom,
+                          child: Center(child: SelectionBar(store: store)),
+                        ),
+                      ],
                     ),
                   ),
                   _poolSide(),
@@ -695,6 +770,31 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
         ),
       ),
     );
+
+    return SelectionShortcuts(
+      selection: _selection,
+      store: store,
+      selectAll: () => _visibleEntries(store),
+      child: SelectionScope(
+        selection: _selection,
+        // Kalem modunda farenin sol tuşu yazıyor; kutu çizmek onunla yarışırdı.
+        marquee: !ref.watch(inkModeProvider),
+        child: screen,
+      ),
+    );
+  }
+
+  /// Görünen haftanın bütün işleri (Ctrl+A), grup süzgecinden geçmiş.
+  List<SelectedTask> _visibleEntries(AppStore store) {
+    final start = _startDate;
+    final days = store.tasksForDays(start, visibleDays);
+    final group = store.activeGroupId;
+    return [
+      for (var i = 0; i < days.length; i++)
+        for (final t in days[i])
+          if (group == '*all*' || t.groupId == group)
+            (task: t, day: start.add(Duration(days: i))),
+    ];
   }
 
   /// Ekranın havuz dışında kalan tarafı: başlık, tik şeridi, hafta sayfaları.
@@ -775,6 +875,9 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                 key: _pagesKey,
                 controller: _pages,
                 onPageChanged: (page) {
+                  // Görünmeyen haftada kalan seçim, Delete'e basınca
+                  // görünmeyen işleri silerdi.
+                  _selection.clear();
                   setState(() => _page = page);
                   ref
                       .read(telemetryProvider)
@@ -910,6 +1013,13 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                                     showProposalDecisionSheet(context, p),
                                 habitProgressOf: store.habitProgressLabel,
                                 carry: _carry,
+                                onMoveGroup: _moveGroup,
+                                onGroupToPool: () => cancelSelection(
+                                  context,
+                                  store,
+                                  _selection,
+                                  toggle: false,
+                                ),
                               ),
                               // Boş hafta artık ızgaranın üstünde hiçbir şey
                               // çizmiyor (T2): bilgi başlık çubuğundaki bağlam

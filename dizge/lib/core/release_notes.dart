@@ -48,6 +48,20 @@ class ReleaseNote {
 
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
 const List<Note> kNextNotes = [
+  Note.added(
+    'Birden çok iş seçebiliyorsun: haftalık ve aylıkta Ctrl + tıkla ya da boş '
+    'yerden fareyle kutu çizerek, günlükte Ctrl + tıkla (saat diskindeki '
+    'dilimden de). Alttaki çubuktan hepsini tamamla, iptal et ya da sil; '
+    'Esc seçimi bırakır, Delete siler, Ctrl+A hepsini seçer.',
+  ),
+  Note.added(
+    'Seçili işlerden birini sürükleyince hepsi birlikte aynı gün ve saat '
+    'farkıyla kayıyor; tek "Geri al" hepsini eski yerine koyuyor.',
+  ),
+  Note.fixed(
+    'Günlük görünümde başka güne geçince kartın tiki artık o günün işine '
+    'yazılıyor; önceden açılan ilk günün kaydına gidiyordu.',
+  ),
   Note.fixed(
     'Windows\'ta el yazısı artık metne dönüyor: ajandada "Göreve çevir" '
     've Kalem modunda yazılanlar okunuyor. Önceden her satır boş geliyordu.',
