@@ -47,6 +47,8 @@ class WeekTimeGrid extends StatefulWidget {
     required this.metrics,
     required this.today,
     required this.onTapTask,
+    this.onRename,
+    this.onColorChange,
     required this.onTapEmpty,
     this.onInkAdd,
     required this.onToggleDone,
@@ -88,6 +90,12 @@ class WeekTimeGrid extends StatefulWidget {
   final DateTime today;
 
   final void Function(Task task, DateTime day) onTapTask;
+
+  /// Önizleme kartından hızlı ad değişimi.
+  final void Function(Task task, String title)? onRename;
+
+  /// Önizleme kartından hızlı renk değişimi.
+  final void Function(Task task, Color color)? onColorChange;
   final void Function(DateTime day, double hour) onTapEmpty;
 
   /// Kalem modunda ızgaraya yazılan iş (kalem planı §6). Boşsa ızgara
@@ -1107,6 +1115,12 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                         ? null
                         : () => widget.onCancel!(task, day),
                     onEdit: () => widget.onTapTask(task, day),
+                    onRename: widget.onRename == null
+                        ? null
+                        : (title) => widget.onRename!(task, title),
+                    onColorChange: widget.onColorChange == null
+                        ? null
+                        : (color) => widget.onColorChange!(task, color),
                     // Çoklu saatte tikin kapsamı da tekrarın kendisi — `done`
                     // hangi soruyu soruyorsa cevabı da aynı yere yazılmalı.
                     onToggleDone: () =>

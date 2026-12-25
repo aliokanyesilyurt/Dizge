@@ -30,6 +30,8 @@ class EventBlock extends StatefulWidget {
     this.dimmed = false,
     this.onCancel,
     required this.onEdit,
+    this.onRename,
+    this.onColorChange,
     required this.onToggleDone,
     required this.onDuplicate,
     required this.onDelete,
@@ -81,6 +83,12 @@ class EventBlock extends StatefulWidget {
   /// Tam düzenleyiciyi açar. Bloğa tıklamak artık doğrudan buraya gitmiyor —
   /// önce hafif bir önizleme açılıyor, "Düzenle" oradan çağırıyor.
   final VoidCallback onEdit;
+
+  /// Önizleme kartında başlığa tıklayınca hızlı ad değişimi.
+  final ValueChanged<String>? onRename;
+
+  /// Önizleme kartında renk noktasına tıklayınca hızlı renk değişimi.
+  final ValueChanged<Color>? onColorChange;
 
   /// İşin bu gününü tamamlar / geri alır. Önizleme kartındaki kutu ve sağ tık
   /// menüsündeki "Yaptım" aynı yere gidiyor.
@@ -294,6 +302,7 @@ class _EventBlockState extends State<EventBlock> {
   /// Fare olmadan bir bloğa erişmenin başka yolu yoktu: ızgara tamamen jest
   /// üzerine kuruluydu ve klavyeyle yalnız başlık çubuğuna ulaşılabiliyordu.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
     switch (event.logicalKey) {
@@ -547,6 +556,8 @@ class _EventBlockState extends State<EventBlock> {
                           _preview.hide();
                           widget.onEdit();
                         },
+                        onRename: widget.onRename,
+                        onColorChange: widget.onColorChange,
                         // Kart kapanmıyor: bir işi işaretledikten sonra kartın
                         // kaybolması, "oldu mu" sorusunu cevapsız bırakırdı.
                         // Kutunun kendisi cevabı gösteriyor.

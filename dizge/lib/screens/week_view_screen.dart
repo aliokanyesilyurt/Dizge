@@ -660,6 +660,21 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
     }
   }
 
+  /// Önizleme kartından hızlı başlık değişimi.
+  void _rename(Task task, String title) {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty || trimmed == task.title) return;
+    task.title = trimmed;
+    ref.read(appStoreProvider).updateTask(task);
+  }
+
+  /// Önizleme kartından hızlı renk değişimi.
+  void _recolor(Task task, Color color) {
+    if (color.toARGB32() == task.color.toARGB32()) return;
+    task.color = color;
+    ref.read(appStoreProvider).updateTask(task);
+  }
+
   /// "Bugün iptal" — rutinde günü atlar, tek günlük işte havuza alır.
   ///
   /// Eskiden burada yalnız rutinin atlaması vardı; tek günlük işin karşılığı
@@ -983,6 +998,8 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                                     : _openingHour,
                                 onTapTask: (task, day) =>
                                     _openEditor(day, existing: task),
+                                onRename: _rename,
+                                onColorChange: _recolor,
                                 onTapEmpty: _quickAdd,
                                 onInkAdd: inkTimedAdd(store),
                                 onToggleDone: _toggleDone,
