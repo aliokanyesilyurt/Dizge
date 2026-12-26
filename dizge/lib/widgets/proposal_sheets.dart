@@ -40,7 +40,7 @@ class ProposalTile extends ConsumerWidget {
     final tile = Opacity(
       opacity: kProposalOpacity,
       child: CustomPaint(
-        foregroundPainter: _DashedBorder(color: task.color),
+        foregroundPainter: DashedBorder(color: task.color),
         child: Container(
           decoration: BoxDecoration(
             color: task.color.withValues(alpha: 0.18),
@@ -74,8 +74,9 @@ class ProposalTile extends ConsumerWidget {
   }
 }
 
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder({required this.color});
+/// Henüz takvime girmemiş bloğun kesik kenarı: öneri ve asistan taslağı.
+class DashedBorder extends CustomPainter {
+  const DashedBorder({required this.color});
 
   final Color color;
 
@@ -105,7 +106,7 @@ class _DashedBorder extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedBorder old) => old.color != color;
+  bool shouldRepaint(DashedBorder old) => old.color != color;
 }
 
 String _when(Task t) {

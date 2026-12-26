@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback, LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/assistant_controller.dart';
 import '../core/day_rescue.dart';
 import '../core/energy_filter_controller.dart';
 import '../core/features.dart';
@@ -24,6 +25,7 @@ import '../data/app_store.dart';
 import '../models/task.dart';
 import '../models/task_proposal.dart';
 import '../theme.dart';
+import '../widgets/assistant_sheet.dart';
 import '../widgets/cancel_action.dart';
 import '../widgets/ink_layer.dart' show inkModeProvider;
 import '../widgets/ink_targets.dart';
@@ -1028,6 +1030,9 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
                                 ),
                                 onTapProposal: (p) =>
                                     showProposalDecisionSheet(context, p),
+                                drafts: _drafts(startDay, visibleDays),
+                                draftClashes: _draftClashes(),
+                                onTapDraft: () => showAssistantSheet(context),
                                 habitProgressOf: store.habitProgressLabel,
                                 carry: _carry,
                                 onMoveGroup: _moveGroup,
@@ -1053,6 +1058,7 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
               ),
             ),
           ),
+          AssistantBar(onOpen: () => showAssistantSheet(context)),
           _poolDrawer(),
         ],
       ),
@@ -1114,6 +1120,31 @@ class _WeekViewScreenState extends ConsumerState<WeekViewScreen> {
             if (p.task.occursOn(startDay.add(Duration(days: i)))) p,
         ],
     ];
+  }
+
+  /// Asistanın seçili taslakları, görünen günlere dağıtılmış. Saatsizler
+  /// ızgarada yer bulamaz; onlar listede.
+  List<List<Task>>? _drafts(DateTime startDay, int visibleDays) {
+    final tasks = [
+      for (final d in ref.watch(assistantProvider).selected) ...d.tasks,
+    ];
+    if (tasks.isEmpty) return null;
+    return [
+      for (var i = 0; i < visibleDays; i++)
+        [
+          for (final t in tasks)
+            if (t.occursOn(startDay.add(Duration(days: i)))) t,
+        ],
+    ];
+  }
+
+  Set<String> _draftClashes() {
+    final issues = ref.watch(assistantIssuesProvider);
+    return {
+      for (final d in ref.watch(assistantProvider).selected)
+        if (issues[d.id]?.clash ?? false)
+          for (final t in d.tasks) t.id,
+    };
   }
 
   /// Havuz haftanın yanında mı (panel/ray), altında mı (şerit)?

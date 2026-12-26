@@ -49,6 +49,12 @@ class ReleaseNote {
 /// Bitmiş ama henüz sürüme girmemiş işler. Sürüm çıkarken yeni kayda taşınır.
 const List<Note> kNextNotes = [
   Note.added(
+    'Asistan (menünün başında): programını anlat, hazır komutu kopyala, '
+    'kullandığın sohbete yapıştır. Gelen JSON\'u geri yapıştırınca işler, '
+    'alışkanlıklar ve özel günler önce taslak olarak haftada görünür; '
+    'çakışanlar işaretli gelir, onaylamadan hiçbiri eklenmez.',
+  ),
+  Note.added(
     'Birden çok iş seçebiliyorsun: haftalık ve aylıkta Ctrl + tıkla ya da boş '
     'yerden fareyle kutu çizerek, günlükte Ctrl + tıkla (saat diskindeki '
     'dilimden de). Alttaki çubuktan hepsini tamamla, iptal et ya da sil; '
@@ -101,7 +107,7 @@ const List<Note> kNextNotes = [
 
 /// Planı yazılmış, henüz yapılmamış işler.
 const List<String> kPlannedNotes = [
-  'Asistan: işleri yazıyla anlatıp programa koydurmak.',
+  'Asistan: sohbete gidip gelmeden, doğrudan Dizge içinden.',
 ];
 
 /// Çıkan sürümler, en yeni en üstte.

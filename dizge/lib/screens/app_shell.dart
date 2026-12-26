@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../core/account_settings.dart';
 import '../core/app_version.dart';
+import '../core/assistant_controller.dart';
 import '../core/auth_service.dart';
 import '../core/connectivity.dart';
 import '../core/features.dart';
@@ -23,6 +24,7 @@ import '../core/usage_mode_controller.dart';
 import '../core/web_mode.dart';
 import '../data/app_store.dart';
 import '../theme.dart';
+import '../widgets/assistant_sheet.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/group_switcher.dart';
 import '../widgets/pressable.dart';
@@ -121,6 +123,13 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       Navigator.of(context).pop();
     }
+  }
+
+  void _openAssistant() {
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+    }
+    unawaited(showAssistantSheet(context));
   }
 
   /// Alttaki geri tuşu: önce önceki sekmeye döner, dönülecek yer kalmadıysa
@@ -299,7 +308,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                     right: Radius.circular(R.lg),
                   ),
                 ),
-                child: _Sidebar(selected: nav.section, onSelect: _select),
+                child: _Sidebar(
+                  selected: nav.section,
+                  onSelect: _select,
+                  onAssistant: _openAssistant,
+                ),
               ),
         appBar: (wide || short)
             ? null
@@ -327,6 +340,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     _Sidebar(
                       selected: nav.section,
                       onSelect: _select,
+                      onAssistant: _openAssistant,
                       collapsed: _collapsed,
                       onToggleCollapse: () =>
                           setState(() => _collapsed = !_collapsed),
@@ -580,9 +594,12 @@ class _Sidebar extends ConsumerWidget {
   /// Drawer'da (dar ekran) daraltma anlamsız olduğu için null geçilir.
   final VoidCallback? onToggleCollapse;
 
+  final VoidCallback onAssistant;
+
   const _Sidebar({
     required this.selected,
     required this.onSelect,
+    required this.onAssistant,
     this.collapsed = false,
     this.onToggleCollapse,
   });
@@ -637,17 +654,30 @@ class _Sidebar extends ConsumerWidget {
                   child: ListView(
                     padding: const EdgeInsets.symmetric(horizontal: S.md),
                     children: [
+                      // Bir bölüm değil bir eylem: hiç seçili görünmez.
+                      _NavTile(
+                        icon: Ic.sparkle,
+                        label: 'Asistan',
+                        selected: false,
+                        collapsed: collapsed,
+                        onTap: onAssistant,
+                        // Onay bekleyen taslak unutulmasın.
+                        badge: ref.watch(assistantProvider).drafts.length,
+                      ),
+                      const SizedBox(height: S.sm),
                       if (!collapsed) const _SectionLabel('Takvim'),
                       if (showAgenda)
                         _NavTile(
-                          item: _agendaItem,
+                          icon: _agendaItem.icon,
+                          label: _agendaItem.label,
                           selected: selected == AppSection.agenda,
                           collapsed: collapsed,
                           onTap: () => onSelect(AppSection.agenda),
                         ),
                       for (final item in _calendarItems)
                         _NavTile(
-                          item: item,
+                          icon: item.icon,
+                          label: item.label,
                           selected: selected == item.section,
                           collapsed: collapsed,
                           onTap: () => onSelect(item.section),
@@ -656,7 +686,8 @@ class _Sidebar extends ConsumerWidget {
                       if (!collapsed) const _SectionLabel('Listeler'),
                       for (final item in listItems)
                         _NavTile(
-                          item: item,
+                          icon: item.icon,
+                          label: item.label,
                           selected: selected == item.section,
                           collapsed: collapsed,
                           onTap: () => onSelect(item.section),
@@ -671,7 +702,8 @@ class _Sidebar extends ConsumerWidget {
                         if (!collapsed) const _SectionLabel('Bilgi & Analiz'),
                         for (final item in knowledgeItems)
                           _NavTile(
-                            item: item,
+                            icon: item.icon,
+                            label: item.label,
                             selected: selected == item.section,
                             collapsed: collapsed,
                             onTap: () => onSelect(item.section),
@@ -775,7 +807,8 @@ class _SectionLabel extends StatelessWidget {
 }
 
 class _NavTile extends StatefulWidget {
-  final _NavItem item;
+  final IconData icon;
+  final String label;
   final bool selected;
   final bool collapsed;
   final VoidCallback onTap;
@@ -785,7 +818,8 @@ class _NavTile extends StatefulWidget {
   final int badge;
 
   const _NavTile({
-    required this.item,
+    required this.icon,
+    required this.label,
     required this.selected,
     required this.collapsed,
     required this.onTap,
@@ -848,8 +882,8 @@ class _NavTileState extends State<_NavTile> {
     // demez.
     if (!collapsed) return tile;
     final message = widget.badge > 0
-        ? '${widget.item.label} · ${widget.badge}'
-        : widget.item.label;
+        ? '${widget.label} · ${widget.badge}'
+        : widget.label;
     return Tooltip(message: message, child: tile);
   }
 
@@ -876,18 +910,18 @@ class _NavTileState extends State<_NavTile> {
               // iliştirilmiş bir noktaya iner. Bilgi kaybolmuyor: kaç
               // olduğu ipucunda yazıyor.
               child: _BadgedIcon(
-                icon: widget.item.icon,
+                icon: widget.icon,
                 color: ink,
                 badge: widget.badge,
               ),
             )
           : Row(
               children: [
-                Icon(widget.item.icon, size: I.md, color: ink),
+                Icon(widget.icon, size: I.md, color: ink),
                 const SizedBox(width: S.md),
                 Expanded(
                   child: Text(
-                    widget.item.label,
+                    widget.label,
                     overflow: TextOverflow.clip,
                     softWrap: false,
                     style: TextStyle(

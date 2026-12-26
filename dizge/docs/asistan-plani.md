@@ -1,6 +1,7 @@
 # Asistan Planı: Anlat ya da Göster, Dizge Kursun
 
-**Durum:** ⏳ **taslak, soruları bekliyor.** Kod yazılmadı.
+**Durum:** API'siz sürüm indi (26 Aralık 2026, §8). API'li dilimler (A0–A6)
+ertelendi, soruları bekliyor.
 **Tarih:** 11 Ekim 2026
 **İlgili:** `kalem-modu-plani.md` (hayalet önizleme + ✓/✕ ortak), `ekip-ozellikleri-plani.md`,
 `taste-tasarim-plani.md` (önce o iner)
@@ -150,3 +151,32 @@ deneme seti kullanılır.
 
 Sesli giriş, PDF yükleme, Google Takvim'den içe aktarma, asistanın kendi
 kendine öneri vermesi (bildirim), ekip üyelerine görev dağıtma.
+
+---
+
+## 8. API'siz sürüm (26 Aralık 2026)
+
+Sunucu, anahtar ve kota yok; dil modelini kullanıcının kendi sohbeti çalıştırır.
+
+1. **Komut:** Kenar çubuğunda ✦ Asistan. Kullanıcı isteğini yazar, "Komutu
+   kopyala" biçimi, kuralları, kategori adlarını ve 7 günün dolu aralıklarını
+   (başlıksız, §Ad) ekler. Görsel sohbette eklenir.
+2. **Cevap:** JSON panodan ya da elle yapıştırılır. Çevresindeki cümle ve kod
+   çiti sorun değil. Okunamayan kayıt nedeniyle birlikte listelenir.
+3. **Taslak:** Liste + haftada hayalet bloklar + haftanın altında şerit. Seçim
+   listede kutuyla yapılır; hayalete dokunmak listeyi açar.
+4. **Onay:** Seçililer eklenir, tek "Geri al" hepsini kaldırıp taslağı geri açar.
+
+**§2 ve §4'ten farkları**
+
+- Çakışmayı model değil Dizge hesaplar (28 gün ileri, aralar ve öteki
+  taslaklar dahil). Zaten var olan kayıt seçimsiz gelir.
+- `habit` alanı `perDay` değil `perWeek`: alışkanlık modeli haftalık.
+- Gece yarısını aşan iş iki parça yazılır; takvimde iş günün dışına taşamıyor.
+- Günü belli olmayan iş havuza düşer.
+- Düzeltme sohbette yapılır; yeni cevap taslağın yerine geçer (A4 karşılığı).
+- Taslak yalnız bellekte: uygulama kapanınca ya da hesap değişince düşer.
+
+Kod: `core/assistant.dart` (saf okuma + çakışma), `core/assistant_controller.dart`,
+`widgets/assistant_sheet.dart`, `widgets/assistant_draft_tile.dart`.
+A2 inerse aynı okuyucu ve taslak katmanı kullanılır.

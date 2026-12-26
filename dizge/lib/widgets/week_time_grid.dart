@@ -12,6 +12,7 @@ import '../core/time_grid.dart';
 import '../models/task.dart';
 import '../models/task_proposal.dart';
 import '../theme.dart';
+import 'assistant_draft_tile.dart';
 import 'ink_layer.dart';
 import 'ink_targets.dart';
 import 'proposal_sheets.dart';
@@ -68,6 +69,9 @@ class WeekTimeGrid extends StatefulWidget {
     this.freeSlots,
     this.proposals,
     this.onTapProposal,
+    this.drafts,
+    this.draftClashes = const {},
+    this.onTapDraft,
     this.dayTints,
     this.onSplit,
     this.onTapGap,
@@ -162,6 +166,14 @@ class WeekTimeGrid extends StatefulWidget {
   /// henüz benim işim değil. Dokununca [onTapProposal].
   final List<List<TaskProposal>>? proposals;
   final void Function(TaskProposal proposal)? onTapProposal;
+
+  /// Asistanın onay bekleyen taslağı, gün gün (asistan planı §8). Öneriler
+  /// gibi yerleşime girer, sürüklenmez; onaylanana dek kimsenin işi değil.
+  final List<List<Task>>? drafts;
+
+  /// Bir işle çakışan taslakların iş kimlikleri: kenarları kırmızı.
+  final Set<String> draftClashes;
+  final VoidCallback? onTapDraft;
 
   /// Gün gün sütun rengi: milli bayram, resmî tatil ya da doğum günü
   /// (`dayTintOf`). Null olan gün boyanmaz.
@@ -988,6 +1000,13 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       for (final p in proposalsHere.values) {
         occurrences.add(_Part(p.task, p.task.startHour!, null, 0, 1));
       }
+      final draftsHere = <String>{};
+      for (final t
+          in widget.drafts?.elementAtOrNull(dayIndex) ?? const <Task>[]) {
+        if (!t.scheduled) continue;
+        draftsHere.add(t.id);
+        occurrences.add(_Part(t, t.startHour!, null, 0, 1));
+      }
       if (occurrences.isEmpty) continue;
 
       // Çakışanları sütunlara paylaştır (saf mantık, core/time_grid.dart).
@@ -1064,6 +1083,24 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                 onTap: widget.onTapProposal == null
                     ? null
                     : () => widget.onTapProposal!(proposal),
+              ),
+            ),
+          );
+          continue;
+        }
+
+        if (draftsHere.contains(task.id)) {
+          blocks.add(
+            Positioned(
+              key: ValueKey('draft-${task.id}@$dayIndex'),
+              left: left,
+              top: _m.yFor(slot.start),
+              width: width,
+              height: height,
+              child: AssistantDraftTile(
+                task: task,
+                clashes: widget.draftClashes.contains(task.id),
+                onTap: widget.onTapDraft,
               ),
             ),
           );
